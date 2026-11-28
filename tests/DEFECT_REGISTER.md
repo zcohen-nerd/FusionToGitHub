@@ -31,7 +31,7 @@ The record is [`acceptance/defects.csv`](acceptance/defects.csv).
 - **Status:** Fixed
 - **Cause:** The entry point's R-25 guard tested a bare __package__. Fusion runs the main file in a sandbox module with __path__ but no __package__ or __spec__ (relative imports work through __path__), so __package__ read the builtins module's empty string. The tests loaded the add-in as a regular package import, which sets __package__, so they never saw it (assumption in R-25, now fakes README assumption 35).
 - **Fix:** 0.9.2: Push_To_GitHub._package_name() works out the package as importlib does (__package__, __spec__.parent, then __name__ when __path__ is set); the error message now reports how the file was loaded. tests/addin_package.py and the isolation scenarios load the add-in the way Fusion does.
-- **Regression test:** tests/unit/test_package_isolation.py: SameProcessLoadTests and RealReleaseTests under the sandbox loader (reused module), SameProcessLoadFreshSandboxTests (new module each Run) and the package loader; a control run of the 0.9.1 entry point under the sandbox loader reproduces the reported ImportError. All 332 unit tests now load the add-in as Fusion does.
+- **Regression test:** tests/unit/test_package_isolation.py: SameProcessLoadTests and RealReleaseTests under the sandbox loader (reused module), SameProcessLoadFreshSandboxTests (new module each Run) and the package loader; a control run of the 0.9.1 entry point under the sandbox loader reproduces the reported ImportError. Every unit test now load the add-in as Fusion does.
 - **Fixed in:** 0.9.2
 - **Retest:** —
 - **Notes:** Retest in Fusion: install 0.9.2 and Run; then Stop/Run a few times.
