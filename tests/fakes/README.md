@@ -152,3 +152,27 @@ Assumptions about Fusion, to confirm in Fusion itself:
     thread. The fake now also refuses `exportManager.execute` and
     `Application.activeProduct` from other threads, so a background push that
     touched the design would fail the tests (S7 test-quality review).
+
+### How Fusion loads the add-in (DEF-001, found in live testing)
+
+35. **Observed, not assumed.** Fusion 2026 (Python 3.14) doesn't import the main
+    file. Its host (`NsBase10.dll`, `PythonManager::runScript`) creates a
+    "sandbox" module and sets only `__builtins__`, `__file__`, `__name__` and
+    `__path__` (the add-in folder), then runs `Push_To_GitHub.py` in it. There
+    is no `__package__` or `__spec__`. Because `__path__` is set, Python treats
+    that module as the package, so `from . import x` loads `<__name__>.x` from
+    the add-in folder (which is also how Autodesk's own add-ins and template
+    work). A bare `__package__` in such a module reads the builtins module's
+    `""`.
+
+    Until 0.9.2 the tests loaded the folder as a regular package, which set
+    `__package__`. That is why the entry point's package check passed in every
+    test and refused to start in Fusion (DEF-001).
+
+    `tests/addin_package.py` and the isolation scenarios now load the add-in
+    this way. The scenarios also run with a new module object on every Run, and
+    with the old package loading, because whether Fusion reuses the module
+    object on Run isn't known.
+
+    Still unconfirmed: the module's exact `__name__`, which the add-in doesn't
+    depend on, and what Run and Stop do to the module (live checks K1–K5).

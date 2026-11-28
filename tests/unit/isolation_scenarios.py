@@ -4,16 +4,31 @@ Run by test_package_isolation.py in a fresh, isolated interpreter
 (``python -I -B isolation_scenarios.py <scenario> <workdir>``) so that
 nothing in ``sys.modules`` leaks between scenarios. Prints one JSON object.
 
-Fusion is emulated as the add-in template implies: each add-in folder is
-loaded as a package named after the folder, and its main file is imported
-inside it. "Run again after an update" is a fresh import of the main file
-(as Fusion does: DiegoV71's report shows the new main file ran), with the
-package's other modules still in ``sys.modules`` from before. The simulated
-Fusion API (tests/fakes) stands in for adsk.
+How Fusion loads an add-in is set by ``FTG_FUSION_LOADER``:
+
+- ``sandbox`` (the default): what Fusion 2026 (Python 3.14) actually does,
+  found from DEF-001 and the strings in Fusion's ``NsBase10.dll``
+  (``PythonManager::runScript``, "Failed to create sandbox python module",
+  then ``__builtins__``, ``__file__``, ``__name__``, ``__path__``). It
+  creates a module named after the folder, sets only those four attributes
+  (``__path__`` = the add-in folder, so the module is its own package), and
+  runs the main file in it. There is no ``__package__`` or ``__spec__``.
+  Running again reuses the module if it's still in ``sys.modules``, as
+  ``PyImport_AddModule`` does.
+- ``sandbox-fresh``: the same, but with a new module object on every Run
+  (whether Fusion reuses it isn't known).
+- ``package``: the emulation used before DEF-001. The folder is a package,
+  and the main file is imported as ``<folder>.Push_To_GitHub``.
+
+"Run again after an update" re-runs the main file (DiegoV71's report shows
+that the new main file ran), with the add-in's other modules still in
+``sys.modules`` from before. The simulated Fusion API (tests/fakes) stands
+in for adsk.
 """
 
 from __future__ import annotations
 
+import builtins
 import importlib
 import importlib.machinery
 import importlib.util
@@ -66,15 +81,35 @@ def install(folder, version=None, marker=None):
     return folder
 
 
+LOADER = os.environ.get("FTG_FUSION_LOADER", "sandbox")
+LOADERS = ("sandbox", "sandbox-fresh", "package")
+
+
 def fusion_load(folder):
-    """Load (or re-run) the add-in in *folder* the way Fusion does."""
-    package = os.path.basename(folder)
-    if package not in sys.modules:
-        spec = importlib.machinery.ModuleSpec(package, None, is_package=True)
-        spec.submodule_search_locations = [folder]
-        sys.modules[package] = importlib.util.module_from_spec(spec)
-    sys.modules.pop(f"{package}.{ENTRY}", None)  # Fusion runs the main file afresh
-    return importlib.import_module(f"{package}.{ENTRY}")
+    """Load (or re-run) the add-in in *folder* the way Fusion does (see LOADER)."""
+    name = os.path.basename(folder)
+    if LOADER == "package":
+        if name not in sys.modules:
+            spec = importlib.machinery.ModuleSpec(name, None, is_package=True)
+            spec.submodule_search_locations = [folder]
+            sys.modules[name] = importlib.util.module_from_spec(spec)
+        sys.modules.pop(f"{name}.{ENTRY}", None)  # the main file runs afresh
+        return importlib.import_module(f"{name}.{ENTRY}")
+    path = os.path.join(folder, ENTRY + ".py")
+    module = sys.modules.get(name) if LOADER == "sandbox" else None
+    if not isinstance(module, types.ModuleType):
+        module = types.ModuleType(name)
+        sys.modules[name] = module
+    module.__dict__.update(__builtins__=builtins, __file__=path, __name__=name, __path__=[folder])
+    with open(path, "rb") as fh:
+        code = compile(fh.read(), path, "exec")
+    exec(code, module.__dict__)
+    return module
+
+
+def package_of(entry):
+    """The package the entry module's relative imports use (any version)."""
+    return vars(entry).get("PACKAGE") or vars(entry).get("__package__") or entry.__name__
 
 
 def buttons(ui):
@@ -109,7 +144,7 @@ def scenario_stale_bare_names(work):
         control = str(exc)
     entry = fusion_load(install(os.path.join(work, "Push_To_GitHub")))
     entry.run(None)
-    package = entry.__package__
+    package = package_of(entry)
     return {
         "control": control,
         "version": entry.VERSION,
@@ -121,7 +156,7 @@ def scenario_stale_bare_names(work):
 
 def open_dialog(entry):
     """Open the dialog as a click on the button would (loads push_dialog and friends)."""
-    entry.credential_store = importlib.import_module(f"{entry.__package__}.credentials").MemoryCredentialStore()
+    entry.credential_store = importlib.import_module(f"{package_of(entry)}.credentials").MemoryCredentialStore()
     entry.ui.open_command(entry.CMD_ID)
 
 
@@ -131,10 +166,10 @@ def modules_in_use(entry):
     ``from . import x`` reads the package's attribute ``x`` before
     sys.modules, so both are checked, along with the entry module's globals.
     """
-    package = sys.modules[entry.__package__]
+    package = sys.modules[package_of(entry)]
     seen = {}
     for name in sorted(runtime_names() - {ENTRY}):
-        for where, module in (("sys.modules", sys.modules.get(f"{entry.__package__}.{name}")),
+        for where, module in (("sys.modules", sys.modules.get(f"{package_of(entry)}.{name}")),
                               ("package attribute", vars(package).get(name)),
                               ("entry global", vars(entry).get(name))):
             if module is not None:
@@ -152,14 +187,14 @@ def scenario_update_and_rollback(work, first, second):
     entry.run(None)
     open_dialog(entry)  # the old version's dialog modules are now loaded too
     entry.stop(None)
-    core_before = sys.modules[f"{entry.__package__}.fusion_git_core"]
+    core_before = sys.modules[f"{package_of(entry)}.fusion_git_core"]
     install(folder, version=second, marker="after")  # the Store (or the user) replaces the files
     # Control: the old module is still loaded under the package's name.
-    stale_before_rerun = importlib.import_module(f"{entry.__package__}.fusion_git_core").VERSION
+    stale_before_rerun = importlib.import_module(f"{package_of(entry)}.fusion_git_core").VERSION
     entry = fusion_load(folder)
     entry.run(None)
     open_dialog(entry)
-    core_after = sys.modules[f"{entry.__package__}.fusion_git_core"]
+    core_after = sys.modules[f"{package_of(entry)}.fusion_git_core"]
     in_use = modules_in_use(entry)
     return {
         "stale_modules_in_use": sorted(k for k, v in in_use.items() if v != "after"),

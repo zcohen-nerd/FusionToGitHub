@@ -9,6 +9,22 @@ by kind of change, with contributors credited. Versions follow
 file must match it; `scripts/check_release.py` and the `T_VERSION` test enforce
 this, and the release workflow refuses a tag that differs.
 
+## 0.9.2 — Unreleased (1.0.0 release candidate 3)
+
+Defect-resolution candidate from exploratory live testing. Not published.
+Features remain frozen.
+
+### Fixed
+
+- **The add-in now starts in Fusion** (DEF-001, Critical). Since 0.6.0 its
+  entry point refused to load with "Push_To_GitHub.py is a Fusion add-in and
+  must be loaded by Fusion as a package". Fusion runs an add-in's main file in
+  a module that is its own package (`__path__` set, no `__package__`). The
+  check now works out the package the way Python's import system does. The
+  tests had loaded the add-in differently from Fusion. They now load it the
+  way Fusion does, and the same-session update tests run under both.
+  0.6.0–0.9.1 were never published, so no user was affected.
+
 ## 0.9.1 — Unreleased (1.0.0 release candidate 2)
 
 **Release candidate for live testing.** Not published. 0.9.0 was approved as
