@@ -22,17 +22,54 @@ import sys
 import traceback
 from typing import List
 
-# Execution mode (risk R-25). Fusion loads the add-in folder as a package and
-# this file inside it, so the add-in's modules import each other relatively
-# ("from . import push_dialog") and never by bare name. A bare name would
-# reuse whatever module of that name is already loaded in Fusion's shared
-# Python: a previous version of this add-in, or another add-in's module.
-# Nothing is put on sys.path. push_cli.py and diagnostic.py are the
+# Execution mode (risk R-25). The add-in's modules import each other
+# relatively ("from . import push_dialog") and never by bare name. A bare name
+# would reuse whatever module of that name is already loaded in Fusion's
+# shared Python: a previous version of this add-in, or another add-in's
+# module. Nothing is put on sys.path. push_cli.py and diagnostic.py are the
 # standalone (command-line) entry points; this file is only for Fusion.
-if not __package__:
+
+
+def _package_name(namespace) -> str:
+    """The package that "from . import x" resolves against, worked out as Python does.
+
+    Mirrors importlib._bootstrap._calc___package__. Fusion (2026, Python
+    3.14) doesn't import this file: it creates a "sandbox" module, sets only
+    __builtins__, __file__, __name__ and __path__ (the add-in folder), and
+    runs the file in it (DEF-001). There is no __package__ or __spec__ to go
+    by, so the module itself is the package: __path__ makes "from . import x"
+    load "<__name__>.x" from the add-in folder. The values are read from the
+    module's own namespace: a bare ``__package__`` name could fall through to
+    the builtins module's "".
+    """
+    package = namespace.get("__package__")
+    if package is not None:
+        return package
+    spec = namespace.get("__spec__")
+    if spec is not None:
+        return getattr(spec, "parent", "") or ""
+    name = namespace.get("__name__") or ""
+    return name if "__path__" in namespace else name.rpartition(".")[0]
+
+
+def _how_loaded() -> str:
+    names = globals()
+    return (f"(Loaded as __name__={names.get('__name__')!r}, __package__={names.get('__package__')!r}, "
+            f"__path__ set: {'__path__' in names}, __spec__ set: {names.get('__spec__') is not None}.)")
+
+
+PACKAGE = _package_name(globals())
+if not PACKAGE:
     raise ImportError(
         "Push_To_GitHub.py is a Fusion add-in and must be loaded by Fusion as a package. "
-        "For command-line use, run push_cli.py."
+        "For command-line use, run push_cli.py. " + _how_loaded()
+    )
+if sys.modules.get(PACKAGE) is None:
+    # "from . import x" needs the package in sys.modules; without it Python
+    # would look for PACKAGE on sys.path and fail with a confusing error.
+    raise ImportError(
+        f"Push_To_GitHub.py was run as package {PACKAGE!r}, but Fusion didn't register that package, "
+        "so the add-in's other files can't be loaded. " + _how_loaded()
     )
 
 ADDIN_DIR = os.path.normcase(os.path.dirname(os.path.abspath(__file__)))
@@ -64,12 +101,12 @@ def _forget_stale_modules() -> List[str]:
     touched. A module of this package loaded from a *different* folder means
     another add-in uses the same package name: it is left alone and reported.
     """
-    prefix = __package__ + "."
+    prefix = PACKAGE + "."
     conflicts = []
     for name, module in list(sys.modules.items()):
         if module is None or name == __name__:
             continue
-        if "." not in name and name != __package__:
+        if "." not in name and name != PACKAGE:
             # Versions before 0.6.0 loaded their modules by bare name from this
             # folder ("fusion_git_core"). Forgetting those (and only those:
             # same folder, file named like the module) lets a later downgrade
@@ -90,7 +127,7 @@ def _forget_stale_modules() -> List[str]:
         # "from . import x" reads the package's attribute x before
         # sys.modules, so the old module must be detached from the package too.
         short = name[len(prefix):]
-        package = sys.modules.get(__package__)
+        package = sys.modules.get(PACKAGE)
         if package is not None and "." not in short and vars(package).get(short) is module:
             delattr(package, short)
     return conflicts
@@ -99,7 +136,7 @@ def _forget_stale_modules() -> List[str]:
 _CONFLICTS = _forget_stale_modules()
 if _CONFLICTS:
     raise ImportError(
-        f"Another add-in loaded modules under this add-in's package name '{__package__}' from a different "
+        f"Another add-in loaded modules under this add-in's package name '{PACKAGE}' from a different "
         f"folder: {', '.join(_CONFLICTS)}. Remove the duplicate add-in folder and restart Fusion."
     )
 

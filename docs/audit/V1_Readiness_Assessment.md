@@ -123,3 +123,12 @@ for these changes before live testing. None is a new feature.
 
 The 112-criterion acceptance matrix is unchanged in scope. J1's expected
 result now includes the R-28 wording. Every criterion is still *Not Run*.
+
+## 7. Release candidate 3 (0.9.2)
+
+Exploratory testing of 0.9.1 found **DEF-001** at the first step: the add-in
+didn't start in Fusion. The cause was the R-25 load check, which depended on
+how the tests loaded the add-in, not on how Fusion does. Every version since
+0.6.0 was affected. The tests now load the add-in the way Fusion's host does
+(fakes README assumption 35). See the [defect register](../../tests/DEFECT_REGISTER.md).
+This confirms R-18: simulated tests can't stand in for the live campaign.

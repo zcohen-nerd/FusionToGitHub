@@ -30,12 +30,13 @@ import fusion_git_core  # noqa: E402
 CURRENT = fusion_git_core.VERSION
 
 
-def run_scenario(name, *extra):
+def run_scenario(name, *extra, loader="sandbox"):
+    """Run one scenario; *loader* is how Fusion is emulated (isolation_scenarios.LOADERS)."""
     work = tempfile.mkdtemp(prefix="ftg_iso_")
     try:
         home = os.path.join(work, "home")
         os.makedirs(home)
-        env = dict(os.environ, HOME=home, USERPROFILE=home)
+        env = dict(os.environ, HOME=home, USERPROFILE=home, FTG_FUSION_LOADER=loader)
         proc = subprocess.run(
             [sys.executable, "-I", "-B", SCENARIOS, name, work, *extra],
             capture_output=True, text=True, timeout=120, env=env, cwd=work,
@@ -49,10 +50,17 @@ def run_scenario(name, *extra):
 
 
 class SameProcessLoadTests(unittest.TestCase):
+    """Loaded the way Fusion 2026 does: a sandbox module with __path__, no __package__ (DEF-001)."""
+
+    LOADER = "sandbox"
+
+    def scenario(self, name, *extra):
+        return run_scenario(name, *extra, loader=self.LOADER)
+
     def test_modules_of_an_older_version_under_bare_names_are_not_used(self):
         # DiegoV71's reproduction: 0.3.3's fusion_git_core and dialog_helpers
         # already loaded under their bare names.
-        result = run_scenario("stale_bare_names")
+        result = self.scenario("stale_bare_names")
         self.assertIn("cannot import name 'push_export'", result["control"])  # the reported failure
         self.assertEqual(result["version"], CURRENT)
         self.assertTrue(result["has_push_export"])
@@ -60,7 +68,7 @@ class SameProcessLoadTests(unittest.TestCase):
         self.assertEqual(result["buttons"], 1)
 
     def test_stop_update_run_loads_the_new_version(self):
-        result = run_scenario("upgrade")
+        result = self.scenario("upgrade")
         self.assertEqual(result["stale_before_rerun"], "0.5.0")  # control: the old module was still loaded
         self.assertEqual(result["entry_version"], CURRENT)
         self.assertEqual(result["core_version"], CURRENT)
@@ -75,7 +83,7 @@ class SameProcessLoadTests(unittest.TestCase):
         self.assertGreater(result["modules_checked"], 20)
 
     def test_rollback_to_an_earlier_version_in_the_same_session(self):
-        result = run_scenario("downgrade")
+        result = self.scenario("downgrade")
         self.assertEqual(result["stale_before_rerun"], CURRENT)
         self.assertEqual(result["entry_version"], "0.4.0")
         self.assertEqual(result["core_version"], "0.4.0")
@@ -84,7 +92,7 @@ class SameProcessLoadTests(unittest.TestCase):
         self.assertGreater(result["modules_checked"], 20)
 
     def test_two_installed_versions_keep_their_own_modules(self):
-        result = run_scenario("two_versions")
+        result = self.scenario("two_versions")
         self.assertEqual(result["versions"], [CURRENT, "9.9.9"])
         self.assertEqual(result["cores"], [CURRENT, "9.9.9"])
         self.assertEqual(result["buttons"], 1)
@@ -95,17 +103,23 @@ class SameProcessLoadTests(unittest.TestCase):
         self.assertEqual(result["buttons_after_both_stop"], 0)
 
     def test_a_same_named_package_from_another_folder_is_refused_not_mixed(self):
-        result = run_scenario("same_package_other_folder")
+        result = self.scenario("same_package_other_folder")
         self.assertIsNotNone(result["error"])
         self.assertIn("Remove the duplicate add-in folder", result["error"])
 
     def test_the_entry_point_requires_a_package(self):
-        result = run_scenario("not_a_package")
+        result = self.scenario("not_a_package")
         self.assertIn("must be loaded by Fusion as a package", result["error"] or "")
         self.assertEqual(result["bare_names"], [])
 
+    def test_an_unregistered_sandbox_module_is_refused_clearly(self):
+        result = self.scenario("sandbox_unregistered")
+        self.assertEqual(result["type"], "ImportError")  # not a confusing ModuleNotFoundError
+        self.assertIn("didn't register that package", result["error"] or "")
+        self.assertIn("__path__ set: True", result["error"])
+
     def test_repeated_run_stop_and_reload_keep_one_button_and_one_event(self):
-        result = run_scenario("restarts")
+        result = self.scenario("restarts")
         self.assertEqual(result["counts"], [[1, 1], [1, 1], [1, 1], [0, 0]])
         self.assertEqual(result["bare_names_registered"], [])
 
@@ -125,18 +139,43 @@ def _have_tags(*tags):
 class RealReleaseTests(unittest.TestCase):
     """The *released* add-in files, from their git tags, in one Python process."""
 
+    LOADER = "sandbox"
+
+    def scenario(self, name, *extra):
+        return run_scenario(name, *extra, loader=self.LOADER)
+
     def test_control_the_reported_failure_from_0_3_3_to_0_4_0_is_reproduced(self):
-        steps = run_scenario("real_release", "0.3.3", "0.4.0")["steps"]
+        steps = self.scenario("real_release", "0.3.3", "0.4.0")["steps"]
         self.assertEqual(steps[0], {"label": "0.3.3", "version": "0.3.3", "buttons": 1})
         self.assertIn("cannot import name 'push_export' from 'fusion_git_core'", steps[1].get("error", ""))
 
     def test_updates_and_rollbacks_between_releases_and_this_version(self):
-        steps = run_scenario("real_release", "0.3.3", "current", "0.4.0", "current", "0.3.3")["steps"]
+        steps = self.scenario("real_release", "0.3.3", "current", "0.4.0", "current", "0.3.3")["steps"]
         self.assertEqual(
             [(s["label"], s.get("version"), s.get("buttons"), s.get("error")) for s in steps],
             [("0.3.3", "0.3.3", 1, None), ("current", CURRENT, 1, None), ("0.4.0", "0.4.0", 1, None),
              ("current", CURRENT, 1, None), ("0.3.3", "0.3.3", 1, None)],
         )
+
+
+class SameProcessLoadFreshSandboxTests(SameProcessLoadTests):
+    """As above, but Fusion makes a new module object on every Run (not known either way)."""
+
+    LOADER = "sandbox-fresh"
+
+
+class SameProcessLoadPackageTests(SameProcessLoadTests):
+    """The emulation used before DEF-001: the folder imported as a package. Kept, so both work."""
+
+    LOADER = "package"
+
+
+class RealReleaseFreshSandboxTests(RealReleaseTests):
+    LOADER = "sandbox-fresh"
+
+
+class RealReleasePackageTests(RealReleaseTests):
+    LOADER = "package"
 
 
 class SourceRuleTests(unittest.TestCase):

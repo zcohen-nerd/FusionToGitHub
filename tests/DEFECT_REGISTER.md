@@ -6,9 +6,35 @@ Every problem found while testing a release candidate in real Fusion, kept by th
 maintainer's assistant from the tester's reports ([how it works](live/DEFECT_WORKFLOW.md)).
 The record is [`acceptance/defects.csv`](acceptance/defects.csv).
 
-**0 recorded, 0 open, 0 open that block a candidate or 1.0.**
+**1 recorded, 1 open, 1 open that block a candidate or 1.0.**
 
-No defects recorded yet.
+| ID | Title | Severity | Impact | Status | Criteria | Fixed in |
+|---|---|---|---|---|---|---|
+| [DEF-001](#def-001-the-add-in-doesnt-start-in-fusion-must-be-loaded-by-fusion-as-a-package) | The add-in doesn't start in Fusion: "must be loaded by Fusion as a package" | Critical | Blocker | Fixed | W1 K1 K3 K4 K5 K9 P3 | 0.9.2 |
+
+## DEF-001 The add-in doesn't start in Fusion: "must be loaded by Fusion as a package"
+
+- **Reported:** 2026-11-28
+- **Stage:** Exploratory
+- **Candidate:** 0.9.1
+- **Environment:** Windows 11 Pro; Fusion 2026 with Python 3.14 (webdeploy build 39e8a3d5); clean install from the 0.9.1 dry-run ZIP into %APPDATA%\Autodesk\Autodesk Fusion 360\API\AddIns
+- **What the tester saw:** Loading the install as instructed gave SCRIPT ERROR: ImportError: Push_To_GitHub.py is a Fusion add-in and must be loaded by Fusion as a package. For command-line use, run push_cli.py. (Push_To_GitHub.py line 33.)
+- **Evidence:** Traceback pasted in chat (2026-11-28). Fusion's NsBase10.dll strings: PythonManager::runScript, 'Failed to create sandbox python module', __builtins__/__file__/__name__/__path__. Autodesk's DefaultAddIn template and InternalAddins use 'from . import'.
+- **Steps to reproduce:** 1. Install the 0.9.1 ZIP into the AddIns folder. 2. UTILITIES > ADD-INS > Push to GitHub > Run. Simulated: FTG_FUSION_LOADER=sandbox in tests/unit/isolation_scenarios.py with the 0.9.1 entry point fails the same way.
+- **Expected:** The add-in starts and the toolbar button appears.
+- **Actual:** SCRIPT ERROR; the add-in doesn't start. Affects every version since 0.6.0 (none was ever run in Fusion).
+- **Severity:** Critical
+- **Release impact:** Blocker
+- **Category:** Defect
+- **Requirements:** R-25; R-18 (test doubles diverge); audit FUS-13
+- **Criteria:** W1 K1 K3 K4 K5 K9 P3
+- **Status:** Fixed
+- **Cause:** The entry point's R-25 guard tested a bare __package__. Fusion runs the main file in a sandbox module with __path__ but no __package__ or __spec__ (relative imports work through __path__), so __package__ read the builtins module's empty string. The tests loaded the add-in as a regular package import, which sets __package__, so they never saw it (assumption in R-25, now fakes README assumption 35).
+- **Fix:** 0.9.2: Push_To_GitHub._package_name() works out the package as importlib does (__package__, __spec__.parent, then __name__ when __path__ is set); the error message now reports how the file was loaded. tests/addin_package.py and the isolation scenarios load the add-in the way Fusion does.
+- **Regression test:** tests/unit/test_package_isolation.py: SameProcessLoadTests and RealReleaseTests under the sandbox loader (reused module), SameProcessLoadFreshSandboxTests (new module each Run) and the package loader; a control run of the 0.9.1 entry point under the sandbox loader reproduces the reported ImportError. Every unit test now load the add-in as Fusion does.
+- **Fixed in:** 0.9.2
+- **Retest:** —
+- **Notes:** Retest in Fusion: install 0.9.2 and Run; then Stop/Run a few times.
 
 ## Classification
 

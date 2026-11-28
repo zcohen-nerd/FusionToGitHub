@@ -1,10 +1,15 @@
-"""Load src/ the way Fusion loads the add-in: as a package.
+"""Load src/ the way Fusion loads the add-in.
 
-The add-in's modules import each other relatively (``from . import x``), so
-they only work inside a package (risk R-25). The tests load ``src/`` as the
-package ``PACKAGE`` -- deliberately *not* the add-in's folder name, which
-proves no code depends on that name -- with the simulated Fusion API
-(``tests/fakes``) on ``sys.path``.
+Fusion 2026 doesn't import the main file. It creates a "sandbox" module, sets
+only ``__builtins__``, ``__file__``, ``__name__`` and ``__path__`` (the add-in
+folder), and runs ``Push_To_GitHub.py`` in it, so that module is itself the
+package its siblings load into (DEF-001; see tests/unit/isolation_scenarios.py
+for the evidence and the other loaders the isolation tests also cover). The
+add-in's modules import each other relatively (``from . import x``, risk
+R-25). The tests load ``src/`` this way under the name ``PACKAGE``
+-- deliberately *not* the add-in's folder name, which proves no code depends
+on that name -- with the simulated Fusion API (``tests/fakes``) on
+``sys.path``.
 
 For convenience each runtime module is then also registered under its bare
 name, so tests can keep writing ``import push_dialog`` and
@@ -18,11 +23,12 @@ forgets the package's previously loaded modules.
 
 from __future__ import annotations
 
+import builtins
 import importlib
-import importlib.machinery
 import importlib.util
 import os
 import sys
+import types
 from typing import List
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -48,13 +54,15 @@ def install(package: str = PACKAGE) -> object:
         return sys.modules[package]
     if FAKES not in sys.path:
         sys.path.insert(0, FAKES)
-    spec = importlib.machinery.ModuleSpec(package, None, is_package=True)
-    spec.submodule_search_locations = [SRC]
-    pkg = importlib.util.module_from_spec(spec)
+    entry_file = os.path.join(SRC, ENTRY + ".py")
+    pkg = types.ModuleType(package)
+    pkg.__dict__.update(__builtins__=builtins, __file__=entry_file, __name__=package, __path__=[SRC])
     sys.modules[package] = pkg
-    importlib.import_module(f"{package}.{ENTRY}")
+    with open(entry_file, "rb") as fh:
+        exec(compile(fh.read(), entry_file, "exec"), pkg.__dict__)
     for name in runtime_modules():
-        module = importlib.import_module(f"{package}.{name}")
+        # The entry module is the package itself, as in Fusion.
+        module = pkg if name == ENTRY else importlib.import_module(f"{package}.{name}")
         existing = sys.modules.setdefault(name, module)
         if existing is not module:
             raise RuntimeError(f"A module named {name!r} was imported before the add-in package was installed")
