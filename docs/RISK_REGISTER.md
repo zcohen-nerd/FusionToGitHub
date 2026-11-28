@@ -18,7 +18,7 @@ The formal list of known risks to FusionToGitHub users and to the project
   **Resolved** (resolution criteria met), **Accepted** (maintainer agreed),
   **Acceptance proposed**.
 
-*Last reviewed: 2026-11-28, full review for the 1.0 release candidate (0.9.0, unpublished; S7). Every open risk names the live criteria in [the acceptance matrix](../tests/ACCEPTANCE_MATRIX.md) that would resolve it.*
+*Last reviewed: 2026-11-28, full review for the 1.0 release candidate (0.9.0, unpublished; S7); R-21 and R-28 updated for 0.9.1 (maintainer decisions, 2026-11-28). Every open risk names the live criteria in [the acceptance matrix](../tests/ACCEPTANCE_MATRIX.md) that would resolve it.*
 
 ## Summary
 
@@ -44,14 +44,14 @@ The formal list of known risks to FusionToGitHub users and to the project
 | R-18 | Fusion test doubles diverge from real Fusion | 3×3 = 9 Medium | Open (34 documented assumptions) | The live campaign (acceptance matrix) every release |
 | R-19 | Settings migration loses saved repositories | 1×3 = 3 Low | Mitigated (new in S3) | Live A3, A4, K3 |
 | R-20 | Per-design folders surprise existing users | 1×2 = 2 Low | **Resolved** (0.8.0: dialog, summary and user documentation) | — |
-| R-21 | A repository's own hooks or settings could expose the stored token | 1×3 = 3 Low | Mitigated, **not accepted** (maintainer, 2026-11-27); E4 mitigated in 0.7.0 | Live push with a token (R1, R2, D3) |
+| R-21 | A repository's own hooks or settings could expose the stored token | 1×3 = 3 Low | **Open**, not accepted (maintainer, 2026-11-28): review of the E4 mitigation pending | Maintainer review of the mitigation, the credential-file lifecycle and the residual same-user threat model; live R1, R2, D3 |
 | R-22 | Masked token field unsupported in some Fusion builds | 2×3 = 6 Low | Open (new in S3) | Live D1, H5 |
 | R-23 | Stored token sent to a server it wasn't stored for | 1×4 = 4 Low | **Resolved** (0.6.0) | — |
 | R-24 | Two saved repositories for one GitHub repository allocate design folders independently | 1×2 = 2 Low | Mitigated (S5: folders checked against GitHub) | Live check U14 |
 | R-25 | An update in a running Fusion loads the previous version's modules | 1×3 = 3 Low | Mitigated (S4, reported by DiegoV71) | Live K1, K2, K3, K5, K8 |
 | R-26 | A failed or partial export is pushed as if it were a complete backup | 2×4 = 8 Medium | Mitigated (S4: all or nothing) | Live J6 |
 | R-27 | Backups added straight to a repository's main branch | 2×2 = 4 Low | Mitigated (new in S5) | Live checks U8, U9, U16 |
-| R-28 | An `.f3z` backup publishes the linked designs too | 2×3 = 6 Low | Mitigated (new in S7) | Live check J2 (what the archive contains) |
+| R-28 | An `.f3z` backup publishes the linked designs too | 2×3 = 6 Low | Mitigated (S7; question explicit since 0.9.1) | Live J1 (wording), J2 (what the archive contains) |
 
 ## Details
 
@@ -143,7 +143,7 @@ The formal list of known risks to FusionToGitHub users and to the project
 - **Mitigation:** CHANGELOG and release notes explain the change. Since S5 the dialog's "Saves to" line shows the branch and folder before a backup, and the summary after it shows where it went, with a link to the folder on GitHub.
 - **Resolved (S6, 0.8.0):** the user guide (*Where backups go*), the restore guide and the README describe the layout, including the snapshot branches of repositories set up earlier.
 
-### R-21 — A repository's own hooks or settings could expose the stored token — Mitigated (S4)
+### R-21 — A repository's own hooks or settings could expose the stored token — Open (maintainer review pending)
 - **Cause:** the token is passed to the network `git` process in its environment, and that process obeys the repository's own `.git/config`. Three routes were found and reproduced with a fake token and fake hosts:
   - a `pre-push` hook (it inherits the environment);
   - a program named in repository config: `url.<x>.insteadOf = ext::<command>` plus `protocol.ext.allow=always` ran that command during `ls-remote` and `push`, with the token visible (found in S4);
@@ -191,6 +191,12 @@ The formal list of known risks to FusionToGitHub users and to the project
   - Anything that can write a repository's `.git` folder can usually also run code as the user some other way.
 
   Review again whenever a Git command that carries the token is added.
+- **Decision (maintainer, 2026-11-28): open.** R-21 stays open, and not accepted, until the maintainer has reviewed:
+  1. the E4 mitigation as a whole (above);
+  2. the temporary credential file's lifecycle: where it is created, its permissions, how long it exists, the zero-overwrite and deletion, the retry, and the sweep of leftovers after a crash;
+  3. the residual threat from another program running as the same user (see *Threat model and residual*).
+
+  The live campaign checks (R1, R2, D3) are evidence for that review, not a substitute for it. Whether it is then resolved, kept open or accepted is the maintainer's decision, recorded here.
 
 ### R-23 — Stored token sent to a server it wasn't stored for — Resolved (0.6.0)
 - **Found by:** the S3 independent security review. Tokens were stored per repository name; pointing a saved repository at a clone on another server, or re-adding a removed repository's name, could have reused the token there.
@@ -231,8 +237,9 @@ The formal list of known risks to FusionToGitHub users and to the project
 ### R-28 — An `.f3z` backup publishes the linked designs too — Mitigated (new in S7)
 - **Cause:** from 0.9.0 a design with linked components is archived as `.f3z`, Fusion's format for a design together with the designs it links to (R-06). Those linked designs may belong to someone else, or be confidential.
 - **Impact:** publishing more than the user expects, especially to a public repository (compare R-08).
-- **Mitigation:** the question before every such backup names the linked components; the one-time publication notice says linked designs are published too; PRIVACY.md says so; `HISTORY.md` names them.
-- **Resolved when:** live check J2 shows what an `.f3z` actually contains, and the wording matches.
+- **Mitigation:** the question before **every** such backup names the linked components and, since 0.9.1, says explicitly that the archive can include the linked designs' content, that pushing it publishes them to the repository where anyone who can see it can download them, and that the user should check they may publish them (maintainer requirement, 2026-11-28: this must be communicated before any `.f3z` with linked designs is published). The one-time publication notice says linked designs are published too; PRIVACY.md, RESTORE.md and the README say so; `HISTORY.md` names them.
+- **Evidence:** `test_question_and_history_note_wording` in `tests/unit/test_fusion_export.py`, `test_accepting_pushes_an_f3z_and_records_a_history_note` in `tests/unit/test_dialog_exports.py`.
+- **Resolved when:** live check J1 shows the question in Fusion, J2 shows what an `.f3z` actually contains, and the wording matches.
 
 ### R-26 — A failed or partial export pushed as a complete backup — Mitigated (S4)
 - **Was:** an export that raised was logged and skipped, so a push could contain only some of the requested formats (or none), and a file Fusion wrote empty or truncated was pushed as is.

@@ -61,9 +61,16 @@ def create(protected: bool) -> None:
             "required_pull_request_reviews": {"required_approving_review_count": 0},
             "restrictions": None,
         }
-        gh("api", "-X", "PUT", f"repos/{login}/{name}/branches/main/protection", "--input", "-",
-           input_text=json.dumps(rules))
-        print(f"created https://github.com/{login}/{name}  (main protected, for U16)")
+        proc = subprocess.run(["gh", "api", "-X", "PUT", f"repos/{login}/{name}/branches/main/protection",
+                               "--input", "-"], input=json.dumps(rules), capture_output=True, text=True)
+        if proc.returncode == 0:
+            print(f"created https://github.com/{login}/{name}  (main protected, for U16)")
+        else:
+            # GitHub Free doesn't offer branch protection on private repositories.
+            print(f"created https://github.com/{login}/{name}  but main is NOT protected: "
+                  f"{(proc.stdout + proc.stderr).strip()[:200]}\n"
+                  "  For U16, make it public for the check (it holds only a README and synthetic designs) "
+                  "and protect main in Settings → Branches, or use an account with GitHub Pro.")
 
 
 def delete() -> None:

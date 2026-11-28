@@ -78,6 +78,8 @@ class LinkedComponentDialogTests(DialogExportCase):
         self.answer(YES, YES)  # linked components, then the publication notice
         self.push_dialog()
         self.assertIn("exported as an .f3z archive", self.ui.questions[0])
+        # R-28: asked before this push, not only in the once-per-repository notice.
+        self.assertIn("publishes those designs to the repository too", self.ui.questions[0])
         branch = self.pushed_branch()
         self.assertIn("Bracket/Bracket.f3z", self.remote_files(branch))
         self.assertNotIn("Bracket/Bracket.f3d", self.remote_files(branch))

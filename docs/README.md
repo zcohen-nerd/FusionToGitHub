@@ -25,6 +25,9 @@ Each topic is covered in exactly one place.
 | [Testing](../tests/TESTING.md) | The test suites, simulated Fusion, the release checklist |
 | [Acceptance matrix](../tests/ACCEPTANCE_MATRIX.md) | Every live acceptance criterion by user workflow, with results; the record is `tests/acceptance/criteria.csv` |
 | [Live campaign (manual Fusion checklist)](../tests/MANUAL_CHECKLIST.md) | The order to run the live criteria in; the release gate |
+| [Reporting problems in live testing](../tests/live/DEFECT_WORKFLOW.md) | The two test stages; describe problems in your own words; evidence and privacy |
+| [Defect register](../tests/DEFECT_REGISTER.md) | Every defect found in live testing, with severity, fix and retest; the record is `tests/acceptance/defects.csv` |
+| [Live test fixtures](../tests/live/README.md) | Test designs, disposable repositories, diagnostics snapshot |
 | [Usability test](USABILITY_TEST.md) | The protocol for testing with people new to Git |
 | [Simulated Fusion assumptions](../tests/fakes/README.md) | What the stand-ins assume about Fusion |
 | [Branding](../branding/README.md) | The icon: provenance, colours, sizes, regenerating |

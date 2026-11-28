@@ -46,6 +46,39 @@ class AcceptanceMatrixTests(unittest.TestCase):
         missing = sorted(cited - self.ids)
         self.assertEqual(missing, [], "IDs cited as live checks but not in tests/acceptance/criteria.csv")
 
+    def test_the_defect_register_is_valid(self):
+        defects = acceptance.read_csv(acceptance.DEFECTS)
+        self.assertEqual(acceptance.defect_problems(defects, self.criteria), [])
+
+    def test_defect_rules(self):
+        ok = {key: "" for key in acceptance.DEFECT_FIELDS}
+        ok.update(id="DEF-001", title="Summary link opens the wrong folder", reported="2026-11-29",
+                  stage="Exploratory", candidate="0.9.1", report="The link went to the root.",
+                  severity="Minor", impact="Fix before 1.0", category="Defect", criteria="U8",
+                  status="New")
+        self.assertEqual(acceptance.defect_problems([ok], self.criteria), [])
+
+        def problems_for(**changes):
+            return acceptance.defect_problems([dict(ok, **changes)], self.criteria)
+
+        self.assertTrue(any("reproduction steps" in p for p in problems_for(status="Confirmed")))
+        fixed = problems_for(status="Fixed", steps="1. Push", fix="", regression_test="", fixed_in="")
+        for key in ("fix", "regression_test", "fixed_in"):
+            self.assertTrue(any(f"needs {key}" in p for p in fixed), key)
+        self.assertTrue(any("retest" in p for p in problems_for(
+            status="Verified", steps="1.", fix="abc123", regression_test="t", fixed_in="0.9.2")))
+        self.assertTrue(any("feature freeze" in p for p in problems_for(
+            category="Enhancement", status="Fixed", steps="1.", fix="a", regression_test="t", fixed_in="0.9.2")))
+        self.assertTrue(any("reason in notes" in p for p in problems_for(status="Deferred")))
+        self.assertTrue(any("unknown criterion" in p for p in problems_for(criteria="U8, Z99")))
+        self.assertTrue(any("severity must be" in p for p in problems_for(severity="High")))
+        self.assertTrue(any("DEF-nnn" in p for p in problems_for(id="BUG-1")))
+        self.assertTrue(any("must be a date" in p for p in problems_for(reported="yesterday")))
+
+        failing = [dict(self.criteria[0], status="Fail", evidence="shot.png", defect="DEF-002")]
+        self.assertTrue(any("DEF-002 is not in defects.csv" in p
+                            for p in acceptance.defect_problems([ok], failing)))
+
     def test_problems_are_reported(self):
         bad = dict(self.criteria[0], status="Done", id="")
         found = acceptance.problems([bad], self.steps)

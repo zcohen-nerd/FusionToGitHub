@@ -530,8 +530,12 @@ def linked_components_question(names: List[str], archive_format: str = "f3d") ->
     count = len(names)
     noun = "linked component" if count == 1 else "linked components"
     if archive_format == "f3z":
+        # R-28: shown before every push of an .f3z, not just once per repository.
         how = ("The design was exported as an .f3z archive, Fusion's format for a design with linked "
-               "components, but restoring one hasn't been verified yet, so this backup might not restore "
+               "components. The archive can include the linked designs' own content, so pushing it "
+               "publishes those designs to the repository too: anyone who can see the repository "
+               "(everyone, if it's public) can download them. Check that you may publish them.\n\n"
+               "Restoring an .f3z backup hasn't been verified yet, so this backup might not restore "
                "on its own. Keep the linked designs in Fusion too.")
     else:
         how = "Fusion's .f3d export may not include them, so this backup might not restore on its own."
