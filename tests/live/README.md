@@ -4,6 +4,12 @@ Helpers that reduce manual work in the live verification campaign
 ([`../MANUAL_CHECKLIST.md`](../MANUAL_CHECKLIST.md)). Neither has been run in
 Fusion or against GitHub yet; check what they did the first time.
 
+**State (2026-11-28):** `make_test_repos.py create` has been run. The private
+repositories `ftg-live-20261128-a` and `-b` (empty) and `-protected` (README,
+`main` protected with admins included) exist. `FTG_TestDesigns` hasn't been run
+yet. Deleting the repositories needs the `delete_repo` scope
+(`gh auth refresh -s delete_repo`).
+
 | Helper | What it does |
 |---|---|
 | [`FTG_TestDesigns/`](FTG_TestDesigns/FTG_TestDesigns.py) | A Fusion script (UTILITIES → ADD-INS → Scripts → + → this folder → Run) that creates the test designs: an inch-unit design with a 10 mm cube (J3), a multi-body design with a hidden body and a component whose body has the same name as a root body (J4, J5), and a plain block to insert as a linked component (J1, J2). It never saves or changes existing documents; save the new ones into a test project yourself. |

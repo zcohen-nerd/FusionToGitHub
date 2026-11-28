@@ -227,8 +227,8 @@ the permanence rules must have no bypass.
   tag and assets.
 - Dependabot and CI don't touch tags.
 - If the optional creation rule is on, only a repository admin can push a
-  version tag (step 3 above). Workflows can't, because `GITHUB_TOKEN` can't
-  bypass a ruleset.
+  version tag (step 3 above). Workflows can't, as long as only the admin
+  role is on that ruleset's bypass list.
 
 **Other one-time repository settings** (maintainer):
 - *Immutable releases*: on.

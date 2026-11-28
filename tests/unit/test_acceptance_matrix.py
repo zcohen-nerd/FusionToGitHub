@@ -74,6 +74,7 @@ class AcceptanceMatrixTests(unittest.TestCase):
         self.assertTrue(any("severity must be" in p for p in problems_for(severity="High")))
         self.assertTrue(any("DEF-nnn" in p for p in problems_for(id="BUG-1")))
         self.assertTrue(any("must be a date" in p for p in problems_for(reported="yesterday")))
+        self.assertTrue(any("must be a date" in p for p in problems_for(reported="2026-13-45")))
 
         failing = [dict(self.criteria[0], status="Fail", evidence="shot.png", defect="DEF-002")]
         self.assertTrue(any("DEF-002 is not in defects.csv" in p

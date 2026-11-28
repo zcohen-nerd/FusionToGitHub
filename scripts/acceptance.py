@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import datetime
 import io
 import re
 import sys
@@ -163,7 +164,11 @@ def defect_problems(defects: Sequence[Dict[str, str]], criteria: Sequence[Dict[s
         for key in ("title", "reported", "report", "candidate"):
             if not row[key]:
                 found.append(f"{where}: {key} is empty")
-        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", row["reported"]):
+        try:
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", row["reported"]):
+                raise ValueError(row["reported"])
+            datetime.date.fromisoformat(row["reported"])  # also rejects 2026-13-45
+        except ValueError:
             found.append(f"{where}: reported must be a date (YYYY-MM-DD)")
         for key, allowed in (("stage", STAGES), ("severity", SEVERITIES), ("impact", IMPACTS),
                              ("category", CATEGORIES), ("status", DEFECT_STATUSES)):

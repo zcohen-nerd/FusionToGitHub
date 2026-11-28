@@ -9,13 +9,14 @@ import _paths  # noqa: F401
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 USES = re.compile(r"^\s*(?:-\s*)?uses:\s*(\S+)(.*)$")
-PINNED = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[0-9a-f]{40}")
+PINNED = re.compile(r"\A[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[0-9a-f]{40}\Z")
 VERSION_COMMENT = re.compile(r"\s+#\s*v\d+(?:\.\d+){0,2}\s*$")
 
 
 class WorkflowPinTests(unittest.TestCase):
     def test_every_action_is_pinned_to_a_commit_sha_with_its_version(self):
-        files = sorted(glob.glob(os.path.join(ROOT, ".github", "workflows", "*.yml")))
+        workflows = os.path.join(ROOT, ".github", "workflows")
+        files = sorted(glob.glob(os.path.join(workflows, "*.yml")) + glob.glob(os.path.join(workflows, "*.yaml")))
         self.assertTrue(files)
         seen = 0
         for path in files:
