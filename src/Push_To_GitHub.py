@@ -36,30 +36,40 @@ def _package_name(namespace) -> str:
     Mirrors importlib._bootstrap._calc___package__. Fusion (2026, Python
     3.14) doesn't import this file: it creates a "sandbox" module, sets only
     __builtins__, __file__, __name__ and __path__ (the add-in folder), and
-    runs the file in it (DEF-001). There is no __package__ or __spec__, so
-    the module itself is the package: __path__ makes "from . import x" load
-    "<__name__>.x" from the add-in folder. (A bare ``__package__`` in that
-    module reads the builtins module's "", which is why it can't be used.)
+    runs the file in it (DEF-001). There is no __package__ or __spec__ to go
+    by, so the module itself is the package: __path__ makes "from . import x"
+    load "<__name__>.x" from the add-in folder. The values are read from the
+    module's own namespace: a bare ``__package__`` name could fall through to
+    the builtins module's "".
     """
     package = namespace.get("__package__")
-    if package:
+    if package is not None:
         return package
     spec = namespace.get("__spec__")
-    if spec is not None and getattr(spec, "parent", None):
-        return spec.parent
-    if "__path__" in namespace:
-        return namespace.get("__name__") or ""
-    return ""
+    if spec is not None:
+        return getattr(spec, "parent", "") or ""
+    name = namespace.get("__name__") or ""
+    return name if "__path__" in namespace else name.rpartition(".")[0]
+
+
+def _how_loaded() -> str:
+    names = globals()
+    return (f"(Loaded as __name__={names.get('__name__')!r}, __package__={names.get('__package__')!r}, "
+            f"__path__ set: {'__path__' in names}, __spec__ set: {names.get('__spec__') is not None}.)")
 
 
 PACKAGE = _package_name(globals())
 if not PACKAGE:
     raise ImportError(
         "Push_To_GitHub.py is a Fusion add-in and must be loaded by Fusion as a package. "
-        "For command-line use, run push_cli.py. "
-        f"(Loaded as __name__={globals().get('__name__')!r}, "
-        f"__package__={globals().get('__package__')!r}, __path__ set: {'__path__' in globals()}, "
-        f"__spec__ set: {globals().get('__spec__') is not None}.)"
+        "For command-line use, run push_cli.py. " + _how_loaded()
+    )
+if sys.modules.get(PACKAGE) is None:
+    # "from . import x" needs the package in sys.modules; without it Python
+    # would look for PACKAGE on sys.path and fail with a confusing error.
+    raise ImportError(
+        f"Push_To_GitHub.py was run as package {PACKAGE!r}, but Fusion didn't register that package, "
+        "so the add-in's other files can't be loaded. " + _how_loaded()
     )
 
 ADDIN_DIR = os.path.normcase(os.path.dirname(os.path.abspath(__file__)))

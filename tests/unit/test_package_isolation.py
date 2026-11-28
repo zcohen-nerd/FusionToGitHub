@@ -112,6 +112,12 @@ class SameProcessLoadTests(unittest.TestCase):
         self.assertIn("must be loaded by Fusion as a package", result["error"] or "")
         self.assertEqual(result["bare_names"], [])
 
+    def test_an_unregistered_sandbox_module_is_refused_clearly(self):
+        result = self.scenario("sandbox_unregistered")
+        self.assertEqual(result["type"], "ImportError")  # not a confusing ModuleNotFoundError
+        self.assertIn("didn't register that package", result["error"] or "")
+        self.assertIn("__path__ set: True", result["error"])
+
     def test_repeated_run_stop_and_reload_keep_one_button_and_one_event(self):
         result = self.scenario("restarts")
         self.assertEqual(result["counts"], [[1, 1], [1, 1], [1, 1], [0, 0]])

@@ -256,6 +256,20 @@ def scenario_not_a_package(work):
         return {"error": str(exc), "bare_names": [n for n in ("fusion_git_core", "push_dialog") if n in sys.modules]}
 
 
+def scenario_sandbox_unregistered(work):
+    """A sandbox module that isn't in sys.modules (not seen in Fusion): a clear refusal."""
+    folder = install(os.path.join(work, "Push_To_GitHub"))
+    path = os.path.join(folder, ENTRY + ".py")
+    module = types.ModuleType("Push_To_GitHub")
+    module.__dict__.update(__builtins__=builtins, __file__=path, __name__="Push_To_GitHub", __path__=[folder])
+    try:
+        with open(path, "rb") as fh:
+            exec(compile(fh.read(), path, "exec"), module.__dict__)
+        return {"error": None}
+    except ImportError as exc:
+        return {"error": str(exc), "type": type(exc).__name__}
+
+
 class _Slotted:
     __slots__ = ("x",)
 
@@ -331,6 +345,7 @@ SCENARIOS = {
     "two_versions": scenario_two_versions,
     "same_package_other_folder": scenario_same_package_other_folder,
     "not_a_package": scenario_not_a_package,
+    "sandbox_unregistered": scenario_sandbox_unregistered,
     "restarts": scenario_restarts,
     "real_release": scenario_real_release,
 }
