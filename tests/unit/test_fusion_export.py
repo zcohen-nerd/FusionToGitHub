@@ -177,8 +177,13 @@ class LinkedComponentTests(ExportCase):
                          "Contains 1 linked component (Bolt); this .f3d backup may not be self-contained.")
         f3z_question = fe.linked_components_question(["Bolt"], "f3z")
         self.assertIn("exported as an .f3z archive", f3z_question)
-        self.assertIn("restoring one hasn't been verified yet", f3z_question)
+        self.assertIn("Restoring an .f3z backup hasn't been verified yet", f3z_question)
         self.assertIn("might not restore on its own", f3z_question)
+        # R-28: before every .f3z push, say that the linked designs are published too.
+        self.assertIn("can include the linked designs' own content", f3z_question)
+        self.assertIn("publishes those designs to the repository too", f3z_question)
+        self.assertIn("Check that you may publish them.", f3z_question)
+        self.assertNotIn("publishes those designs", question)
 
 
 class StlTests(ExportCase):

@@ -6,7 +6,7 @@ This free add-in for Autodesk Fusion adds a **Push to GitHub** button. Each time
 
 No programming or Git knowledge is needed.
 
-**Status:** version **`0.9.0`** (the 1.0 release candidate) is in development and not yet released. The current release is
+**Status:** version **`0.9.1`** (1.0.0 release candidate 2) is in verification and not yet released. The current release is
 [0.4.0](https://github.com/zcohen-nerd/FusionToGitHub/releases/latest). Windows is supported; macOS is experimental (see [Platform support](#platform-support)).
 
 ---
@@ -88,7 +88,7 @@ The **[backup and restore guide](docs/RESTORE.md)** walks through each step, inc
 - **Where backups go.** New repositories keep one running history on the repository's main branch, in `designs/<design name>/`. The dialog's **Saves to** line shows the branch and folder before you click. **Advanced** lets you keep backups on a branch of their own, or use a separate branch per backup (as versions before 0.7.0 did; repositories set up with those versions keep doing that).
 - **Your files in the local folder are never changed.** The add-in builds each backup straight from the exported files, so the local folder doesn't show them, and your files and branches there are left alone (only Git's own records of what is on GitHub are updated).
 - **Size limits.** GitHub refuses files of 100 MB or more, so the add-in refuses them too, and asks before sending one over 50 MB. Every version is kept, so the repository grows with each backup. Untick formats you don't need, or lower the STL mesh refinement.
-- **Linked components: known limitation.** A backup of a design that contains components linked from other designs **may not restore on its own**; restoring one hasn't been verified yet. The add-in asks before backing up such a design. See [restore → linked components](docs/RESTORE.md#designs-with-linked-components).
+- **Linked components: known limitation.** A backup of a design that contains components linked from other designs **may not restore on its own**; restoring one hasn't been verified yet. Such a backup is an `.f3z` archive, which can include **the linked designs too, so they are published to the repository as well**. The add-in says so and asks before every backup of such a design. See [restore → linked components](docs/RESTORE.md#designs-with-linked-components).
 - **History is durable, not permanent.** The add-in never rewrites or deletes history, but anyone with write access to the repository can, and GitHub can have outages or close an account. Keep an independent copy of anything you can't afford to lose.
 - **Other Git servers.** The add-in is made and tested for GitHub. Other servers that speak Git over https may work, but aren't tested. Links in the summary then go to the repository's main page.
 
@@ -125,7 +125,7 @@ The **[backup and restore guide](docs/RESTORE.md)** walks through each step, inc
 
 ## Credits and licence
 
-Created by Zac Cohen. Contributors are credited in the [changelog](CHANGELOG.md); thanks to [DiegoV71](https://github.com/DiegoV71) for reporting the missing installable release and the same-session update problem (#11), the stable add-in ID and release ZIP layout (#12), and the 0.3.3 packaging alignment (#14). Released under the [MIT licence](LICENSE).
+Created by Zachary Cohen. Contributors are credited in the [changelog](CHANGELOG.md); thanks to [DiegoV71](https://github.com/DiegoV71) for reporting the missing installable release and the same-session update problem (#11), the stable add-in ID and release ZIP layout (#12), and the 0.3.3 packaging alignment (#14). Released under the [MIT licence](LICENSE).
 
 ---
 

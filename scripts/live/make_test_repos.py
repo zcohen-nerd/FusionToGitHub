@@ -43,10 +43,12 @@ def ours() -> List[str]:
     return sorted(r["name"] for r in listing if r["name"].startswith(PREFIX))
 
 
-def create(protected: bool) -> None:
+def create(protected: bool) -> bool:
+    """Create the repositories; False if the protected one couldn't be protected."""
     login = owner()
     stamp = datetime.date.today().strftime("%Y%m%d")
     names = [f"{PREFIX}{stamp}-a", f"{PREFIX}{stamp}-b"]
+    ok = True
     for name in names:
         gh("repo", "create", f"{login}/{name}", "--private",
            "--description", "Disposable: Push to GitHub live test")
@@ -61,9 +63,18 @@ def create(protected: bool) -> None:
             "required_pull_request_reviews": {"required_approving_review_count": 0},
             "restrictions": None,
         }
-        gh("api", "-X", "PUT", f"repos/{login}/{name}/branches/main/protection", "--input", "-",
-           input_text=json.dumps(rules))
-        print(f"created https://github.com/{login}/{name}  (main protected, for U16)")
+        proc = subprocess.run(["gh", "api", "-X", "PUT", f"repos/{login}/{name}/branches/main/protection",
+                               "--input", "-"], input=json.dumps(rules), capture_output=True, text=True)
+        if proc.returncode == 0:
+            print(f"created https://github.com/{login}/{name}  (main protected, for U16)")
+        else:
+            ok = False
+            # GitHub Free doesn't offer branch protection on private repositories.
+            print(f"created https://github.com/{login}/{name}  but main is NOT protected: "
+                  f"{(proc.stdout + proc.stderr).strip()[:200]}\n"
+                  "  For U16, make it public for the check (it holds only a README and synthetic designs) "
+                  "and protect main in Settings → Branches, or use an account with GitHub Pro.")
+    return ok
 
 
 def delete() -> None:
@@ -83,7 +94,7 @@ def main(argv: List[str]) -> int:
     parser.add_argument("--no-protected", action="store_true", help="skip the protected-branch repository")
     args = parser.parse_args(argv)
     if args.command == "create":
-        create(not args.no_protected)
+        return 0 if create(not args.no_protected) else 1
     elif args.command == "list":
         print("\n".join(ours()) or "(none)")
     else:

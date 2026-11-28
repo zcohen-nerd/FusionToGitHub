@@ -1,6 +1,6 @@
 # v1.0 readiness assessment
 
-**Candidate:** 0.9.0 — 1.0.0 release candidate 1, feature-complete, unpublished
+**Candidate:** 0.9.1 — 1.0.0 release candidate 2, feature-frozen, unpublished. 0.9.0 was approved as release candidate 1 by the maintainer on 2026-11-28; 0.9.1 adds only the maintainer's pre-testing changes (§6).
 **Date:** 2026-11-28
 **Basis:** the v1.0 readiness audit (2026-11-26) and its Definition of Done (§R), the maintainer's decisions to date, the sprint reports S3–S7, and the independent pre-release reviews of S7.
 
@@ -15,7 +15,7 @@ What stands between this candidate and 1.0 is evidence that only real Fusion, Gi
 1. **The live verification campaign** (102 mandatory criteria in the [acceptance matrix](../../tests/ACCEPTANCE_MATRIX.md)). None has been run yet.
 2. **The linked-component restore check, J2**, which R-06's conditional acceptance requires before 1.0.
 3. **The usability test** with at least three people new to Git (X1–X4).
-4. A small number of **maintainer settings and decisions** (§5).
+4. A small number of **maintainer settings and decisions** (§5), and the maintainer's review of **R-21**, which is open (§3).
 
 Nothing in this assessment, or in the code, has been verified in real Fusion. Simulated tests are never counted as live evidence.
 
@@ -24,7 +24,7 @@ Nothing in this assessment, or in the code, has been verified in real Fusion. Si
 | Area | Item | State |
 |---|---|---|
 | Release integrity | Tag on main; CI on that SHA; version surfaces agree | Ready in the tooling (`check_release.py`, release workflow); applies at tagging |
-| | Draft release with ZIP, `.sha256`, attestation; digest checked; human smoke test; immutable releases; tag ruleset | Draft, attestation and immutable releases in place; **tag ruleset missing** (maintainer); smoke test = live P1/P4 |
+| | Draft release with ZIP, `.sha256`, attestation; digest checked; human smoke test; immutable releases; tag ruleset | Draft, attestation and immutable releases in place; **tag ruleset not yet configured** (maintainer; the recommended ruleset and its compatibility with the release workflow are in CONTRIBUTING → Releasing); smoke test = live P1/P4 |
 | | Byte-identical builds; commit SHA in the ZIP comment | Done with one toolchain: two builds with the same zlib are byte-identical. A build with a different zlib (this maintainer's Python uses zlib-ng) has identical files, names, timestamps and permissions but different compression, so the published ZIP is always CI's |
 | | Validator rejects bad packages; exact contents; tools and tests absent | Done (now including `resources/`) |
 | | No binaries tracked | Done (icons are small PNGs by design; no ZIPs) |
@@ -41,7 +41,7 @@ Nothing in this assessment, or in the code, has been verified in real Fusion. Si
 | | Masked token input; symlink escapes refused | Done (masking live check D1); symlink escapes moot (nothing written into the repository folder) |
 | | PRIVACY.md published and linked; publication notice | Done |
 | | Every SECURITY.md claim re-verified; private vulnerability reporting enabled | Claims re-verified by the S7 security review; **private vulnerability reporting off** (maintainer) |
-| | Release workflow permissions, `persist-credentials: false`, SHA-pinned actions | Done (SHA-pinning *enforcement* setting: maintainer) |
+| | Release workflow permissions, `persist-credentials: false`, SHA-pinned actions | Done; every pin checked against its tag on 2026-11-28 and guarded by `test_workflow_pins.py`, so enforcement can be turned on (maintainer setting) |
 | Fusion and platform | Live procedure passes on Windows 11 (build recorded) | **Pending: the campaign** |
 | | macOS passes or is labelled Experimental everywhere | Labelled Experimental everywhere; macOS criteria are *if available* |
 | | One toolbar button after Stop/Run ×3 and a forced kill; two installs warn | Implemented and simulated; live K4, K9, K6 pending |
@@ -74,9 +74,9 @@ The two Medium risks are:
 - **R-06** (linked components): accepted conditionally, with J2 required for 1.0.
 - **R-18** (the simulated Fusion may differ from Fusion): managed by the live campaign.
 
-New in S7: **R-28**, `.f3z` backups also publish the linked designs. It is mitigated by the notice, the question and PRIVACY.md.
+New in S7: **R-28**, `.f3z` backups also publish the linked designs. It is mitigated by the notice and PRIVACY.md and, since 0.9.1, by the question asked before every such backup, which says explicitly that the linked designs are published to the repository (maintainer requirement, 2026-11-28).
 
-**R-21** stays *not accepted*; its last open route (E4) is mitigated.
+**R-21** is **open** (maintainer, 2026-11-28), pending the maintainer's review of the E4 mitigation, the temporary credential file's lifecycle, and the residual threat from programs running as the same user. Its last open route (E4) is mitigated in code, but it is not accepted.
 
 ## 4. Live campaign and usability
 
@@ -89,18 +89,37 @@ New in S7: **R-28**, `.f3z` backups also publish the linked designs. It is mitig
 - **[Run order](../../tests/MANUAL_CHECKLIST.md):** about three hours for steps 0–16, starting from 0.4.0.
 - **[Fixtures](../../tests/live/README.md):** test designs and disposable repositories.
 - **[Usability protocol](../USABILITY_TEST.md).**
-- **Defects** found in the campaign are recorded as issues, fixed in focused commits with regression tests, and the affected criteria are re-run. Before 1.0 the complete mandatory suite is repeated on the final candidate.
+- **Two stages** (maintainer, 2026-11-28): exploratory bug hunting and usability review, with defects fixed in new candidates; then formal execution of the mandatory criteria against a corrected candidate.
+- **Defects:** the tester describes problems in their own words ([defect workflow](../../tests/live/DEFECT_WORKFLOW.md)). The assistant records each one in the [defect register](../../tests/DEFECT_REGISTER.md), with reproduction, severity, affected requirements and criteria, the fix, the regression test and the retest. The affected criteria are re-run, and before 1.0 the complete mandatory suite is repeated on the final candidate.
 
 ## 5. Outstanding maintainer actions
 
 1. **Run the live campaign** on the candidate and record the results in `tests/acceptance/criteria.csv`. Include J2, and the usability sessions with 3+ people.
 2. **Repository settings:**
    - turn on private vulnerability reporting;
-   - add a tag ruleset (block updating and deleting version tags);
-   - turn on SHA-pinning enforcement for actions;
+   - add the tag ruleset recommended in CONTRIBUTING → Releasing (block updating and deleting version tags);
+   - turn on SHA-pinning enforcement for actions (every action is already pinned), then do one Release dry run;
    - consider turning off the unused wiki.
 3. **When a running-history release is published,** update the repository description (S6 report §5).
-4. **Decide the release-candidate naming.** It is 0.9.0, labelled "1.0.0 release candidate 1", because `-rc` versions can't be installed through the Community Store. Say if you prefer a different scheme.
-5. **Decide whether to commit `Assets/Branding/Icon-Master.png`**, and which author name to show (README "Zac Cohen" = LICENSE; manifest "Zachary Cohen").
-6. **Publishing:** nothing is published. 0.4.0 remains the public release. 0.6.0–0.9.0 are development versions and need your explicit authorization to publish, as does 1.0.0.
+4. ~~Decide the release-candidate naming.~~ **Decided (2026-11-28):** 0.9.0 is release candidate 1; defect-resolution candidates increment the patch version (0.9.1 = candidate 2).
+5. ~~Master icon and author name.~~ **Decided (2026-11-28):** `branding/icon-master.png` is committed; the author is Zachary Cohen everywhere.
+6. **Publishing:** nothing is published. 0.4.0 remains the public release, and the intermediate development versions are skipped (maintainer, 2026-11-28). Publishing any candidate, or 1.0.0, needs your explicit authorization.
 7. **Keep DiegoV71 informed** (issue #11) when a candidate is ready for an independent macOS and Community Store test.
+8. **Review R-21** (above): the E4 mitigation, the credential file's lifecycle, and the residual same-user threat model.
+
+## 6. Release candidate 2 (0.9.1)
+
+The maintainer approved 0.9.0 as release candidate 1 on 2026-11-28 and asked
+for these changes before live testing. None is a new feature.
+
+| Change | In the package | Evidence |
+|---|---|---|
+| The linked-components question states that an `.f3z` publishes the linked designs (R-28) | Yes | `test_fusion_export.py`, `test_dialog_exports.py`; live J1 |
+| Author standardised as Zachary Cohen | Yes (`LICENSE`) | — |
+| Master icon committed as `branding/icon-master.png` | No | SHA-256 in `branding/README.md` |
+| R-21 open, pending maintainer review | No | Risk register |
+| Actions pinning verified; tag ruleset and enforcement documented | No | `test_workflow_pins.py`; CONTRIBUTING → Releasing |
+| Defect workflow, register and diagnostics snapshot | No | `tests/live/DEFECT_WORKFLOW.md`, `test_acceptance_matrix.py`, `test_live_tools.py` |
+
+The 112-criterion acceptance matrix is unchanged in scope. J1's expected
+result now includes the R-28 wording. Every criterion is still *Not Run*.

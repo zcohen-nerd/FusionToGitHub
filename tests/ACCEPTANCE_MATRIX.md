@@ -424,10 +424,10 @@ simulated tests never count.
 
 ### J1 — Not Run
 
-- **Requirement / risk:** R-06; BUG-02; assumption 33
+- **Requirement / risk:** R-06; R-28; BUG-02; assumption 33
 - **Prerequisites:** — (run in campaign step 8)
 - **Procedure:** Insert the second design as a linked component, choose Fusion design and back up; answer No, then repeat and answer Yes.
-- **Expected:** The question names the linked component; No pushes nothing; Yes pushes <design>.f3z (not .f3z.f3d) and HISTORY.md has the linked-components note. If the summary says Fusion couldn't write an .f3z, record the technical details.
+- **Expected:** The question names the linked component and says the .f3z can include the linked designs' content, which this push publishes to the repository (R-28); No pushes nothing; Yes pushes <design>.f3z (not .f3z.f3d) and HISTORY.md has the linked-components note. If the summary says Fusion couldn't write an .f3z, record the technical details.
 - **Actual:** —
 - **Evidence:** —
 - **Defect:** —

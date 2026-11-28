@@ -105,7 +105,12 @@ write one, the backup has the `.f3d`, which may not include the linked
 components, and the summary says so. Fusion's API documents only the `.f3d`
 archive, so the `.f3z` route relies on how Fusion is reported to behave, and
 **restoring such a backup hasn't been verified yet**. The add-in asks before
-backing up such a design and records the limitation in `HISTORY.md`.
+every backup of such a design, and records the limitation in `HISTORY.md`.
+
+An `.f3z` can include the linked designs' own content, so pushing it
+publishes those designs to the repository as well: anyone who can see the
+repository can download them. The question before each such backup says so.
+Only push it if you may publish the linked designs.
 
 Open an `.f3z` the same way as an `.f3d` ([above](#open-it-in-fusion)).
 

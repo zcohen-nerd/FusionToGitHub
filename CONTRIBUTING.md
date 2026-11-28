@@ -140,10 +140,96 @@ place:
 - the `fusion360-addin` topic.
 
 Tags with a suffix (`1.0.0-rc.1`) can't be installed through the Store, so
-release candidates use a numeric version (0.9.x) and are marked
-*pre-release*. The Store shows the repository description on its card, the
-release notes (up to 16,000 characters), and the README at the tag.
+release candidates use a numeric version and are marked *pre-release* if they
+are ever published. The Store shows the repository description on its card,
+the release notes (up to 16,000 characters), and the README at the tag.
 
-**One-time repository settings** (maintainer, in GitHub settings): turn on
-*Immutable releases*; add a tag ruleset that blocks updating or deleting
-version tags; turn on *Private vulnerability reporting*.
+**Release candidates for 1.0** (maintainer decision, 2026-11-28):
+- 0.9.0 is 1.0.0 release candidate 1.
+- Each defect-resolution candidate increments the patch version: 0.9.1 is
+  candidate 2, 0.9.2 is candidate 3, and so on.
+- Features are frozen: a candidate contains only fixes for defects found in
+  verification. Enhancement requests are recorded as *Deferred* in the
+  [defect register](tests/DEFECT_REGISTER.md).
+- Candidates are tested from the Release workflow's dry-run artifact. They
+  aren't tagged or published unless the maintainer decides to.
+- 0.4.0 stays the public release, and the intermediate development versions
+  (0.6.0 to 0.9.x) are skipped.
+
+### GitHub Actions pinning
+
+Every third-party action is pinned to a full 40-character commit SHA, with
+its version in a trailing comment (`uses: actions/checkout@<sha> # v7.0.1`).
+Dependabot updates the two together. The only other `uses:` is the release
+workflow's call to this repository's own `./.github/workflows/ci.yml`.
+
+`tests/unit/test_workflow_pins.py` fails CI if a workflow uses an unpinned
+action or one without its version comment. On 2026-11-28 each pinned SHA was
+also checked against GitHub, and is exactly the commit its commented tag
+points to:
+
+| Action | Version |
+|---|---|
+| `actions/checkout` | v7.0.1 |
+| `actions/setup-python` | v7.1.0 |
+| `actions/setup-node` | v7.1.0 |
+| `actions/upload-artifact` | v7.0.2 |
+| `actions/download-artifact` | v8.0.2 |
+| `actions/attest-build-provenance` | v4.2.2 |
+
+To repeat that check, run this for each `uses:` line:
+
+```sh
+gh api repos/<owner>/<repo>/git/ref/tags/<version> --jq '.object.sha + " " + .object.type'
+```
+
+For an annotated tag (`type` is `tag`), follow it once with
+`gh api repos/<owner>/<repo>/git/tags/<sha> --jq .object.sha`.
+
+The repository is therefore ready for **SHA-pinning enforcement**:
+1. Turn it on in *Settings → Actions → General → Actions permissions → Require
+   actions to be pinned to a full-length commit SHA*.
+2. Run *Actions → Release → Run workflow* once (a dry run) to confirm that the
+   local reusable workflow is still accepted.
+
+### Recommended tag ruleset
+
+Add it in *Settings → Rules → Rulesets → New ruleset → New tag ruleset*. The
+version tags (0.3 to 0.4.0) are the repository's only tags, so it targets all
+of them.
+
+| Setting | Value |
+|---|---|
+| Name | `Version tags are permanent` |
+| Enforcement status | Active |
+| Bypass list | Empty, so the rules apply to everyone, including admins and automation |
+| Target tags | *Include all tags* (or the pattern `*`) |
+| Rules | **Restrict updates** and **Restrict deletions** |
+
+Optionally, add a second tag ruleset, *Only the maintainer creates tags*:
+- target `*`;
+- rule **Restrict creations**;
+- bypass list: *Repository admin*.
+
+It is separate because a bypass applies to every rule in its ruleset, and
+the permanence rules must have no bypass.
+
+**Compatibility with release automation.**
+- `release.yml` is *started by* a tag push. It only reads the tag:
+  `check_release.py` checks it against the manifest and `main`, and
+  `gh release create "$TAG" … --draft --verify-tag` requires the tag to exist
+  already. Nothing in it creates, moves or deletes a tag, and
+  `test_workflow_pins.py` checks that it stays that way.
+- Creating a draft and publishing it don't change the tag. Deleting a bad
+  draft leaves its tag in place. That matches the rule above: fix it on
+  `main` and release the next patch version, never re-tag.
+- Immutable releases (already on) additionally lock a published release's
+  tag and assets.
+- Dependabot and CI don't touch tags.
+- If the optional creation rule is on, only a repository admin can push a
+  version tag (step 3 above). Workflows can't, as long as only the admin
+  role is on that ruleset's bypass list.
+
+**Other one-time repository settings** (maintainer):
+- *Immutable releases*: on.
+- *Private vulnerability reporting*: currently off; turn it on.

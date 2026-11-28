@@ -17,9 +17,13 @@ usability sessions (step 18) are separate.
 
 **Record results** in [`acceptance/criteria.csv`](acceptance/criteria.csv): *actual*,
 *evidence* (screenshot or log file name, commit link), *status* (Pass, Fail, Blocked,
-Not Run) and *defect* (an issue number for every failure). Then run
-`python scripts/acceptance.py render`. The [matrix](ACCEPTANCE_MATRIX.md) shows the same
-criteria by workflow, with the totals.
+Not Run) and *defect* (a `DEF-nnn` from the [defect register](DEFECT_REGISTER.md) for
+every failure). Then run `python scripts/acceptance.py render`. The
+[matrix](ACCEPTANCE_MATRIX.md) shows the same criteria by workflow, with the totals.
+
+Live testing has two stages ([defect workflow](live/DEFECT_WORKFLOW.md)): exploratory
+testing first, with defects fixed in new candidates, then this checklist run formally
+against the corrected candidate. Only the formal run records Pass or Fail here.
 
 | Item | Value |
 |---|---|
@@ -120,7 +124,7 @@ Use the second private test repository, or the first with a new local folder.
 
 ## 8. Linked components and restoring them (R-06)
 
-- [ ] **J1** Insert the second design as a linked component, choose Fusion design and back up; answer No, then repeat and answer Yes. **Expected:** The question names the linked component; No pushes nothing; Yes pushes <design>.f3z (not .f3z.f3d) and HISTORY.md has the linked-components note. If the summary says Fusion couldn't write an .f3z, record the technical details.
+- [ ] **J1** Insert the second design as a linked component, choose Fusion design and back up; answer No, then repeat and answer Yes. **Expected:** The question names the linked component and says the .f3z can include the linked designs' content, which this push publishes to the repository (R-28); No pushes nothing; Yes pushes <design>.f3z (not .f3z.f3d) and HISTORY.md has the linked-components note. If the summary says Fusion couldn't write an .f3z, record the technical details.
 - [ ] **H17** Include a nested linked component and a broken link (a linked design you moved or deleted). **Expected:** Both are detected or reported; nothing crashes.
 - [ ] **J2** Download that .f3z (or .f3d) and open it in Fusion, ideally in a project or account without the linked design. **Expected:** Record whether the linked component's geometry is present and whether the linked design came with it. This decides the warning's wording and R-06.
 

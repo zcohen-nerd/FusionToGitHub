@@ -9,6 +9,43 @@ by kind of change, with contributors credited. Versions follow
 file must match it; `scripts/check_release.py` and the `T_VERSION` test enforce
 this, and the release workflow refuses a tag that differs.
 
+## 0.9.1 — Unreleased (1.0.0 release candidate 2)
+
+**Release candidate for live testing.** Not published. 0.9.0 was approved as
+release candidate 1 (maintainer, 2026-11-28); each defect-resolution
+candidate increments the patch version. Features remain frozen. 0.4.0
+remains the current release, and the intermediate development versions are
+skipped. These notes add to 0.9.0's.
+
+### Changed
+
+- **The question before backing up a design with linked components now says
+  plainly that the `.f3z` archive can include the linked designs' own
+  content**, so pushing it publishes those designs to the repository, where
+  anyone who can see it can download them (risk R-28). It is asked before
+  every such backup, not only in the once-per-repository publication notice.
+  The README and the restore guide say the same.
+- The author is named Zachary Cohen throughout (LICENSE, README, manifest).
+
+### Added (repository only; not in the add-in package)
+
+- The approved master icon artwork, `branding/icon-master.png`.
+- A lightweight way to report problems during live testing
+  (`tests/live/DEFECT_WORKFLOW.md`), a formal defect register
+  (`tests/acceptance/defects.csv`, rendered to `tests/DEFECT_REGISTER.md` and
+  checked by `scripts/acceptance.py`), and a diagnostics snapshot script
+  (`scripts/live/collect_diagnostics.py`, which uploads nothing).
+- A test that every GitHub Action is pinned to a commit SHA with its version
+  comment, and that the release workflow never creates, moves or deletes
+  tags. CONTRIBUTING documents the recommended tag ruleset and SHA-pinning
+  enforcement.
+
+### Fixed
+
+- `scripts/live/make_test_repos.py` no longer stops when GitHub refuses
+  branch protection on a private repository (GitHub Free). It says so and
+  explains how to run check U16 instead.
+
 ## 0.9.0 — Unreleased (1.0.0 release candidate 1)
 
 **Feature-complete release candidate for 1.0.** Not published: it is for the

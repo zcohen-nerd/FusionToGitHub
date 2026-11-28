@@ -4,7 +4,7 @@ Every finding in the v1.0 readiness audit's backlog (§N of the
 [audit report](FusionToGitHub_v1_Audit_Report.md)), traced to where it was
 addressed, the automated evidence, and the live acceptance criteria that
 still have to confirm it in real Fusion ([acceptance matrix](../../tests/ACCEPTANCE_MATRIX.md)).
-State as of 0.9.0 (1.0.0 release candidate 1), 2026-11-28.
+State as of 0.9.1 (1.0.0 release candidate 2), 2026-11-28.
 
 **Status values**
 - **Done:** implemented, with automated evidence, and no live check needed
@@ -28,7 +28,7 @@ Test files are in `tests/unit/` unless a path is given; `T_…` ids are in
 | PKG-04 | Dispatch artifact | 0.3.3 | Done | Release workflow `workflow_dispatch` dry run | — |
 | PKG-05 | Committed stale ZIP | 0.3.3 | Done | No ZIP tracked; `dist/` ignored | — |
 | PKG-06 | Tag only main SHAs | 0.3.3 | Done | `check_release.py --require-on-main` in `release.yml` | — |
-| PKG-07 | Draft-first / immutable releases | 0.3.3 | Partial / Maintainer | Draft-first done; immutable releases **on** (GitHub API); a tag ruleset is not configured (only a `main` ruleset) | — |
+| PKG-07 | Draft-first / immutable releases | 0.3.3 | Partial / Maintainer | Draft-first done; immutable releases **on** (GitHub API); a tag ruleset is not configured yet (only a `main` ruleset). Recommended ruleset and its release-workflow compatibility documented in CONTRIBUTING (0.9.1); `test_workflow_pins.py` checks that the release workflow never creates, moves or deletes tags | — |
 | PKG-08 | Versioned asset name | 0.3.3 | Done | `Push_To_GitHub-<version>.zip` | — |
 | PKG-09 | Exclude dev tools | 0.3.3 | Done | `EXCLUDED_FILES` in `package.py` | — |
 | SEC-06 | Release permissions, reproducibility, provenance | 0.3.3 | Done | Pinned actions, minimal permissions, attestation, byte-reproducible ZIP | P1 |
@@ -77,14 +77,14 @@ Test files are in `tests/unit/` unless a path is given; `T_…` ids are in
 | SEC-08 | Private vulnerability reporting | — | Maintainer | Off (GitHub API, 2026-11-28); SECURITY.md has the fallback | — |
 | COMP-03 | Privacy policy + notice | 0.4.0 | Done, live pending | PRIVACY.md, in-app link, notice once per repository | F1, B4, G2 |
 | DOC-06 | SECURITY.md corrections | 0.4.0, 0.8.0, 0.9.0 | Done | Claims re-checked by the S7 security review | — |
-| R-21 E4 | Token in process environments (risk) | 0.7.0 | Done, live pending | Per-command credential file; `TokenOutOfEnvironmentTests` | S1, D3 |
+| R-21 E4 | Token in process environments (risk) | 0.7.0 | Done, live pending; **risk open** pending maintainer review (2026-11-28) | Per-command credential file; `TokenOutOfEnvironmentTests` | S1, D3 |
 
 ## Fusion integration and exports
 
 | ID | Finding | Version | Status | Implementation / evidence | Live |
 |---|---|---|---|---|---|
 | TEST-01 | Fake-adsk add-in tests | 0.5.0 | Done | `tests/fakes/adsk` with 34 documented assumptions | all H-items |
-| BUG-02 | F3Z / xref | 0.6.0, 0.9.0 | Done, live pending | Detection + question (0.6.0); `.f3z` export with fallback (0.9.0); `test_fusion_export.py` | J1, J2 (required for 1.0) |
+| BUG-02 | F3Z / xref | 0.6.0, 0.9.0, 0.9.1 | Done, live pending | Detection + question (0.6.0); `.f3z` export with fallback (0.9.0); the question says the linked designs are published (R-28, 0.9.1); `test_fusion_export.py`, `test_dialog_exports.py` | J1, J2 (required for 1.0) |
 | COMP-01 | macOS git discovery and sign-in | 0.6.0 | Done, live pending | Homebrew-first discovery, Check My Setup helper check; macOS Experimental | M1–M3 |
 | COMP-05 | Duplicate installs / migration | 0.3.3, 0.6.0 | Done, live pending | Duplicate guard; `two_versions` scenario | K6, H16 |
 | ARCH-01 | Package-relative imports | 0.6.0 | Done, live pending | `test_package_isolation.py` with real 0.3.3/0.4.0 tags | K1, K3, K2 |
@@ -140,7 +140,7 @@ Test files are in `tests/unit/` unless a path is given; `T_…` ids are in
 | DOC-10 | Names / labels / icon in docs | 0.8.0 | Done, live pending | Labels checked against code | W3 |
 | DOC-11 | Remove-repo / uninstall / glossary | 0.8.0 | Done | User guide, install guide | W4 |
 | OSS-01 | Community health files | 0.8.0 | Done | GitHub community profile 100 % | — |
-| OSS-03 | Repository settings hygiene | — | Maintainer | Wiki on; private vulnerability reporting off; tag ruleset missing; description outdated after 0.7.0 (S6 report §5) | — |
+| OSS-03 | Repository settings hygiene | — | Maintainer | Wiki on; private vulnerability reporting off; tag ruleset missing (recommended one in CONTRIBUTING); SHA-pinning enforcement off, ready to turn on; description outdated after 0.7.0 (S6 report §5) | — |
 | COMP-08 | Store artwork / screenshots | 0.8.0 | Partial | `community-store.json` with icon; screenshots not yet captured (real Fusion only) | W5, W6 |
 | COMP-09 | Trusted-source request | — | Done | Owner already trusted (`trusted-stores.json`) | — |
 | COMP-11 | Trademark disclaimer | 0.8.0 | Done | README footer, SUPPORT | — |
