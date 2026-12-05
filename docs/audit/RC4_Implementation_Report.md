@@ -219,7 +219,7 @@ Not done, because only Fusion can do it: everything in §8.
 
 | Tests (Python 3.14) | On the 0.9.2 source | On 0.9.3 |
 |---|---|---|
-| `test_audit_corrections.py`, 44 tests | 40 don't pass (29 failures, 11 errors) | pass |
+| `test_audit_corrections.py`, 45 tests | 41 don't pass (30 failures, 11 errors) | pass |
 | `test_worker_bridge.py`, 31 tests, corrected stand-in | 7 don't pass | pass |
 | `test_dialog_ux.py`, 19 tests, corrected stand-in | 5 don't pass | pass |
 | `test_addin_lifecycle.py`, 20 tests, corrected stand-in (§4) | 10 don't pass | pass |
@@ -329,9 +329,10 @@ can't be redistributed), and any API member the review didn't reach.
 
 ## 6. Verification
 
-Run locally on the final working tree, one suite at a time, on Windows 11
-with Git 2.51 (the commit that follows contains exactly that tree). CI's
-result for the same commit is on the pull request.
+Run locally, one suite at a time, on Windows 11 with Git 2.51, on the tree
+of commit `44300e7`. The commit after it changes one test file and documents
+only (see "Earlier runs" below); that file was run again (45 tests pass).
+CI's result for the head of the branch is on the pull request.
 
 | Check | Result |
 |---|---|
@@ -353,6 +354,16 @@ rule had broken (the rule was restored). On this computer, which was busy
 with other work, the integration test `T_PIPE_05` twice ran into its own
 60-second limit in runs that were otherwise complete; it passed in every run
 of the final sequence above.
+
+CI's first run on the pull request (commit `44300e7`) failed on Windows and
+macOS in one new test, `test_exit_codes_follow_what_is_on_github`, and
+passed on Ubuntu. The test injected its fault by comparing folder paths as
+text; the command-line harness resolves the path it is given, and CI's
+temporary folders have a second spelling (a short Windows name, a link on
+macOS), so the fault was never applied there. The comparison now recognises
+one folder written two ways, and the test checks that its fault was applied.
+Reproduced locally with a linked temporary folder: the old test fails, the
+corrected file passes. The add-in's code was not involved.
 
 Not run locally:
 

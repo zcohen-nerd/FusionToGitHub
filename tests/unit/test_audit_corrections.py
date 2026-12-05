@@ -45,6 +45,16 @@ def is_push(args):
     return bool(args) and args[0] == "push"
 
 
+def same_folder(a, b):
+    """True for one folder written two ways: the command-line harness resolves
+    the path it is given, and a temporary folder can have a short Windows name
+    or be reached through a link (macOS)."""
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return a == b
+
+
 class Sandbox(GitSandbox):
     def bare(self, name, clone_of=None):
         path = os.path.join(self.base, name)
@@ -451,7 +461,7 @@ class TagTests(Sandbox):
         other = os.path.join(self.base, "other-clone")
 
         def spy(repo, *args, **kwargs):
-            if is_push(args) and repo == self.work:
+            if is_push(args) and same_folder(repo, self.work):
                 pushes.append(args)
                 if len(pushes) == 2:  # the first backup push: someone else gets there first
                     real(self.base, "clone", self.origin, other)
@@ -492,7 +502,7 @@ class Faults:
         self.checks = 0
 
     def __call__(self, repo, *args, **kwargs):
-        if is_push(args) and repo == self.test.work and self.left and self.branch in args[-1]:
+        if is_push(args) and same_folder(repo, self.test.work) and self.left and self.branch in args[-1]:
             self.left -= 1
             self.faulted = True
             if self.applied:
@@ -679,7 +689,7 @@ class PushOutcomeTests(Sandbox):
                 # As git_run does when Cancel is pressed: the next command stops.
                 noticed.append(args)
                 raise core.GitCancelled("cancelled")
-            if is_push(args) and repo == self.work:
+            if is_push(args) and same_folder(repo, self.work):
                 pushes.append(args)
                 real(self.base, "clone", self.origin, other)
                 real(other, "-c", "user.name=B", "-c", "user.email=b@example.invalid", "commit",
@@ -846,7 +856,7 @@ class PushOutcomeTests(Sandbox):
         pushes = []
 
         def second_push_fails(repo, *args, **kwargs):
-            if is_push(args) and repo == self.work:
+            if is_push(args) and same_folder(repo, self.work):
                 pushes.append(args)
                 if len(pushes) == 2:
                     return subprocess.CompletedProcess(args, 1, "", DROPPED)
@@ -932,12 +942,16 @@ class CliOutcomeTests(Sandbox):
     def test_exit_codes_follow_what_is_on_github(self):
         code, out = self.run_cli()
         self.assertEqual(code, 0, out)
-        with mock.patch.object(core, "git_run", side_effect=Faults(self, applied=True)):
+        faults = Faults(self, applied=True)
+        with mock.patch.object(core, "git_run", side_effect=faults):
             code, out = self.run_cli()
+        self.assertTrue(faults.faulted)  # the harness resolves the folder's path; the fault must still apply
         self.assertEqual(code, 0, out)  # GitHub has it: a success, not a failure to repeat
         self.assertIn("Push completed", out)
-        with mock.patch.object(core, "git_run", side_effect=Faults(self, applied=False)):
+        faults = Faults(self, applied=False)
+        with mock.patch.object(core, "git_run", side_effect=faults):
             code, out = self.run_cli()
+        self.assertTrue(faults.faulted)
         self.assertEqual(code, 1, out)
         self.assertIn("GitHub didn't receive this backup", out)
 
