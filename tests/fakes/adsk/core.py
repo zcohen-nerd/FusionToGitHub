@@ -301,8 +301,8 @@ class TableCommandInput(CommandInput):
         self.columnRatio = ratio
         self.cells = {}
         self.maximumVisibleRows = 4
-        self.columnSpacing = 0
-        self.rowSpacing = 0
+        self.columnSpacing = 1  # Autodesk: "defaults to 1" for a new table
+        self.rowSpacing = 1
 
     def addCommandInput(self, command_input, row, column, row_span=0, column_span=0):  # noqa: N802
         if not command_input.isValid:
@@ -376,11 +376,20 @@ class CommandInputs:
 
 
 class Command:
+    """Only members Fusion's ``Command`` has. There is no ``isAutoTerminate`` in
+    Fusion's API (audit IA-07): this stand-in doesn't pretend otherwise.
+
+    ``isExecutedWhenPreEmpted`` is True by default, as Autodesk documents: when
+    the user starts another command while this one's dialog is open and its
+    inputs are valid, Fusion executes this command as if OK had been clicked.
+    The stand-in records the default but doesn't simulate pre-emption.
+    """
+
     def __init__(self, definition):
         self.parentCommandDefinition = definition
         self.commandInputs = CommandInputs()
         self.isAutoExecute = True
-        self.isAutoTerminate = True
+        self.isExecutedWhenPreEmpted = True
         self.inputChanged = Event()
         self.execute = Event()
         self.destroy = Event()
@@ -427,14 +436,11 @@ class CommandDefinitions:
 
 
 class ToolbarControl:
-    def __init__(self, controls, control_id, definition):
+    def __init__(self, controls, control_id):
         self._controls = controls
         self.id = control_id
-        self.commandDefinition = definition
         self.isValid = True
         self.isVisible = True
-        self.isPromoted = False
-        self.isPromotedByDefault = False
 
     def deleteMe(self):  # noqa: N802
         self.isValid = False
@@ -442,16 +448,46 @@ class ToolbarControl:
         return True
 
 
+class CommandControl(ToolbarControl):
+    """What ``ToolbarControls.addCommand`` returns. Its id is its command definition's id."""
+
+    def __init__(self, controls, definition):
+        super().__init__(controls, definition.id)
+        self.commandDefinition = definition
+        self.isPromoted = False
+        self.isPromotedByDefault = False
+
+
 class ToolbarControls:
+    # What addCommand does when the panel already has a control with that id:
+    # "none" (Autodesk documents a null result on failure) or "raise". Which
+    # one Fusion does for this case is not known; the add-in handles both.
+    duplicate_command = "none"
+
     def __init__(self):
         self.items = []
 
-    def addCommand(self, definition, control_id="", position_id="", is_before=True):  # noqa: N802
-        control_id = control_id or definition.id
-        if self.itemById(control_id):
-            raise RuntimeError(f"a control with id '{control_id}' already exists in this panel")
-        control = ToolbarControl(self, control_id, definition)
-        self.items.append(control)
+    def addCommand(self, commandDefinition, positionID="", isBefore=True):  # noqa: N802, N803
+        """Autodesk's signature: there is no id argument. "The ID of the created
+        command control is inherited from the associated command definition";
+        *positionID* names an existing control to place the new one beside.
+
+        Until 0.9.3 this stand-in took a control id as its second argument,
+        which hid that the add-in's own "control id" was never the id of any
+        control in Fusion. What Fusion does with a *positionID* that matches no
+        control isn't documented; versions 0.3-0.9.2 passed one and got their
+        button, so the stand-in adds the control at the end.
+        """
+        if self.itemById(commandDefinition.id):
+            if self.duplicate_command == "none":
+                return None
+            raise RuntimeError(f"a control with id '{commandDefinition.id}' already exists in this panel")
+        control = CommandControl(self, commandDefinition)
+        reference = self.itemById(positionID) if positionID else None
+        if reference is None:
+            self.items.append(control)
+        else:
+            self.items.insert(self.items.index(reference) + (0 if isBefore else 1), control)
         return control
 
     def itemById(self, control_id):  # noqa: N802
@@ -530,7 +566,14 @@ class FolderDialog:
 class ProgressDialog:
     """``show(title, message, minimumValue, maximumValue, delay)``: the last one is a
     delay in seconds before the dialog appears, not a value. ``wasCancelled``
-    becomes True when the user presses Cancel (``press_cancel`` in tests)."""
+    becomes True when the user presses Cancel (``press_cancel`` in tests).
+
+    ``isCancelButtonShown`` is **False by default**, as Autodesk documents
+    ("Gets and sets if the cancel button is included in the dialog. This is
+    false by default."): a dialog has no Cancel button, and ``wasCancelled``
+    can never become True, until the add-in sets it. Until 0.9.3 this fake
+    defaulted to True, which hid that the add-in never set it (audit IA-01).
+    """
 
     def __init__(self):
         object.__setattr__(self, "_ready", False)
@@ -541,7 +584,7 @@ class ProgressDialog:
         self.minimumValue = 0
         self.maximumValue = 0
         self.cancelButtonText = "Cancel"
-        self.isCancelButtonShown = True
+        self.isCancelButtonShown = False
         self.isBackgroundTranslucent = False  # the documented name (audit BUG-09)
         self.wasCancelled = False
         self.shown = []
@@ -577,6 +620,9 @@ class ProgressDialog:
     def press_cancel(self):
         if not self.isShowing:
             raise AssertionError("the progress dialog isn't showing, so Cancel can't be pressed")
+        if self.isCancelButtonShown is not True:
+            raise AssertionError("the progress dialog has no Cancel button (isCancelButtonShown is False by "
+                                 "default in Fusion), so Cancel can't be pressed")
         self.wasCancelled = True
 
 
@@ -671,6 +717,7 @@ class Application:
         self._active_product = None
         self.logs = []
         self._custom_events = {}
+        self.duplicate_custom_event = "none"  # or "raise"; see registerCustomEvent
         self._queue = queue.Queue()
 
     @property
@@ -705,8 +752,17 @@ class Application:
     # -- custom events ---------------------------------------------------------
 
     def registerCustomEvent(self, event_id):  # noqa: N802
+        """Autodesk: "Returns the registered CustomEvent or null in the case of
+        failure, which would typically be because the provided eventId is not
+        unique." Whether Fusion's Python API returns None or raises for an id
+        that is taken hasn't been observed, so tests choose with
+        ``duplicate_custom_event`` ("none", the documented result, or "raise")
+        and the add-in has to cope with both.
+        """
         _on_main_thread("registerCustomEvent")
         if event_id in self._custom_events:
+            if self.duplicate_custom_event == "none":
+                return None
             raise RuntimeError(f"custom event '{event_id}' is already registered")
         event = CustomEvent(event_id)
         self._custom_events[event_id] = event

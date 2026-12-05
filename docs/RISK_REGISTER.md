@@ -18,7 +18,7 @@ The formal list of known risks to FusionToGitHub users and to the project
   **Resolved** (resolution criteria met), **Accepted** (maintainer agreed),
   **Acceptance proposed**.
 
-*Last reviewed: 2026-11-28, full review for the 1.0 release candidate (0.9.0, unpublished; S7); R-21 and R-28 updated for 0.9.1 (maintainer decisions, 2026-11-28). Every open risk names the live criteria in [the acceptance matrix](../tests/ACCEPTANCE_MATRIX.md) that would resolve it.*
+*Last reviewed: 2026-11-28, full review for the 1.0 release candidate (0.9.0, unpublished; S7); R-21 and R-28 updated for 0.9.1 (maintainer decisions, 2026-11-28); R-03, R-04, R-15, R-18 and R-21 updated and R-29 and R-30 added for 0.9.3 (corrections from the independent audit of 2026-12-05; no status was changed on the maintainer's behalf). Every open risk names the live criteria in [the acceptance matrix](../tests/ACCEPTANCE_MATRIX.md) that would resolve it.*
 
 ## Summary
 
@@ -27,7 +27,7 @@ The formal list of known risks to FusionToGitHub users and to the project
 | R-01 | Remote work overwritten by force push | 1×5 = 5 Low | **Resolved** (0.3.3, 0.4.0) | — |
 | R-02 | Local uncommitted work misplaced by the push | 1×3 = 3 Low | **Resolved** (0.4.0) | — |
 | R-03 | Private local commits published | 1×4 = 4 Low | **Resolved** (0.4.0) | — |
-| R-04 | Fusion freezes during Git network work | 1×3 = 3 Low | Mitigated (S4: background thread) | Live I1, I2, F4 (residual: new-repository clone) |
+| R-04 | Fusion freezes during Git network work | 1×3 = 3 Low | Mitigated (S4: background thread; Cancel button present since 0.9.3) | Live I1, I2, F4 (residual: new-repository clone; whether the progress window leaves Fusion usable is unverified, audit IA-09) |
 | R-05 | Broken or empty public release | 1×2 = 2 Low | **Resolved** (0.3.3) | — |
 | R-06 | Backups of designs with linked components can't be restored | 2×4 = 8 Medium | **Accepted, conditionally** (before 1.0 only, while communicated); `.f3z` export since 0.9.0 | Live J1, J2 (required for 1.0) |
 | R-07 | Token exposed through helpers, URLs or logs | 1×3 = 3 Low | **Resolved** (0.4.0, 0.6.0) | — |
@@ -41,10 +41,10 @@ The formal list of known risks to FusionToGitHub users and to the project
 | R-15 | Two copies installed after an upgrade | 2×1 = 2 Low | Mitigated (S4: warning, no second button) | Live K6, H16 |
 | R-16 | Supply-chain compromise of a release | 1×3 = 3 Low | **Resolved** (0.3.3) | Keep actions pinned |
 | R-17 | Contributor attribution | 1×1 = 1 Low | **Resolved** (0.3.3) | — |
-| R-18 | Fusion test doubles diverge from real Fusion | 3×3 = 9 Medium | Open (34 documented assumptions) | The live campaign (acceptance matrix) every release |
+| R-18 | Fusion test doubles diverge from real Fusion | 3×3 = 9 Medium | Open (35 documented assumptions, each with its basis since 0.9.3) | The live campaign (acceptance matrix) every release |
 | R-19 | Settings migration loses saved repositories | 1×3 = 3 Low | Mitigated (new in S3) | Live A3, A4, K3 |
 | R-20 | Per-design folders surprise existing users | 1×2 = 2 Low | **Resolved** (0.8.0: dialog, summary and user documentation) | — |
-| R-21 | A repository's own hooks or settings could expose the stored token | 1×3 = 3 Low | **Open**, not accepted (maintainer, 2026-11-28): review of the E4 mitigation pending | Maintainer review of the mitigation, the credential-file lifecycle and the residual same-user threat model; live R1, R2, D3 |
+| R-21 | A repository's own hooks or settings could expose the stored token | 1×3 = 3 Low | **Open**, not accepted (maintainer, 2026-11-28): review of the E4 mitigation pending. The E3 mitigation was incomplete until 0.9.3 (audit IA-02) | Maintainer review of the mitigation, the credential-file lifecycle and the residual same-user threat model, after the E3 correction has been verified; live R1, R2, R2b, D3 |
 | R-22 | Masked token field unsupported in some Fusion builds | 2×3 = 6 Low | Open (new in S3) | Live D1, H5 |
 | R-23 | Stored token sent to a server it wasn't stored for | 1×4 = 4 Low | **Resolved** (0.6.0) | — |
 | R-24 | Two saved repositories for one GitHub repository allocate design folders independently | 1×2 = 2 Low | Mitigated (S5: folders checked against GitHub) | Live check U14 |
@@ -52,6 +52,8 @@ The formal list of known risks to FusionToGitHub users and to the project
 | R-26 | A failed or partial export is pushed as if it were a complete backup | 2×4 = 8 Medium | Mitigated (S4: all or nothing) | Live J6 |
 | R-27 | Backups added straight to a repository's main branch | 2×2 = 4 Low | Mitigated (new in S5) | Live checks U8, U9, U16 |
 | R-28 | An `.f3z` backup publishes the linked designs too | 2×3 = 6 Low | Mitigated (S7; question explicit since 0.9.1) | Live J1 (wording), J2 (what the archive contains) |
+| R-29 | A folder's Git settings send a backup somewhere other than the saved repository | 1×4 = 4 Low | Mitigated (new in 0.9.3; audit IA-02), not accepted | Live R2, R2b, E2; maintainer review together with R-21 |
+| R-30 | Starting another Fusion command while the dialog is open starts a backup | 2×3 = 6 Low | **Open** (new in 0.9.3; from Autodesk's documentation, not observed) | Exploratory check; maintainer decision on a one-line change |
 
 ## Details
 
@@ -69,6 +71,7 @@ The formal list of known risks to FusionToGitHub users and to the project
 - **Was:** snapshot branches forked from the local HEAD (SEC-01).
 - **Mitigation:** exports are built on GitHub's branch tip (0.4.0).
 - **Resolution evidence:** T_PIPE_03 (an unpushed private commit is not published).
+- **0.9.3 (independent audit IA-03):** one route remained. With `push.followTags` in the user's Git settings, a backup could also publish annotated tags from the local folder (reproduced by the audit with local repositories). Every push now passes `--no-follow-tags` and `--no-signed`. Evidence: `TagTests` in `tests/unit/test_audit_corrections.py` (annotated and lightweight tags, the setting in local and global configuration, both history modes, the first commit of an empty repository and retried pushes; they fail on 0.9.2). Live C10. The status is unchanged.
 
 ### R-04 — Fusion freezes during Git network work — Mitigated
 - **Cause:** Git runs on Fusion's main thread.
@@ -76,6 +79,7 @@ The formal list of known risks to FusionToGitHub users and to the project
 - **S4:** after the export and every question that can be asked up front (publication notice, identity, linked components, large files), the Git work runs on a background thread (`push_worker.py`) that never calls Fusion. Progress, the remaining question (reusing a branch), warnings and the result reach Fusion's main thread only through a custom event (`fusion_bridge.py`), as Autodesk's threading guide prescribes. A question waits at most 10 minutes and counts as No on timeout, cancel or shutdown, so the worker can't deadlock. Cancel kills the Git process tree and reports truthfully whether GitHub had already accepted the push. One push runs at a time; `stop()` cancels a running push.
 - **Evidence:** `tests/unit/test_push_worker.py`, `tests/unit/test_worker_bridge.py`, `tests/unit/test_core_cancel_hooks.py` (real threads; the stand-in queues custom events and refuses UI calls off the main thread).
 - **Resolved when:** the live checklist (section I) shows Fusion stays responsive during a slow push and during sign-in, and Cancel behaves as tested. The export itself still runs on the main thread (Fusion requires it).
+- **0.9.3 (independent audit IA-01, IA-09):** the progress window of a backup never had a Cancel button in Fusion. Fusion shows one only when `isCancelButtonShown` is set ("false by default"), the add-in didn't set it, and the stand-in showed one by default, so every cancellation test passed. The add-in now sets it; the stand-in follows the documented default and fails a test that presses a button that isn't there. *Not yet seen in Fusion.* Whether Fusion stays usable while that window is open (I1) has never been observed and isn't documented by Autodesk: it is the first thing to look at in exploratory testing, and if the window blocks Fusion the maintainer chooses between changing the window and changing the claim.
 - **Known residual (S7 correctness review):** setting up a *new* repository clones it on Fusion's main thread, before the background push starts. A large repository, or a GitHub sign-in window during the clone, keeps Fusion busy until it finishes (at most the 10-minute network limit). Short local Git queries while planning a push also run on the main thread. Moving the clone to the background is a post-1.0 improvement; the installation guide recommends a new, empty repository.
 
 ### R-06 — Unrestorable backups of designs with linked components — Accepted conditionally (before 1.0)
@@ -125,6 +129,7 @@ The formal list of known risks to FusionToGitHub users and to the project
 ### R-15 — Two copies installed after an upgrade — Mitigated
 - **Mitigation:** upgrade instructions say to remove the old folder first. Since S4, a copy that finds another running copy of any version (an entry module with the same command id, outside its own folder) warns once and adds no button, event or handler; its `stop()` leaves the other copy alone. The check only reads other modules' attributes and changes nothing. Limits: a copy that crashed without stopping still counts as running until Fusion restarts (a false warning, no harm). If a pre-0.6.0 copy started after this one took over, that copy's own `stop()` can remove this copy's button, because older versions don't have the guard.
 - **Evidence:** `tests/unit/test_addin_lifecycle.py`, `two_versions` in `tests/unit/test_package_isolation.py`.
+- **0.9.3:** the add-in looked for its own and leftover buttons under an id (`…_Control`) that no button in Fusion ever had, because Fusion names a button after its command definition and the stand-in accepted an id argument that Fusion's `addCommand` doesn't have. Leftover buttons were therefore never found. The add-in now uses the definition's id; the stand-in has Autodesk's signature. Live K4, K9 (one button after restarts and a forced kill) are where this shows.
 - **Resolved when:** the live duplicate check (checklist K) passes.
 
 ### R-18 — Fusion test doubles diverge from real Fusion — Open (new in S3)
@@ -132,6 +137,7 @@ The formal list of known risks to FusionToGitHub users and to the project
 - **Mitigation:** the stand-ins are kept small and document their assumptions; every release runs the manual Fusion checklist (`tests/MANUAL_CHECKLIST.md`), which targets those assumptions.
 - **S4:** the stand-ins became stricter: handlers are held weakly as in Fusion, UI calls from other threads fail, and custom events are queued and delivered only by a simulated message loop. They now also simulate assemblies and exports, so there are 25 documented assumptions (`tests/fakes/README.md`); checklist sections I–K target the new ones.
 - **S5–S7:** assumptions 27–34 cover dialog validation, the OK button text, live text updates, toolbar promotion, icon resources, browser and clipboard, the reported `.f3z` naming, and main-thread-only access to exports and the active design (now enforced by the fakes). Each is targeted by a criterion in the acceptance matrix.
+- **0.9.3 (independent audit IA-01, IA-11):** two releases in a row found a defect exactly where a stand-in was kinder than Fusion (DEF-001, then the missing Cancel button). The stand-ins were reviewed against the API definitions installed with Fusion, for the members the add-in uses. Corrected: the progress dialog's Cancel button (hidden by default), `addCommand` (no id argument; a button has its definition's id), a taken custom-event id (null as documented, or an exception), `Command` (no `isAutoTerminate`), table spacing defaults. `tests/fakes/README.md` now says for each assumption whether it rests on Autodesk's documentation, on observation, on other people's reports, or on nothing but this project's guess, and `tests/unit/test_fake_contract.py` holds the stand-ins to the documented facts. Not done: an automatic comparison with Autodesk's definitions in CI (they aren't redistributable), and anything the review didn't cover. About half of the assumptions are still unverified.
 - **Resolved when:** never fully; this is managed, not removed. Review if a release finds a mismatch.
 
 ### R-19 — Settings migration loses saved repositories — Mitigated (new in S3)
@@ -163,9 +169,10 @@ The formal list of known risks to FusionToGitHub users and to the project
   |---|---|---|---|
   | E1 | Tracing in the user's environment (`GIT_TRACE_CURL` / `GIT_CURL_VERBOSE` with `GIT_TRACE_REDACT=0`) | The `Authorization` header, with the token in base64, was written to the trace file, to stderr, and from there into the add-in's error message, whose redaction knew only the raw token | **Fixed.** Token-carrying commands force `GIT_TRACE_REDACT=1` and drop the HTTP trace variables; redaction also covers the base64 `user:token` form |
   | E2 | Redirect to another host (`http.followRedirects=true`) | The other host received no token | Safe; no change needed |
-  | E3 | Another repository on the **same** host (`remote.origin.pushurl`, `url.*.insteadOf` / `pushInsteadOf`) | The token, and the design, went to an attacker-chosen repository; the host check passed | **Fixed.** A token push is refused unless the fetch, push and configured addresses are all the same repository and match the GitHub address saved for it. Checked in the dialog and again in the push |
+  | E3 | Another repository on the **same** host (`remote.origin.pushurl`, `url.*.insteadOf` / `pushInsteadOf`) | The token, and the design, went to an attacker-chosen repository; the host check passed | **Fixed in 0.6.0 for one replaced address; incomplete until 0.9.3** (see *E3 correction* below). A token push is refused unless there is exactly one address to send to and every fetch, push and configured address is the repository saved for it. Checked in the dialog and again in the push |
   | E4 | Another program running as the same user reads the environment of a running `git` process | The token is readable | **Mitigated (0.7.0).** The token is no longer in any environment, see below |
 
+- **E3 correction (0.9.3, independent audit IA-02):** the 0.6.0 check asked Git for *the* push address and *the* fetch address. Git answers with the first of each, but sends a push to every push address a remote has. A second `remote.origin.pushurl`, or a second `remote.origin.url`, therefore passed the check and received the token and the design (reproduced by the audit, and by this project's tests on 0.9.2, with a synthetic token and local repositories). The check now asks for all of them (`git remote get-url --all`, with and without `--push`), requires exactly one address to send to, and compares every address with the saved one. It runs before any command that carries the token or contacts a server, including the first commit in an empty repository. The same rule now applies to backups that use Git's own sign-in (R-29). Evidence: `DestinationTests` and `ControllerDestinationTests` in `tests/unit/test_audit_corrections.py`. The live checks are R2 and the new R2b. **This does not change R-21's status:** it is open, and its disposition stays with the maintainer once this correction has been verified independently.
 - **E4 mitigation (0.7.0):**
   - **What was done.** For each Git command that carries the token, `git_run` writes the credential to a file and puts only that file's path in the environment (`FUSION_GIT_CREDENTIALS`). The inline helper `cat`s the file. Details:
     - **Location:** a new `mkdtemp` folder. On Windows it is under `%LOCALAPPDATA%\PushToGitHub\credentials`, per user and not synced. `%TEMP%` is avoided because it can be redirected to a shared folder (E4 review). On POSIX it is under the temporary folder, with mode 0700.
@@ -251,3 +258,20 @@ The formal list of known risks to FusionToGitHub users and to the project
 ### R-22 — Masked token field unsupported in some Fusion builds — Open (new in S3)
 - **Cause:** `StringValueCommandInput.isPassword` is assumed to exist; if it doesn't, the add-in logs a warning and the token is visible while typed.
 - **Resolved when:** the manual checklist confirms the field shows dots in the current Fusion build.
+
+### R-29 — A folder's Git settings send a backup somewhere other than the saved repository — Mitigated, not accepted (new in 0.9.3)
+- **Found by:** the independent audit of 0.9.2 (IA-02), reproduced with local repositories. R-21 E3 covered this for the stored token only, and incompletely.
+- **Cause:** the add-in pushes to the folder's `origin`. Git decides where that is from the folder's settings, the files they include and the user's global settings: several addresses, a separate `pushurl`, or `url.*.insteadOf` rewriting. The dialog and the publication notice show the saved address, not what Git would do. With Git's own sign-in nothing was checked, so a design could be published to a repository the user never saw named, for example after cloning a repository prepared by someone else, or with a mirror configured long ago.
+- **Impact:** an engineering design published where the user didn't choose (and, with a stored token, the token sent there: R-21).
+- **Mitigation (0.9.3):** before every backup, with any sign-in, `destination_problem` asks Git for every address `origin` would fetch from and send to. The backup is refused before any server is contacted unless there is exactly one address to send to and all of them are the saved repository. With a stored token the match is exact; without one, on github.com only, the same repository reached by SSH for a saved https address (default ports) is accepted. `repo` and `repo.git`, and capital and small letters, are the same repository on a server (GitHub's rule, as since 0.6.0); folders on the same computer are compared exactly. A folder that sets `remote.origin.receivepack` or `uploadpack` is refused too (independent review of the 0.9.3 change: over SSH that setting delivered a backup to another repository while the address check passed). Git's settings are never changed. Checked in the dialog, in Check My Setup (reported as a problem), and again in the push; in the connection test only with a stored token.
+- **Behaviour changes:** a folder deliberately set to push to two places is refused; a saved address that differs from the folder's is refused (Edit Repository… now says so); Check My Setup reports it as a problem, not a warning.
+- **Evidence:** `DestinationTests`, `ControllerDestinationTests` in `tests/unit/test_audit_corrections.py`: each configuration with a second repository that must stay empty, including the first commit of an empty repository; they fail on 0.9.2.
+- **Residual:** the check is about addresses. Settings that run programs or route the connection are outside it: a `pre-push` hook (without a stored token), `core.sshCommand`, the user's SSH configuration, a proxy, a remote helper. Addresses are compared after Git's rewriting, so two names for one repository are refused (safe side: a renamed repository, an SSH host alias), and a redirect by the server isn't seen. A server that treats `repo` and `repo.git` as two repositories isn't told apart. A program that rewrites the settings between the check and the push isn't detected; it can already run Git as the user. Not verified against GitHub or in Fusion.
+- **Resolved when:** live R2, R2b and E2 pass and the maintainer has reviewed it with R-21.
+
+### R-30 — Starting another Fusion command while the dialog is open starts a backup — Open (new in 0.9.3)
+- **Found by:** the review of the test doubles for 0.9.3, from Autodesk's documentation. It has not been observed.
+- **Cause:** Autodesk documents `Command.isExecutedWhenPreEmpted` as true by default: when the user starts another command while a command's dialog is open and its inputs are valid, Fusion executes the command as if OK had been clicked. The add-in leaves the default. The test doubles don't simulate pre-emption, so no test shows what happens.
+- **Impact, if Fusion behaves as documented:** with a repository selected and a note typed, clicking another Fusion tool would export and push the design although **Back up now** was never clicked. It would go to the user's own saved repository. The publication notice and the other questions would still be asked.
+- **Mitigation:** none yet. The documented remedy is one line (`isExecutedWhenPreEmpted = False`, so the dialog is cancelled instead). It was not made in 0.9.3 because it is outside the approved corrections.
+- **Next:** observe it in exploratory testing; maintainer decision.

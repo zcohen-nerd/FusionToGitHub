@@ -196,7 +196,12 @@ def main(argv: Optional[list[str]] = None) -> int:
         logger.error("Git pipeline failed. See output above for details.")
         return 1
     if result.get("cancelled"):
-        sys.stdout.write("Push cancelled by user; nothing was pushed.\n")
+        if result.get("repository_initialized"):
+            # Truthful about the partial effect (audit IA-04).
+            sys.stdout.write("Push cancelled by user. The empty repository received its first commit, "
+                             "but the export was not pushed.\n")
+        else:
+            sys.stdout.write("Push cancelled by user; nothing was pushed.\n")
         return 3
 
     summary = [

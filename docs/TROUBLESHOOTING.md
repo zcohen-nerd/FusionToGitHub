@@ -77,10 +77,39 @@ again.
 | **Other changes kept arriving on GitHub while this backup was being sent.** | Someone else pushed to the same branch three times in a row during your backup | Wait a moment and back up again |
 | **The backup didn't complete because Git reported an error.** | Anything else | The technical details say what Git ran into; [ask for help](#getting-help) with them |
 
-**A cancelled backup** says whether GitHub had already received it (no need to
-back up again), whether nothing was sent, or, if the connection broke at the
-wrong moment, that it couldn't tell. In that last case, look at the repository
-on GitHub before backing up again.
+**A cancelled or failed backup** says what reached GitHub. If the connection
+broke while the backup was being sent, the add-in asks GitHub before it
+reports:
+
+| The message says | Meaning |
+|---|---|
+| The backup is listed as a success | GitHub had already received it. No need to back up again |
+| *GitHub didn't receive this backup; nothing on GitHub was changed.* | Checked with GitHub. Back up again when the problem is fixed |
+| *The empty repository did receive its first commit…* | Only the starting commit of a new, empty repository arrived. Back up again |
+| *It couldn't be confirmed whether the empty repository received its first commit.* | GitHub couldn't be asked while a new, empty repository was being set up, or someone else's commit arrived there first. The backup itself wasn't sent. Look at the repository on GitHub, then back up again |
+| *It couldn't be confirmed whether this backup arrived.* | GitHub couldn't be asked, or the branch had changed in the meantime (someone else's backup, for example). Look at the repository on GitHub before backing up again: if the backup is there, don't repeat it (a repeat adds a second entry for the same files to the history) |
+
+## Where the backup would go
+
+A backup goes to one repository: the one you saved. These messages mean the
+local folder's Git settings say otherwise; the backup is refused before
+anything is sent, however you sign in. The add-in never changes those
+settings for you. See [SECURITY.md](../SECURITY.md#where-a-backup-is-sent).
+
+| Message (beginning) | Fix |
+|---|---|
+| *This repository's Git settings would send the push to <address>, not to <saved address>* | The folder's Git settings (`remote.origin.url`, `remote.origin.pushurl`, `url.*.insteadOf`) point somewhere else than the saved address. Run `git remote -v` in the folder. Correct the folder's settings, or correct the saved address with **Edit Repository…** |
+| *This folder's Git settings give 'origin' more than one address to send to* | Git would send the backup to each of them. Run `git remote -v` in the folder and keep one: `git config --local --unset-all remote.origin.pushurl` removes extra sending addresses. To keep a mirror, push to it with your own Git tools |
+| *This folder's Git settings replace the program Git starts at the other end* | `remote.origin.receivepack` or `remote.origin.uploadpack` is set, in the folder or in your global Git settings. If you didn't set it, remove it with the command in the message. If you need it, back up that repository with your own Git tools |
+| *The add-in couldn't read this folder's GitHub address from Git* | Use **Check My Setup…**; set the address again with **Edit Repository…** |
+
+Two addresses that you know are the same repository can still be refused,
+because the add-in can't know it: the old address of a renamed repository, or
+an SSH host alias from your own SSH configuration
+(`git@github-work:you/repo.git`). Make the saved address and the folder's
+address the same (`git remote set-url origin <saved address>` in the folder).
+These differences are accepted: `repo` and `repo.git`, capital letters, and,
+on github.com without a stored token, SSH for a saved https address.
 
 ## Stored token messages
 
@@ -91,7 +120,7 @@ These protect your token; the backup is refused before anything is sent.
 | *No stored token was found* | Store one with **Manage Token…**, or untick **Use stored token** |
 | *The stored token was saved for <server>, but this repository's address is on <other server>* | Store a token for this server, or untick **Use stored token** |
 | *This repository's own Git settings (.git/config) change how Git connects…* | The local folder sets a proxy or TLS option of its own. If you didn't set it, remove it with the command shown; if you need it, put it in your global Git settings instead |
-| *This repository's Git settings would send the push to <address>, not to <saved address>* | The folder's Git settings (`remote.origin.pushurl`, `url.*.insteadOf`) point elsewhere. Check them, or correct the saved address with **Edit Repository…** |
+| *…so the add-in won't send your stored token* | See [Where the backup would go](#where-the-backup-would-go). With a stored token the folder's address must be exactly the saved one |
 | *The stored token contains a line break…* | Store the token again with **Manage Token…**, pasting only the token |
 
 See [SECURITY.md](../SECURITY.md) for why.

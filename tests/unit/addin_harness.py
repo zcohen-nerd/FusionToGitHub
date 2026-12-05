@@ -180,10 +180,34 @@ class AddinTestCase(GitSandbox):
         proc = __import__("fusion_git_core").git_run(self.origin, "branch", "--format", "%(refname:short)")
         return proc.stdout.split()
 
+    GITHUB_ADDRESS = "https://github.com/acme/designs.git"
+
+    def pretend_the_folder_is_on_github(self):
+        """For tests of what is *shown* for a GitHub address (links, the repository's name).
+
+        A test can't push to github.com, and a backup is refused when the
+        saved address isn't where the folder's Git settings send it (audit
+        IA-02; tested in test_audit_corrections.py). These tests alone switch
+        that check off and save a GitHub address for the sandbox folder.
+        Returns the address to seed the profile with.
+        """
+        patcher = mock.patch("fusion_git_core.destination_problem", return_value="")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return self.GITHUB_ADDRESS
+
+    def set_address(self, name, url):
+        """Change the address saved for a repository (the settings file, as Edit Repository… writes it)."""
+        store = SettingsStore(self.settings_path)
+        store.load()
+        store.update(name, {"url": url})
+        store.save()
+
     def work_profile(self, **extra):
         profile = {
             "path": self.work,
-            "url": "https://github.com/acme/designs.git",
+            # The address the folder was cloned from, as after a real setup.
+            "url": self.address,
             "exportFormats": ["step"],
             "gitIdentity": {"name": "Ada Lovelace", "email": "ada@example.invalid"},
         }

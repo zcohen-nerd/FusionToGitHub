@@ -137,6 +137,9 @@ class PushPlan:
     fusion_version: str = ""
     # What the user typed; fills {message} in message_template.
     commit_text: str = ""
+    # The address saved for this repository: the one place the backup may go.
+    # The push checks the folder's Git settings against it again (IA-02).
+    remote_url: str = ""
 
 
 def design_destination(profile: Dict[str, Any], design_id: str, design_name: str) -> Tuple[str, str]:
@@ -464,6 +467,14 @@ class PushController:
             raise PushRefused("No files were exported, so there is nothing to push.")
         notes: List[str] = []
         try:
+            # Where the backup would really go, before the user is asked or
+            # told anything about it: one repository, the saved one, whatever
+            # the sign-in method (audit IA-02).
+            elsewhere = git_core.destination_problem(
+                repo_path, profile.get("url") or "", with_token=bool(profile.get("useStoredPat"))
+            )
+            if elsewhere:
+                raise PushRefused(elsewhere)
             if self.needs_publication_notice(profile):
                 if not confirm(self.publication_notice_text(profile, repo_path)):
                     raise PushCancelled()
@@ -506,6 +517,7 @@ class PushController:
             export_template=normalize_export_subfolder(profile.get("exportSubfolder", "")),
             source_files=list(exported_files),
             fusion_version=request.fusion_version,
+            remote_url=profile.get("url") or "",
         )
 
     # -- push: git phase ----------------------------------------------------
@@ -553,6 +565,7 @@ class PushController:
             relocate=relocate if can_relocate else None,
             fusion_version=plan.fusion_version,
             commit_text=plan.commit_text,
+            expected_url=plan.remote_url,
         )
 
     def record_result(self, plan: PushPlan, result: Optional[Dict[str, Any]]) -> Optional[str]:

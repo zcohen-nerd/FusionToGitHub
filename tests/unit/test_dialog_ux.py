@@ -152,7 +152,8 @@ class LinkTests(Base):
 
     def setUp(self):
         super().setUp()
-        self.seed({"Designs": self.single_profile()}, meta={"lastSelectedRepo": "Designs"})
+        self.seed({"Designs": self.single_profile(url=self.pretend_the_folder_is_on_github())},
+                  meta={"lastSelectedRepo": "Designs"})
         self.design()
 
     def test_yes_opens_the_design_folder_on_github(self):
@@ -190,6 +191,9 @@ class CheckMySetupTests(Base):
         self.seed({"Designs": self.single_profile()}, meta={"lastSelectedRepo": "Designs"})
         command = self.open_dialog()
         click(command, "checkSetup")
+        # The connection test can be cancelled too (audit IA-01).
+        checking = [p for p in self.ui.progress_dialogs if "Checking your setup…" in p.shown]
+        self.assertEqual([p.isCancelButtonShown for p in checking], [True])
         self.wait_for_push()
         report = self.last_message()
         self.assertTrue(report.startswith("Check My Setup"), report)

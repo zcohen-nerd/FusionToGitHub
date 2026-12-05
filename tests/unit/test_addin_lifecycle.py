@@ -42,6 +42,42 @@ class LifecycleTests(AddinTestCase):
         self.assertEqual(adsk.auto_terminate_calls[-1], False)
         self.assertEqual(len(addin.handlers), 1)
 
+    def test_the_button_is_found_under_the_id_fusion_gives_it(self):
+        # Fusion names a button after its command definition; the add-in looks
+        # for its own (and leftover) buttons under that id and no other.
+        addin.run(None)
+        control = self.controls()[0][1]
+        self.assertEqual(control.id, addin.CMD_ID)
+        self.assertEqual(addin.CONTROL_ID, addin.CMD_ID)
+        self.assertIs(control.commandDefinition, self.ui.commandDefinitions.itemById(addin.CMD_ID))
+
+    def test_a_button_left_by_a_version_that_passed_its_own_control_id_is_replaced(self):
+        # 0.3-0.9.2 called addCommand(definition, CMD_ID + "_Control"). In
+        # Fusion that second argument is a position, so the button still got
+        # the definition's id, and those versions never found it again.
+        definition = self.ui.commandDefinitions.addButtonDefinition(addin.CMD_ID, addin.CMD_NAME, "", "")
+        left = self.ui.allToolbarPanels.item(0).controls.addCommand(definition, addin.CMD_ID + "_Control")
+        self.assertEqual(left.id, addin.CMD_ID)
+        addin.run(None)
+        self.assertFalse(left.isValid)
+        self.assertEqual(len(self.controls()), 1)
+        self.assertEqual(self.ui.messages, [])
+
+    def test_a_button_that_cannot_be_removed_is_reused_however_fusion_reports_it(self):
+        # Autodesk documents a null result when a control can't be added; an
+        # exception is handled the same way. Either way there is one button
+        # and no error message.
+        for behaviour in ("none", "raise"):
+            definition = self.ui.commandDefinitions.addButtonDefinition(addin.CMD_ID, addin.CMD_NAME, "", "")
+            left = self.ui.allToolbarPanels.item(0).controls.addCommand(definition)
+            with mock.patch.object(adsk.core.ToolbarControls, "duplicate_command", behaviour),                     mock.patch.object(type(left), "deleteMe", side_effect=RuntimeError("in use")):
+                addin.run(None)
+            self.assertEqual([control for _, control in self.controls()], [left], behaviour)
+            self.assertTrue(left.isPromotedByDefault and left.isVisible)
+            self.assertEqual(self.ui.messages, [], behaviour)
+            addin.stop(None)
+            self.assertEqual(self.controls(), [], behaviour)
+
     def test_running_twice_or_restarting_never_duplicates_the_button(self):
         addin.run(None)
         addin.run(None)
@@ -54,7 +90,7 @@ class LifecycleTests(AddinTestCase):
     def test_a_leftover_control_from_a_crash_is_replaced(self):
         # This copy created them in an earlier load that never reached stop().
         definition = self.ui.commandDefinitions.addButtonDefinition(addin.CMD_ID, addin.CMD_NAME, "", "")
-        self.ui.allToolbarPanels.item(0).controls.addCommand(definition, addin.CONTROL_ID)
+        self.ui.allToolbarPanels.item(0).controls.addCommand(definition)
         addin.run(None)
         self.assertEqual(len(self.controls()), 1)
         self.assertFalse(definition.isValid)  # replaced by a fresh definition
@@ -75,7 +111,7 @@ class LifecycleTests(AddinTestCase):
         vars(module).update(attrs)
         self.load(module)
         definition = self.ui.commandDefinitions.addButtonDefinition(addin.CMD_ID, addin.CMD_NAME, "", "")
-        control = self.ui.allToolbarPanels.item(0).controls.addCommand(definition, addin.CONTROL_ID)
+        control = self.ui.allToolbarPanels.item(0).controls.addCommand(definition)
         return definition, control
 
     def test_an_older_running_copy_is_recognised_by_is_initialized(self):

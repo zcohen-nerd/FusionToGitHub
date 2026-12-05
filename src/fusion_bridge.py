@@ -198,7 +198,11 @@ class WorkerBridge:
         try:
             event = self.app.registerCustomEvent(self.event_id)
         except Exception:
-            # Left registered by an earlier copy of this add-in that didn't stop cleanly.
+            event = None
+        if not event:
+            # Left registered by an earlier copy of this add-in that didn't stop
+            # cleanly. Fusion documents a null result for an id that is taken;
+            # an exception is treated the same way.
             try:
                 self.app.unregisterCustomEvent(self.event_id)
                 event = self.app.registerCustomEvent(self.event_id)
@@ -207,6 +211,8 @@ class WorkerBridge:
                     self.logger.exception("Couldn't register the custom event %s", self.event_id)
                 return False
         if not event:
+            if self.logger:
+                self.logger.error("Couldn't register the custom event %s", self.event_id)
             return False
         handler = PushEventHandler(self)
         event.add(handler)
@@ -336,6 +342,10 @@ class WorkerBridge:
             if self.progress is None:
                 self.progress = self.ui.createProgressDialog()
                 self.progress.isBackgroundTranslucent = True
+                # Fusion leaves the Cancel button out unless asked for it
+                # ("false by default"); without it wasCancelled never becomes
+                # True and the push can't be stopped (audit IA-01).
+                self.progress.isCancelButtonShown = True
                 self.progress.cancelButtonText = "Cancel"
             self.progress.show(PROGRESS_TITLE, text, 0, 1, 0)
         except Exception:

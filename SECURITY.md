@@ -106,10 +106,12 @@ stores them:
     add-in refuses to send it and says which setting to remove. Proxy
     settings in your *global* Git config (for example a company proxy) are
     used as normal.
-  - The token goes only to the **repository** you chose. If the folder's Git
-    settings would send the push anywhere else (`remote.origin.pushurl`,
-    `url.*.insteadOf`), even on the same server, or to a server other than
-    the one the token was saved for, the push is refused.
+  - The token goes only to the **repository** you chose. With a stored
+    token, every address the folder would fetch from or send to must be
+    exactly the saved one (same protocol, server, port and path), there must
+    be only one address to send to, and the server must be the one the token
+    was saved for. Otherwise the push is refused before the token is used.
+    See [Where a backup is sent](#where-a-backup-is-sent).
   - HTTP tracing you may have switched on (`GIT_TRACE_CURL`,
     `GIT_CURL_VERBOSE`) is off for these commands, and Git's redaction is
     forced on, so the token can't end up in a trace file or an error message.
@@ -126,6 +128,65 @@ The developer test harness `src/push_cli.py` (not part of the installed add-in)
 reads a token from the `FUSION_TO_GITHUB_TOKEN` environment variable or from a
 hidden prompt (`--pat-prompt`). It never accepts one as a command-line argument,
 because other programs can read a process's command line.
+
+### Where a backup is sent
+
+A backup goes to **one repository: the one whose address you saved** for that
+entry in the list (the one named in the notice before your first backup).
+Since 0.9.3 the add-in checks this before every backup, **whichever way you
+sign in**, first in the dialog and again when the backup starts, before it
+contacts any server.
+
+- Git can send one push to several places. A remote can have more than one
+  address (`remote.origin.url` or `remote.origin.pushurl` given more than
+  once), a separate address for sending (`pushurl`), and rules that rewrite
+  addresses (`url.<base>.insteadOf`, `pushInsteadOf`), in the folder's own
+  settings, in files they include, or in your global settings.
+- The add-in asks Git itself for every address it would fetch from and send
+  to, after all of that is applied, so the check and the push can't read the
+  settings differently.
+- The backup is **refused, and nothing is sent anywhere**, if there is more
+  than one address to send to, if any address is a different repository from
+  the saved one, or if the addresses can't be read. That includes the first
+  commit the add-in makes in an empty repository.
+- It is also refused if the folder's Git settings replace the program Git
+  starts at the other end (`remote.origin.receivepack`,
+  `remote.origin.uploadpack`): over SSH that program can hand the backup to
+  another repository while the address stays the same.
+- Two addresses are the same repository when the protocol, the server, the
+  port and the path are the same. Spelling that doesn't change those is
+  ignored: a default port written out, the short SSH form, a user name in an
+  https address, a trailing slash, and, as on GitHub, a `.git` ending and
+  capital letters in the path.
+- On github.com only, and only with Git's own sign-in, the same repository
+  reached by SSH where you saved the https address (or the other way round)
+  is accepted. With a stored token it is not.
+- Your Git settings are never changed to make a backup go through. The
+  message names the address and the settings to look at, and **Check My
+  Setup…** reports the same problem.
+- A backup sends one branch. It never sends tags from the local folder, even
+  if your Git settings say tags should follow (`push.followTags`).
+
+Limits:
+
+- **The check is about addresses.** It doesn't cover Git settings that run
+  other programs or route the connection: a `pre-push` hook in the folder
+  (when you don't use a stored token), `core.sshCommand`, your SSH
+  configuration, a proxy, a remote helper (`remote.origin.vcs`), or a
+  credential helper can still act on a backup or carry it through another
+  machine. Push options you have configured (`push.pushOption`) are sent
+  along. Only back up from a folder you set up
+  yourself or trust (see [What is stored where](#what-is-stored-where)).
+- It can't know that two different addresses lead to the same repository:
+  the old address of a renamed repository, or an SSH host alias from your
+  own SSH configuration (`git@github-work:you/repo.git`). Those are refused.
+  Make the saved address and the folder's address the same.
+- A redirect by the server isn't seen. On a server other than GitHub that
+  treats `repo` and `repo.git`, or `Repo` and `repo`, as two repositories,
+  the add-in doesn't tell them apart.
+- A program that changes the folder's Git settings in the moment between
+  the check and the push isn't detected; such a program can already run Git
+  as you.
 
 ### What the add-in never does
 
