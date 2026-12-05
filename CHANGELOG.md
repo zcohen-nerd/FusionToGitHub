@@ -9,6 +9,87 @@ by kind of change, with contributors credited. Versions follow
 file must match it; `scripts/check_release.py` and the `T_VERSION` test enforce
 this, and the release workflow refuses a tag that differs.
 
+## 0.9.3 — Unreleased (1.0.0 release candidate 4)
+
+Corrections from the independent v1.0 audit of 0.9.2 (2026-12-05), for
+exploratory testing in Fusion. Not published. Features remain frozen. The
+corrections are covered by automated tests; none has been confirmed in Fusion
+yet. Details: [`docs/audit/RC4_Implementation_Report.md`](docs/audit/RC4_Implementation_Report.md).
+
+### Security
+
+- **A backup is refused unless the folder sends it to one address: the
+  repository you saved** (audit IA-02). Git sends a push to every address a
+  remote has, and a folder's Git settings can add a second address or
+  replace the one you see. The check
+  that guarded the stored token looked at the first address only, so a second
+  one received the token and the design; and with Git's own sign-in nothing
+  was checked at all. Now, however you sign in, the add-in asks Git for every
+  address it would fetch from and send to (after `pushurl`, `insteadOf` and
+  `pushInsteadOf`), and refuses the backup before contacting any server
+  unless there is exactly one and it is the saved repository. Nothing is sent
+  to any of them, including the first commit in an empty repository. A
+  folder whose settings replace the program Git starts at the other end
+  (`remote.origin.receivepack`) is refused as well. Your Git settings are
+  never changed; the message says which to look at. The check is about
+  addresses: hooks and SSH settings are outside it.
+  [SECURITY.md](SECURITY.md#where-a-backup-is-sent) has the details and the
+  limits.
+- **A backup never sends your tags** (audit IA-03). With `push.followTags`
+  set in your Git settings, a backup could publish annotated tags from the
+  local folder. Every push now says `--no-follow-tags` (and `--no-signed`).
+
+### Fixed
+
+- **The progress window of a backup has its Cancel button** (audit IA-01).
+  Fusion shows that button only when asked to, and the add-in never asked, so
+  the documented way to stop a backup wasn't there. The simulated Fusion used
+  by the tests showed the button by default, which is why no test noticed.
+  The export window, which can't be stopped part-way, shows no Cancel button.
+- **After a failed or interrupted backup, the message says what is on
+  GitHub** (audit IA-04). A backup whose connection broke after GitHub had
+  accepted it was reported as "Nothing on GitHub was changed". The add-in now
+  asks GitHub (giving up after a minute) and says one of: the backup arrived (a
+  success); GitHub didn't receive it; only the empty repository's first
+  commit arrived; or it couldn't be confirmed, so look before backing up
+  again. No message claims that nothing changed unless that was checked or
+  nothing had been sent. The add-in doesn't send the backup a second time by
+  itself, so a backup that did arrive isn't entered in the history twice.
+- A failed push is no longer taken for one that GitHub refused because of
+  words in the repository's address (a repository named
+  `non-fast-forward-tests`, for example), which could send a backup twice.
+  Only Git's own status line for the branch counts.
+- **A button left behind by a crash is found and replaced.** Fusion names a
+  toolbar button after its command, and the add-in looked for leftovers under
+  a different name, so it never found them. Found while checking the
+  simulated Fusion against Autodesk's documentation.
+- The add-in recovers when Fusion reports its background event as already
+  registered by returning nothing, which is what Autodesk documents, and not
+  only when it raises an error.
+
+### Changed
+
+- **Check My Setup…** reports a folder whose addresses don't match the saved
+  one as a problem (it was a warning), because backups from it are refused.
+- **Edit Repository…**: when you change the address and keep the local folder
+  connected to the old one, the question now says that backups will be
+  refused until the two agree.
+- Setups that are now refused: a folder deliberately set to push to two
+  places at once, and a saved address that differs from the folder's. Push
+  to mirrors with your own Git tools, or give each its own folder.
+
+### Repository only (not in the add-in package)
+
+- The simulated Fusion API was reviewed against Autodesk's definitions for
+  the members the add-in uses, corrected where it was kinder than Fusion,
+  and each assumption now says what it rests on
+  (`tests/fakes/README.md`, `tests/unit/test_fake_contract.py`).
+- CI also runs on Python 3.14, the version Fusion runs add-ins on.
+- Five live checks added to the acceptance matrix (a second address, tags,
+  an offline backup, the Cancel button, the first sign-in); all criteria
+  remain *Not Run*. An exploratory testing checklist for this candidate:
+  `tests/live/EXPLORATORY_CHECKLIST.md`.
+
 ## 0.9.2 — Unreleased (1.0.0 release candidate 3)
 
 Defect-resolution candidate from exploratory live testing. Not published.

@@ -7,6 +7,14 @@ logic is right, *if* Fusion behaves the way these fakes assume. Each
 assumption below must be confirmed in Fusion itself (see the manual
 checklist in `tests/MANUAL_CHECKLIST.md`).
 
+A stand-in that is kinder than Fusion hides defects. Two examples: until 0.9.3
+the progress dialog here showed a Cancel button by default, which Fusion
+doesn't (audit IA-01), and `addCommand` here took a control id, which Fusion's
+doesn't (assumption 10). "Where each assumption comes from", at the end of
+this file, says what each assumption rests on, and
+`tests/unit/test_fake_contract.py` holds the stand-ins to the documented
+facts.
+
 ## Assumptions about Fusion
 
 1. Input ids are unique per command. Adding a second input with an existing id
@@ -25,8 +33,18 @@ checklist in `tests/MANUAL_CHECKLIST.md`).
 8. `inputBox(prompt, title, default)` returns `(value, cancelled)`.
 9. `createProgressDialog()` can be shown, hidden and shown again, and a
    `messageBox` opened while it's hidden is visible to the user.
-10. `addCommand(definition, id)` fails if a control with that id already
-    exists in the panel, so the add-in deletes stale controls first.
+10. `ToolbarControls.addCommand(commandDefinition, positionID, isBefore)` has
+    no id argument: Autodesk documents that "the ID of the created command
+    control is inherited from the associated command definition". It returns
+    a `CommandControl`. The stand-in fails if the panel already has a control
+    for that definition, so the add-in deletes stale controls first.
+    **Corrected in 0.9.3.** The stand-in used to take a control id as its
+    second argument. The add-in passed `CMD_ID + "_Control"` there and later
+    looked for its button under that id, which no button in Fusion ever had:
+    leftover buttons were never found or removed. The add-in now looks under
+    the definition's id. What Fusion does with a `positionID` that matches no
+    control isn't documented; 0.3-0.9.2 passed one and got their button, so
+    the stand-in adds the control at the end.
 11. `design.parentDocument.dataFile.id` is stable across renames of a saved
     design, and `dataFile` is `None` for a design that was never saved.
 12. `exportManager.execute(options)` returns `True` and writes the file at
@@ -46,8 +64,14 @@ checklist in `tests/MANUAL_CHECKLIST.md`).
     registration from any other thread, and the test harness fails a test
     that tried.
 16. `app.registerCustomEvent(id)` returns an event you add a handler to;
-    registering an id twice fails (the fake raises); `unregisterCustomEvent(id)`
-    removes it. `app.fireCustomEvent(id, text)` may be called from any thread,
+    registering an id twice fails; `unregisterCustomEvent(id)` removes it.
+    Autodesk documents the failure as a null result ("Returns the registered
+    CustomEvent or null in the case of failure, which would typically be
+    because the provided eventId is not unique"). Whether Fusion's Python API
+    returns `None` or raises hasn't been observed, so the stand-in does either
+    (`app.duplicate_custom_event = "none"`, the default, or `"raise"`) and the
+    add-in is tested with both. **Corrected in 0.9.3:** the stand-in only
+    raised, and the add-in didn't recover from a `None`. `app.fireCustomEvent(id, text)` may be called from any thread,
     returns False for an id that isn't registered, and **queues** the event:
     the handler runs later on the main thread, with `args.additionalInfo`
     being *text*. Events still queued when the id is unregistered are dropped.
@@ -55,13 +79,27 @@ checklist in `tests/MANUAL_CHECKLIST.md`).
     loop; nothing is delivered inside `fireCustomEvent`.
 17. `ProgressDialog.show(title, message, minimumValue, maximumValue, delay)`
     takes integers; the last is a delay in seconds before the dialog appears.
-    `cancelButtonText` labels the Cancel button and `wasCancelled` becomes
-    True once the user presses it (`press_cancel()` in tests). The dialog
-    stays responsive while the add-in's code is idle (the push runs in the
-    background).
+    The dialog has **no Cancel button unless `isCancelButtonShown` is set to
+    True** (Autodesk: "This is false by default."). `cancelButtonText` labels
+    the button ("Cancel" by default) and `wasCancelled` becomes True once the
+    user presses it. `press_cancel()` in tests fails when the button isn't
+    shown. **Corrected in 0.9.3:** the stand-in showed the button by default,
+    so every cancellation test passed while Fusion would have shown no button
+    (audit IA-01). Still assumed, not documented: that the dialog stays
+    responsive while the add-in's code is idle, with the push running in the
+    background (live checks; audit IA-09).
 18. A command ends when OK is pressed and `executeFailed` stays False, or
     when it is cancelled; `destroy` is then fired and the dialog is gone.
-    `validateInputs` fires after each `inputChanged`.
+    `validateInputs` fires after each `inputChanged`. (Autodesk calls the
+    timing of `validateInputs` "indeterminate"; the stand-in's regular timing
+    is a simplification.) The stand-in's `Command` has no `isAutoTerminate`,
+    because Fusion's has none (audit IA-07; the add-in's assignment to it has
+    no effect). `Command.isExecutedWhenPreEmpted` is True by default, as
+    documented: Fusion executes a command whose inputs are valid when the
+    user starts another command. **The stand-in doesn't simulate that**, and
+    the add-in doesn't change the default, so what an open backup dialog does
+    then is known only from the documentation (see the 0.9.3 implementation
+    report in `docs/audit/`).
 19. `StringValueCommandInput.value` is a `str` and
     `BoolValueCommandInput.value` a `bool`; other types raise.
 20. Command definitions and toolbar controls created by another add-in (for
@@ -126,7 +164,7 @@ Assumptions about Fusion, to confirm in Fusion itself:
 29. A `TextBoxCommandInput`'s `text` can be changed while the dialog is open
     and the new text is shown at once (used for the "Saves to" line and the
     validation summary).
-30. `ToolbarControl.isPromotedByDefault = True` shows a newly added button
+30. `CommandControl.isPromotedByDefault = True` shows a newly added button
     on the toolbar; a user who moves it into the panel's menu keeps that
     choice, because the add-in no longer sets `isPromoted` (audit COMP-13).
 31. `CommandDefinitions.addButtonDefinition(id, name, tooltip, folder)` reads
@@ -176,3 +214,62 @@ Assumptions about Fusion, to confirm in Fusion itself:
 
     Still unconfirmed: the module's exact `__name__`, which the add-in doesn't
     depend on, and what Run and Stop do to the module (live checks K1–K5).
+
+## Where each assumption comes from
+
+Reviewed for 0.9.3 against the API definitions installed with Fusion (build
+`dad436f0…`, deployed 2026-12-01, read on 2026-12-05), which carry Autodesk's
+description of every member. The review covered the members the add-in uses,
+not the whole API.
+
+- **Documented**: Autodesk's description states it.
+- **Observed**: seen in Fusion itself and recorded.
+- **Reported**: other people's evidence, not Autodesk's.
+- **Unverified**: an assumption of this project. Only Fusion can settle it.
+
+"Documented" is not "confirmed in Fusion": DEF-001 and audit IA-01 were both
+found where a stand-in and Fusion disagreed.
+
+| # | Assumption | Rests on |
+|---|------------|----------|
+| 1 | Input ids are unique per command | Documented. That a duplicate raises (and not returns null), and that `deleteMe()` frees the id: unverified |
+| 2 | `TableCommandInput.clear()` keeps the inputs of the rows it removes | Unverified ("Removes all rows in the table and the toolbar"). The 4-argument `addTableCommandInput`: documented |
+| 3 | Drop-down selection rules | Documented (`ListItem.isSelected`) |
+| 4 | Changing a value from code fires no `inputChanged` | Unverified |
+| 5 | `isPassword` shows dots; False for a new input | Documented |
+| 6 | `executeFailed = True` keeps the dialog open | Unverified (documented only as aborting the command's transaction) |
+| 7, 8 | `messageBox` returns the button pressed; `inputBox` returns `(value, cancelled)` | Documented |
+| 9 | A progress dialog can be hidden and shown again around a message box | Unverified |
+| 10 | A button has its command definition's id; `addCommand` has no id argument | Documented. An unknown `positionID` is tolerated: observed indirectly (0.3-0.9.2 passed one). A second button for the same definition in one panel: documented only as "null in the case of failure"; whether Fusion returns null or raises is unverified, the stand-in can do either (`duplicate_command`) and the add-in is tested with both |
+| 11 | `dataFile.id` identifies a design across renames; `dataFile` is `None` before the first save | That `dataFile.id` exists: documented. That it stays the same across renames, and `None` before saving: unverified |
+| 12, 25 | `exportManager.execute` returns true on success, false on failure | Documented. That it can raise, and what `.f3d` leaves out: unverified |
+| 14 | Events hold handlers weakly | Autodesk's guidance for Python add-ins (not re-read in this review) |
+| 15, 34 | The API is for Fusion's main thread only | Autodesk's guidance ("Working in a Separate Thread"), from memory: not re-read in this review, and not stated in the API definitions |
+| 16 | Custom events are queued and handled on the main thread when Fusion is idle; `fireCustomEvent` returns true if queued | Documented. A taken id: documented as null, raise unverified. False for an unknown id, and queued events being dropped on unregistering: unverified |
+| 17 | No Cancel button unless `isCancelButtonShown` is True; "Cancel" label; `delay` in seconds; integer values | Documented. Responsiveness while a push runs: unverified (live checks) |
+| 18 | When a command ends; `destroy`; `validateInputs` timing | Unverified (timing documented as "indeterminate"). `isAutoExecute` and `isExecutedWhenPreEmpted` defaults: documented |
+| 19 | Value types of inputs | Documented (signatures) |
+| 20 | Another add-in's definitions and controls are visible through `itemById` | Unverified |
+| 21, 22 | `allOccurrences`, `isReferencedComponent`, `fullPathName`, body proxies, `isVisible` | Documented. That reading a broken reference raises, and that children of a linked occurrence are linked: unverified |
+| 23 | One STL per body, placed as in the assembly | Per-body export: documented. Placement: reported (community), unverified |
+| 24 | `STLExportOptions.unitType` | Documented for the installed build; older builds unverified |
+| 26 | Events can be delivered while a message box is open | Unverified (both cases are tested) |
+| 27, 28 | `areInputsValid = False` disables OK; `okButtonText` | Documented |
+| 29 | A text box's text can change while the dialog is open | Unverified |
+| 30 | `isPromotedByDefault`; the user's own placement is kept | That the property exists: documented. What it does once the user has moved the button: unverified |
+| 31 | Icon files read from the resource folder | The `resourceFolder` argument: documented. Which file names and sizes Fusion reads from it: Autodesk's guidance, not re-read in this review |
+| 32 | `webbrowser.open`, `clip.exe`, `pbcopy` from Fusion's Python | Unverified (not Fusion API) |
+| 33 | `.f3z` export written as `Name.f3z.f3d` | Reported (community add-in), unverified: live check J2 |
+| 35 | How Fusion loads the add-in | Observed (DEF-001) |
+
+Table defaults (`maximumVisibleRows` 4, `columnSpacing` 1, `rowSpacing` 1) and
+`isBackgroundTranslucent` (False) are documented and held by the contract
+test. The stand-in's spacing defaults were 0 until 0.9.3; the add-in sets its
+own, so nothing depended on them.
+
+Not Fusion API, only helpers for tests: `press_cancel`, `process_events`,
+`open_command`, `texts`, `reset`, `thread_violations`,
+`registered_custom_events`, `duplicate_custom_event`, `duplicate_command`,
+`add_occurrence`,
+`fusion.Collection`, `fusion.LegacySTLExportOptions`, and the `format` and
+`applicationProtocol` attributes of the simulated export options.

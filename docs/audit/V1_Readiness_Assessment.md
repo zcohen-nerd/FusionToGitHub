@@ -1,6 +1,8 @@
 # v1.0 readiness assessment
 
-**Candidate:** 0.9.1 — 1.0.0 release candidate 2, feature-frozen, unpublished. 0.9.0 was approved as release candidate 1 by the maintainer on 2026-11-28; 0.9.1 adds only the maintainer's pre-testing changes (§6).
+**Current candidate:** 0.9.3 — 1.0.0 release candidate 4, feature-frozen, unpublished, pending live verification (§8). This document was written for 0.9.1; §7 and §8 record what changed since.
+
+**Candidate at the time of writing:** 0.9.1 — 1.0.0 release candidate 2, feature-frozen, unpublished. 0.9.0 was approved as release candidate 1 by the maintainer on 2026-11-28; 0.9.1 adds only the maintainer's pre-testing changes (§6).
 **Date:** 2026-11-28
 **Basis:** the v1.0 readiness audit (2026-11-26) and its Definition of Done (§R), the maintainer's decisions to date, the sprint reports S3–S7, and the independent pre-release reviews of S7.
 
@@ -132,3 +134,30 @@ how the tests loaded the add-in, not on how Fusion does. Every version since
 0.6.0 was affected. The tests now load the add-in the way Fusion's host does
 (fakes README assumption 35). See the [defect register](../../tests/DEFECT_REGISTER.md).
 This confirms R-18: simulated tests can't stand in for the live campaign.
+
+## 8. Release candidate 4 (0.9.3)
+
+An independent audit of 0.9.2 (2026-12-05) concluded that 0.9.2 should not be
+published as 1.0.0: it confirmed four defects by reading and by experiment
+(IA-01 to IA-04), and found that nothing since 0.4.0 had run in Fusion. The
+maintainer approved their correction as 0.9.3, with the priorities in the
+[traceability matrix](V1_Traceability_Matrix.md). What was done, the evidence
+and what is still open are in the
+[0.9.3 implementation report](RC4_Implementation_Report.md).
+
+- **The verdict above is unchanged:** not release-ready. 0.9.3 is a candidate
+  for exploratory testing in Fusion
+  ([checklist](../../tests/live/EXPLORATORY_CHECKLIST.md)). No correction in it
+  has been confirmed in Fusion.
+- **§1, "I4 truthful results":** the audit showed one case that was not
+  truthful (a push failure after GitHub had accepted the backup). Corrected in
+  0.9.3.
+- **§1, security:** the claim that a stored token reaches only the chosen
+  repository was false for a folder with a second push address. Corrected in
+  0.9.3, and the rule now covers every backup (risk R-29).
+- **§3, risks:** R-21 remains open and not accepted; its disposition stays
+  with the maintainer. R-06's conditional acceptance and its J2 requirement
+  are unchanged. New: R-29 (mitigated, not accepted) and R-30 (open).
+- **§4:** the acceptance matrix has 115 criteria, 105 of them mandatory (three
+  added: R2b, C9, C10; C5, I2, B1, E2 and F4 extended). All are *Not Run*.
+- **CI** also runs on Python 3.14.

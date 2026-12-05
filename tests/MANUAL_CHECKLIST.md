@@ -61,7 +61,7 @@ Do this **without restarting Fusion**.
 
 Back up the inch design to the repository from step 1 with Fusion design + STEP + STL.
 
-- [ ] **C5** Click Back up now. **Expected:** The dialog closes when the backup starts; progress messages change and the result appears when it finishes.
+- [ ] **C5** Click Back up now. **Expected:** The dialog closes when the backup starts; a progress window with a Cancel button appears; progress messages change and the result appears when it finishes.
 - [ ] **H13** Watch the progress window during the backup. **Expected:** Progress from the background backup reaches the progress window (custom events arrive on Fusion's main thread).
 - [ ] **H12** Check the backup's files. **Expected:** Exports are written (exportManager.execute).
 - [ ] **C4** Read the summary. **Expected:** It names the branch and a short commit id, which match GitHub.
@@ -91,7 +91,7 @@ For 0.7.0 and later. Assumptions 27–32 in `tests/fakes/README.md`.
 Use the second private test repository, or the first with a new local folder.
 
 - [ ] **B2** Paste an address with a token in it (`https://user:ghp_xxx@github.com/…`). **Expected:** Refused with an explanation; Back up now stays greyed out.
-- [ ] **B1** Set up a new repository: paste the address, leave Name in this list blank, accept the suggested folder, describe the change, Back up now. **Expected:** Setup succeeds; the repository is listed under its name from the address.
+- [ ] **B1** Set up a new repository: paste the address, leave Name in this list blank, accept the suggested folder, describe the change, Back up now. **Expected:** Setup succeeds; the repository is listed under its name from the address. Record how long Fusion waited with no progress shown, whether GitHub's sign-in window appeared and where, and whether the User Guide describes what you saw.
 - [ ] **F1** At the "This pushes your design to …" notice, answer No. **Expected:** "Push cancelled — nothing was pushed."; the dialog stays open.
 - [ ] **H6** After F1. **Expected:** The dialog stays open (executeFailed).
 - [ ] **B4** Back up now again; accept the notice; back up a second time. **Expected:** The notice appears before the first backup only; both succeed.
@@ -114,8 +114,10 @@ Use the second private test repository, or the first with a new local folder.
 - [ ] **C2** Rename the design in Fusion and back up. **Expected:** It goes to the same folder.
 - [ ] **H11** Back up an unsaved design, save it, back up again. **Expected:** It keeps its folder after its first save (dataFile.id).
 - [ ] **C3** Back up a different design with the same name. **Expected:** It goes to Name (2).
+- [ ] **C9** Put Fusion in offline mode (or disconnect the network), open that design from the offline cache and start a backup. Reconnect afterwards. **Expected:** Record what happens: the backup is refused or fails with a readable message, or it goes to the design's existing folder. It must not silently create a second folder, Name (2). If it does, record it as a defect (audit IA-08).
 - [ ] **J7** Back up a design named `Arm: v2/final?`. **Expected:** Folder and files have those characters replaced by _.
 - [ ] **C7** Choose all five file types and back up. **Expected:** Fusion design, STEP, IGES, SAT and STL are all pushed. If IGES or SAT can't be exported on your Fusion licence, the message says so and nothing is pushed: record it.
+- [ ] **C10** In the local folder: `git tag -a local-only -m test` and `git config --local push.followTags true`. Back up, look at the repository's tags on GitHub, then undo both (`git tag -d local-only`, `git config --local --unset push.followTags`). **Expected:** The backup succeeds; GitHub has no `local-only` tag and its existing tags are unchanged; the local tag is still there before you delete it.
 - [ ] **C8** *(if available)* Open the backed-up STEP (and IGES/SAT if made) in another CAD program or viewer. **Expected:** They open with the expected geometry.
 - [ ] **J3** In the inch design, the 10 mm cube: back up STL and open it in a slicer or viewer. **Expected:** It is 10 mm (not 0.39 or 254), or the summary says STL files have no units (record the Fusion build).
 - [ ] **J4** STL files → One file per body, with bodies in the root and a component, including two with the same name. **Expected:** One file per body, named <design> - <component path> - <body>.stl, each in the right position relative to the others.
@@ -134,7 +136,7 @@ Use a large export (several formats, high STL refinement) or a slow network so a
 
 - [ ] **I1** During a long backup, orbit the view and open a menu. **Expected:** Fusion stays usable; progress keeps changing.
 - [ ] **I4** Start a second backup while one runs. **Expected:** Refused with an explanation; the first completes.
-- [ ] **I2** Cancel before the backup reaches GitHub. **Expected:** "nothing was pushed"; no new commit or branch on GitHub.
+- [ ] **I2** Press the progress window's Cancel button before the backup reaches GitHub. **Expected:** The Cancel button is there and responds; "nothing was pushed"; no new commit or branch on GitHub.
 - [ ] **H14** Cancel after a question has hidden and re-shown the progress window. **Expected:** Cancel works (wasCancelled).
 - [ ] **I3** Cancel just after GitHub accepted the backup (large export). **Expected:** The message says it did reach GitHub, naming the branch.
 - [ ] **I5** With separate branches, use Use this branch instead with an existing branch. **Expected:** The question appears on top; the backup continues after the answer.
@@ -151,6 +153,7 @@ Use a large export (several formats, high STL refinement) or a slow network so a
 - [ ] **S1** Right after D3, look in %LOCALAPPDATA%\PushToGitHub\credentials. **Expected:** It is empty (the per-command credential folder was removed).
 - [ ] **R1** `git config --local http.proxy http://127.0.0.1:9` in the local folder, back up with the token, then unset it. **Expected:** Refused before anything is sent, naming http.proxy.
 - [ ] **R2** `git config --local remote.origin.pushurl https://github.com/<you>/<another-repo>.git`, back up with the token, then unset it. **Expected:** Refused ("would send the push to …").
+- [ ] **R2b** `git config --local --add remote.origin.url https://github.com/<you>/<another-repo>.git` in the local folder (Git would now send to both), back up with the token, turn Use stored token off and back up again, then remove it: `git config --local --unset remote.origin.url another-repo`. **Expected:** Refused both times before anything is sent ("more than one address to send to"); the other repository receives nothing; the token is not used. After removing the address a backup works.
 - [ ] **E1** Edit Repository… → rename → Save Changes. **Expected:** The list shows the new name; the stored token still works.
 - [ ] **D4** Manage Token… → Replace, then → Delete. **Expected:** Both work.
 - [ ] **G1** Help & Privacy → Open Log File…; search it for the start of your token. **Expected:** The log opens and contains no token.
@@ -158,11 +161,11 @@ Use a large export (several formats, high STL refinement) or a slow network so a
 
 ## 11. Edit, Remove, failures and network loss
 
-- [ ] **E2** Edit → change the address → No to updating the local folder. **Expected:** The folder's Git remote is unchanged.
+- [ ] **E2** Edit → change the address → No to updating the local folder. **Expected:** The question says backups will be refused until the two addresses agree; the folder's Git remote is unchanged; a backup is then refused, naming both addresses; Check My Setup reports the same problem. Put the address back afterwards.
 - [ ] **E3** Edit → change the address to a different server. **Expected:** Use stored token is turned off, with an explanation.
 - [ ] **E4** Remove Repository… → confirm. **Expected:** The entry disappears; the local folder remains; a stored token is kept unless you said Yes to deleting it.
 - [ ] **F2** Disconnect the network, then back up. **Expected:** A readable error ("Couldn't reach GitHub.") within a few minutes; Fusion recovers.
-- [ ] **F4** Start a large backup, then disconnect the network while it is sending. **Expected:** It fails with a readable message within the time limit (or reports it couldn't tell whether it arrived); Fusion stays responsive; reconnect and back up again succeeds.
+- [ ] **F4** Start a large backup, then disconnect the network while it is sending. **Expected:** It fails with a readable message within the time limit. The message says GitHub didn't receive the backup, or that it couldn't be confirmed whether it arrived: compare it with the repository on GitHub, which it must not contradict. Fusion stays responsive. Reconnect; if GitHub doesn't have the backup, back up again: it succeeds, and the backup is in the history once.
 - [ ] **U13** Read the network failure message from F2. **Expected:** It starts "Couldn't reach GitHub." with Git's text under Technical details. No dialog in the whole campaign shows a Python traceback.
 
 ## 12. Lifecycle in one session

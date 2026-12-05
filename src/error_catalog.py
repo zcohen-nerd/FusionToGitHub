@@ -20,7 +20,7 @@ import re
 from dataclasses import dataclass
 from typing import List, Optional, Tuple
 
-from .fusion_git_core import redact_secrets
+from .fusion_git_core import OUTCOMES, redact_secrets
 
 DETAIL_MAX_LINES = 12
 DETAIL_MAX_CHARS = 1200
@@ -36,6 +36,12 @@ class Explanation:
 
 # Checked in order; the first match wins. Patterns are matched against the
 # raw text, case-insensitively.
+#
+# No entry says what is or isn't on GitHub. A connection that dropped during
+# a push leaves that unknown until GitHub has been asked, and Git's words
+# ("the remote end hung up unexpectedly") are the same either way (audit
+# IA-04). The push says it, in one of fusion_git_core.OUTCOMES, and explain()
+# puts that sentence directly under the headline.
 _CATALOG: List[Tuple[str, Explanation]] = [
     (r"exceeds GitHub's file size limit|GH001|Large files detected|this exceeds .* file size",
      Explanation("too_large", "GitHub refused a file because it is too large (the limit is 100 MB).",
@@ -68,8 +74,7 @@ _CATALOG: List[Tuple[str, Explanation]] = [
      r"Network is unreachable|No route to host|Connection reset|unable to access 'https?://|"
      r"Could not connect to server|proxy CONNECT aborted|early EOF|the remote end hung up unexpectedly",
      Explanation("network", "Couldn't reach GitHub.",
-                 "Check your internet connection (and any company proxy or VPN), then try again. Nothing on "
-                 "GitHub was changed.")),
+                 "Check your internet connection (and any company proxy or VPN), then try again.")),
     (r"index\.lock|\.lock': File exists|Unable to create '.*\.lock'|cannot lock ref",
      Explanation("lock", "Another Git program is using this repository folder right now.",
                  "Close other Git tools (GitHub Desktop, an editor, a terminal) or wait a moment, then try "
@@ -89,7 +94,7 @@ _CATALOG: List[Tuple[str, Explanation]] = [
                  "Back up again and enter them when the add-in asks.")),
     (r"kept receiving other changes on|\(\d+ attempts\)",
      Explanation("busy_branch", "Other changes kept arriving on GitHub while this backup was being sent.",
-                 "Wait a moment and back up again. Nothing on GitHub was changed.")),
+                 "Wait a moment and back up again.")),
 ]
 _COMPILED = [(re.compile(pattern, re.IGNORECASE), explanation) for pattern, explanation in _CATALOG]
 
@@ -134,7 +139,12 @@ def explain(text: str, *, nothing_changed: bool = False) -> str:
     parts = [headline]
     if nothing_changed and "Nothing" not in headline:
         parts[0] += " Nothing was pushed."
-    parts += ["", next_step, "", "Technical details:", _details(text)]
+    # What is on GitHub now, in the push's own words, directly under the headline.
+    outcome = next((sentence for sentence in OUTCOMES if sentence in text), "")
+    if outcome:
+        parts += ["", outcome]
+        text = text.replace(outcome, "").replace("  ", " ")
+    parts +=["", next_step, "", "Technical details:", _details(text)]
     return "\n".join(parts)
 
 

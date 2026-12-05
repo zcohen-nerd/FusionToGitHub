@@ -80,7 +80,9 @@ folder; click **Save Changes**. Pressing **Edit Repository…** again cancels.
 
 - When you change the address, the add-in asks whether to point the local
   folder's Git settings at the new address too. **No** keeps the folder
-  connected to its current address.
+  connected to its current address; backups are then refused until the folder
+  and the saved address are the same repository, because a backup only ever
+  goes to the repository you saved.
 - Changing to a folder or a server the stored token wasn't saved for turns
   **Use stored token** off, so a token is never sent somewhere it wasn't
   stored for.
@@ -234,9 +236,10 @@ Windows only. See [Stored tokens](#stored-tokens-windows).
      only an empty repository's first commit was sent; or it couldn't tell
      (look at the repository before backing up again).
    - **Failed:** a plain first line, what to do next, and Git's own message
-     under *Technical details*. A failed backup normally leaves GitHub
-     unchanged; if the message asks you to check the repository, do so before
-     backing up again.
+     under *Technical details*. If the failure happened while the backup was
+     being sent, the message also says what GitHub has: it didn't receive
+     the backup, or it couldn't be confirmed. If the message asks you to
+     check the repository, do so before backing up again.
 
 The add-in never changes your files or branches in the local folder, never
 deletes or overwrites a backup, and never force-pushes (replaces what is on

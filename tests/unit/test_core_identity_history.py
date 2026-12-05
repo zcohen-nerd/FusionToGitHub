@@ -68,7 +68,10 @@ class GitSandbox(unittest.TestCase):
         self.work = os.path.join(self.base, "work")
         core.git_run(self.base, "init", "--bare", "-b", "main", self.origin)
         core.git_run(self.base, "clone", self.origin, self.work)
-        self.identity = {"name": "Ada Lovelace", "email": "ada@example.invalid"}
+        # The folder's address exactly as Git recorded it: what a profile
+        # set up from this folder has as its saved address.
+        self.address = core.git_run(self.work, "config", "--get", "remote.origin.url").stdout.strip()
+        self.identity ={"name": "Ada Lovelace", "email": "ada@example.invalid"}
 
     def export(self, name, content):
         folder = os.path.join(self.base, "exports")

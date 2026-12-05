@@ -28,13 +28,21 @@ class ControllerTestCase(GitSandbox):
         self.store.load()
         self.store.add("Designs", {
             "path": self.work,
-            "url": "https://github.com/acme/designs.git",
+            # The address the folder was cloned from, as after a real setup.
+            # Tests about GitHub addresses call on_github() (no network).
+            "url": self.address,
             "exportFormats": ["step"],
             "historyMode": core.MODE_SINGLE,
         })
         self.creds = MemoryCredentialStore()
         self.controller = PushController(self.store, self.creds)
         self.questions = []
+
+    def on_github(self, url="https://github.com/acme/designs.git"):
+        """The folder and its saved address both name a GitHub repository (nothing is contacted)."""
+        core.git_run(self.work, "remote", "set-url", "origin", url)
+        self.store.update("Designs", {"url": url})
+        return url
 
     def confirm_yes(self, question):
         self.questions.append(question)
@@ -63,6 +71,7 @@ class PlanTests(ControllerTestCase):
         self.assertFalse(self.store.get("Designs").get("publicationNoticeAccepted"))
 
     def test_notice_is_shown_once_and_names_the_destination(self):
+        self.on_github()
         ask = self.ask_identity()
         self.controller.plan(self.request(), [self.export("a.step", "A")], confirm=self.confirm_yes, ask_identity=ask)
         self.controller.plan(self.request(), [self.export("a.step", "A")], confirm=self.confirm_yes, ask_identity=ask)
@@ -205,6 +214,11 @@ class ReviewFixTests(ControllerTestCase):
 
     TOKEN = "ghp_" + "h" * 36
 
+    def setUp(self):
+        super().setUp()
+        # These tests are about a repository on GitHub; none of them pushes.
+        self.store.update("Designs", {"url": "https://github.com/acme/designs.git"})
+
     def use_https_origin(self, url="https://github.com/acme/designs.git"):
         # The folder's own address (fetch and push); nothing here contacts a
         # server. Only a push *URL* would be a redirect, which token pushes
@@ -223,8 +237,9 @@ class ReviewFixTests(ControllerTestCase):
         self.assertEqual(self.creds.get("Designs")["host"], "github.com")
         plan = self.controller.plan(self.request(), [self.export("a.step", "A")], confirm=self.confirm_yes)
         self.assertEqual(plan.pat_credentials["token"], self.TOKEN)
-        # The same profile pointed at a clone on another server: refused.
-        self.use_https_origin("https://git.evil.example.invalid/acme/designs.git")
+        # The same profile, with the same token, moved to another server
+        # (the folder and the saved address agree on it): refused.
+        self.on_github("https://git.evil.example.invalid/acme/designs.git")
         with self.assertRaises(PushRefused) as ctx:
             self.controller.plan(self.request(), [self.export("a.step", "A")], confirm=self.confirm_yes)
         self.assertIn("saved for github.com", str(ctx.exception))

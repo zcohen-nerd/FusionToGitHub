@@ -904,7 +904,8 @@ class PushDialog:
         def update_origin(repo_path: str, old_url: str, url: str) -> bool:
             return self.ask_yes_no(
                 f"Also point the local folder's Git remote to the new address?\n\n{url}\n\n"
-                "Choose No to keep the folder connected to its current address."
+                "Choose No to keep the folder connected to its current address. Backups are then refused "
+                "until the folder and the saved address are the same repository."
             )
 
         try:
@@ -1341,6 +1342,9 @@ class PushDialog:
             temp_dir = export_files.enter_context(temporary_export_dir())
             self._progress = progress = self.ui.createProgressDialog()
             progress.isBackgroundTranslucent = True
+            # Exporting runs on Fusion's main thread and can't be stopped
+            # part-way, so this window offers no Cancel button.
+            progress.isCancelButtonShown = False
             progress.cancelButtonText = ""
             progress.show("Fusion → GitHub", "Exporting the design…", 0, 2, 0)
             valid_formats, warnings = determine_valid_export_formats(design, formats)

@@ -66,7 +66,8 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
-        python-version: ["3.10", "3.11", "3.12"]
+        # 3.14 is the Python that current Fusion runs add-ins on (audit IA-12).
+        python-version: ["3.10", "3.11", "3.12", "3.14"]
         include:
           # macOS is Experimental (decision Q5): the Git pipeline tests still
           # run there, but nothing is tested inside Fusion on a Mac.

@@ -41,7 +41,7 @@ from datetime import datetime
 from typing import Any, Callable, Dict, List, Optional, Protocol, Sequence, Tuple
 from urllib.parse import urlsplit
 
-VERSION = "0.9.2"
+VERSION = "0.9.3"
 IS_WINDOWS = os.name == "nt"
 GIT_OVERRIDE_ENV = "FUSION_TO_GITHUB_GIT"
 
@@ -107,7 +107,10 @@ def cancel_scope(token: Optional[threading.Event]):
 # Upper bounds, in seconds, for one git call. Network calls get longer because
 # they include Git Credential Manager's browser sign-in. A stalled transfer is
 # also cut off by http.lowSpeedLimit/lowSpeedTime (see git_run).
-TIMEOUTS: Dict[str, int] = {"local": 60, "network": 600}
+TIMEOUTS: Dict[str, int] = {"local": 60, "network": 600, "verify": 60}
+# "verify": asking GitHub what a branch points to after a push that didn't
+# end cleanly (an error, a timeout, a cancel). The sign-in was accepted
+# moments earlier, so this needs no sign-in window and gets a short limit.
 
 # GitHub warns about files over 50 MB and rejects files over 100 MB.
 SIZE_WARN_BYTES = 50 * 1024 * 1024
@@ -131,6 +134,31 @@ MAX_PUSH_ATTEMPTS = 3
 # Private ref used to hold a fetched branch tip while a commit is built.
 _BASE_REF = "refs/fusion-to-github/base"
 _PUSH_REJECTION_MARKERS = ("[rejected]", "non-fast-forward", "fetch first")
+# On every push the add-in makes. push.followTags (a common global setting)
+# would otherwise publish the user's local annotated tags along with a
+# backup (audit IA-03), and push.gpgSign could start a signing program; a
+# backup sends one commit to one branch and nothing else.
+_PUSH_OPTIONS = ("--no-follow-tags", "--no-signed")
+
+# What is on GitHub after a push that failed, said in fixed sentences so the
+# explanation shown to the user (error_catalog.explain) can put it first.
+# Exactly one of them ends every failure message from the network phase.
+OUTCOME_UNCHANGED = "Nothing on GitHub was changed."
+OUTCOME_NOT_RECEIVED = "GitHub didn't receive this backup; nothing on GitHub was changed."
+OUTCOME_INITIALIZED_ONLY = (
+    "GitHub didn't receive this backup. The empty repository did receive its first commit "
+    f"(a '{BOOTSTRAP_BRANCH}' branch); nothing else on GitHub was changed."
+)
+OUTCOME_UNCONFIRMED = (
+    "It couldn't be confirmed whether this backup arrived. Look at the repository on GitHub "
+    "before backing up again."
+)
+OUTCOME_SETUP_UNCONFIRMED = (
+    "It couldn't be confirmed whether the empty repository received its first commit. Look at "
+    "the repository on GitHub before backing up again."
+)
+OUTCOMES = (OUTCOME_NOT_RECEIVED, OUTCOME_INITIALIZED_ONLY, OUTCOME_UNCONFIRMED, OUTCOME_SETUP_UNCONFIRMED,
+            OUTCOME_UNCHANGED)
 
 
 class GitUI(Protocol):
@@ -644,43 +672,185 @@ def token_secrets(token: str, username: str = "") -> List[str]:
     return [token, base64.b64encode(f"{user}:{token}".encode("utf-8")).decode("ascii")]
 
 
+# "C:\folder", "C:/folder" and "C:folder": Git for Windows reads a single
+# letter before the colon as a drive, never as an ssh host.
+_DRIVE_PATH = re.compile(r"^[A-Za-z]:")
+# user@host:path, the short form of an ssh address ("git@github.com:owner/repo.git").
+_SCP_ADDRESS = re.compile(r"^(?:([^@/\\\s]+)@)?([^:/\\\s]+):(?!//)(.*)$")
+_DEFAULT_PORTS = {"https": 443, "http": 80, "ssh": 22, "git": 9418}
+
+
 def _repository_key(url: str) -> Tuple[str, str, Optional[int], str]:
-    """(scheme, host, port, path) of a Git address, normalised the way GitHub treats it."""
-    parts = urlsplit((url or "").strip())
-    path = parts.path.rstrip("/")
+    """(protocol, host, port, path): the repository a Git address names.
+
+    Two addresses with the same key are the same repository. Only
+    differences that don't name another repository on GitHub are smoothed
+    out: a default port written out, the short ssh form (``git@host:path``)
+    against ``ssh://``, a trailing slash, the user name in an https address,
+    GitHub's ssh on the https port (``ssh.github.com:443``), a ``.git``
+    ending and the letter case of the path.
+
+    The last two are GitHub's rules (and GitHub Enterprise's, GitLab's and
+    most hosting services'), applied to every server, as since 0.6.0. A
+    server on which ``repo`` and ``repo.git`` are two repositories is not
+    told apart (a documented limit).
+
+    Not smoothed out, since the independent reviews of 0.9.3: folders on
+    this computer are compared exactly (apart from the slash direction, and
+    letter case on Windows), because ``origin`` and ``origin.git`` can be
+    neighbours. On servers other than github.com the ssh user stays part of
+    the host ("alice@host") and a path keeps its leading slash, because
+    ``alice@host:designs.git`` is relative to that user's home folder and
+    ``ssh://alice@host/designs.git`` is not. A query string is part of the
+    path. An address that can't be parsed equals only itself.
+    """
+    text = (url or "").strip()
+    protocol, user, host, port, path = "file", "", "", None, text
+    if "://" in text:
+        try:
+            parts = urlsplit(text)
+            host = (parts.hostname or "").lower()
+        except ValueError:  # an unbalanced "[" in the host, for example
+            return "unreadable", "", None, text
+        protocol, path, user = parts.scheme.lower(), parts.path, parts.username or ""
+        if parts.query or parts.fragment:
+            return protocol, host, -1, text  # not a form GitHub uses: compared as written
+        try:
+            port = parts.port
+        except ValueError:
+            port = -1
+    elif not _DRIVE_PATH.match(text):
+        scp = _SCP_ADDRESS.match(text)
+        if scp:
+            protocol, user, host, path = "ssh", scp.group(1) or "", scp.group(2).lower(), scp.group(3)
+    if port == _DEFAULT_PORTS.get(protocol):
+        port = None
+    if (protocol, host, port) == ("ssh", "ssh.github.com", 443):
+        host, port = "github.com", None
+    if protocol == "ssh" and user and host != "github.com":
+        host = f"{user}@{host}"
+    if protocol == "file":
+        path = path.replace("\\", "/").rstrip("/")
+        if re.match(r"^/[A-Za-z]:", path):
+            path = path[1:]  # file:///C:/folder
+        if IS_WINDOWS:
+            path = path.lower()
+        return protocol, host, port, path
+    path = path.strip("/") if host == "github.com" else path.rstrip("/")
     if path.lower().endswith(".git"):
-        path = path[:-4]
+        path = path[:-4].rstrip("/")
+    return protocol, host, port, path.lower()  # letter case only: "ß" is not "ss"
+
+
+def _same_repository(actual: str, expected: str, strict: bool) -> bool:
+    """True when two addresses are the same repository.
+
+    *strict* (a stored token is in use): protocol, host, port and path must
+    all agree. Otherwise one more case counts, on github.com only: the same
+    repository reached by https in one address and ssh in the other, both on
+    their default ports (a user's own ``insteadOf`` from https to ssh, for
+    example). On any other server the two can be different repositories, so
+    no protocol stands in for another there.
+    """
+    a, b = _repository_key(actual), _repository_key(expected)
+    if a == b:
+        return True
+    if strict:
+        return False
+    return ({a[0], b[0]} == {"https", "ssh"} and a[1] == b[1] == "github.com"
+            and a[2] is None and b[2] is None and a[3] == b[3])
+
+
+def _origin_addresses(repo_path: str, *flags: str) -> List[str]:
+    """Every address Git itself would use for ``origin`` (fetch, or with ``--push`` push).
+
+    ``git remote get-url --all`` is Git's own answer: it applies
+    ``url.<base>.insteadOf`` / ``pushInsteadOf`` from every configuration
+    file (system, global, the repository, included files) the way ``git
+    push`` does, and lists every value where there are several. Without
+    ``--all`` Git shows only the first, and ``git config --get`` only the
+    last, which is how a second address went unnoticed (audit IA-02).
+    """
+    proc = git_run(repo_path, "remote", "get-url", *flags, "--all", "origin", check=False)
+    addresses = [line.strip() for line in (proc.stdout or "").splitlines() if line.strip()]
+    if proc.returncode != 0 or not addresses:
+        raise GitError(redact_secrets((proc.stderr or proc.stdout or "no address").strip()))
+    return addresses
+
+
+def destination_problem(repo_path: str, saved_url: str = "", *, with_token: bool = False) -> str:
+    """Why a backup must not be sent from this folder ("" if it may).
+
+    A backup goes to one repository: the one whose address is saved for this
+    folder (the one the publication notice names). A folder's Git settings
+    can send a push somewhere else, or to a second place as well, without
+    changing the address the user sees: several ``remote.origin.url`` or
+    ``pushurl`` values, a ``pushurl`` that differs from the ``url``, or
+    ``url.<base>.insteadOf`` / ``pushInsteadOf`` (risk R-21 E3; audit IA-02).
+    So before anything is sent, with or without a stored token:
+
+    * Git must report exactly one push address for ``origin``;
+    * every address Git would use (fetch and push, after rewriting) and the
+      configured ones must be the same repository as *saved_url* (or, when
+      no address was saved, as the configured one).
+
+    With *with_token* the comparison is exact (protocol, host, port, path).
+    Git's settings are only read here, never changed. The check and the push
+    both ask the same Git, in the same folder and environment, which
+    addresses ``origin`` has.
+    """
+    if "origin" not in (git_run(repo_path, "remote", check=False).stdout or "").split():
+        return ""  # nowhere to send anything; the push itself says so
+    consequence = "so the add-in won't send your stored token" if with_token else "so nothing was sent"
     try:
-        port = parts.port
-    except ValueError:
-        port = -1
-    return (parts.scheme.lower(), (parts.hostname or "").lower(), port, path.casefold())
+        push = _origin_addresses(repo_path, "--push")
+        fetch = _origin_addresses(repo_path)
+    except GitError as exc:
+        return (
+            f"The add-in couldn't read this folder's GitHub address from Git ({exc}), {consequence}. "
+            "Use Check My Setup, or set the address again with Edit Repository…."
+        )
+    if len(push) != 1:
+        listed = ", ".join(redact_secrets(address) for address in push)
+        return (
+            f"This folder's Git settings give 'origin' more than one address to send to ({listed}), and Git "
+            f"would send the backup to each of them. A backup goes to one repository only, {consequence}. "
+            "Run 'git remote -v' in the folder to see them, and keep only the repository you chose "
+            "(remote.origin.url and remote.origin.pushurl in the folder's Git settings)."
+        )
+    configured = [line.strip() for line in (
+        git_run(repo_path, "config", "--get-all", "remote.origin.url", check=False).stdout or "").splitlines()
+        if line.strip()]
+    expected = saved_url.strip() or (configured[0] if configured else push[0])
+    for setting in ("remote.origin.receivepack", "remote.origin.uploadpack"):
+        # The program Git starts at the other end. Over ssh or for a folder
+        # it can be any command, including one that hands the backup to
+        # another repository while the address stays the same.
+        if git_run(repo_path, "config", "--get-all", setting, check=False).returncode == 0:
+            return (
+                f"This folder's Git settings replace the program Git starts at the other end ({setting}), which "
+                f"can deliver the backup somewhere other than {redact_secrets(expected)}, {consequence}. If you "
+                f"didn't set it, remove it: git config --unset-all {setting}"
+            )
+    for actual in push + fetch + configured:
+        if not _same_repository(actual, expected, with_token):
+            return (
+                f"This repository's Git settings would send the push to {redact_secrets(actual)}, not to "
+                f"{redact_secrets(expected)}, {consequence}. Check the folder's "
+                "Git settings (remote.origin.pushurl, url.*.insteadOf) or the GitHub address saved for this "
+                "repository (Edit Repository…)."
+            )
+    return ""
 
 
 def token_destination_problem(repo_path: str, saved_url: str = "") -> str:
     """Why the stored token must not be used for this push ("" if it may).
 
     The token goes to the repository the user chose, and nowhere else on the
-    same server. A repository's own settings can send pushes somewhere else
-    without changing its visible address: remote.origin.pushurl, or
-    url.<base>.insteadOf / pushInsteadOf (risk R-21; reproduced in S4 with a
-    synthetic token, which reached another repository on the same host). So
-    the addresses Git will actually use must all be the configured one, and
-    the GitHub address saved for this repository when there is one.
+    same server (risk R-21; reproduced in S4 with a synthetic token, which
+    reached another repository on the same host). See destination_problem.
     """
-    configured = git_run(repo_path, "config", "--get", "remote.origin.url", check=False).stdout.strip()
-    fetch = git_run(repo_path, "remote", "get-url", "origin", check=False).stdout.strip()
-    push = git_run(repo_path, "remote", "get-url", "--push", "origin", check=False).stdout.strip()
-    expected = saved_url.strip() or configured
-    for actual in (configured, fetch, push):
-        if _repository_key(actual) != _repository_key(expected):
-            return (
-                f"This repository's Git settings would send the push to {redact_secrets(actual)}, not to "
-                f"{redact_secrets(expected)}, so the add-in won't send your stored token. Check the folder's "
-                "Git settings (remote.origin.pushurl, url.*.insteadOf) or the GitHub address saved for this "
-                "repository (Edit Repository…)."
-            )
-    return ""
+    return destination_problem(repo_path, saved_url, with_token=True)
 
 
 # Repository-local settings that change where Git connects or which TLS
@@ -773,9 +943,31 @@ def url_has_embedded_secret(url: str) -> bool:
 # ---------------------------------------------------------------------------
 
 
+_ANSI_COLOUR = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+
+
 def _is_push_rejection(push_output: str) -> bool:
-    """True when git refused a push because the remote branch has moved on."""
-    return any(marker in push_output for marker in _PUSH_REJECTION_MARKERS)
+    """True when git refused a push because the remote branch has moved on.
+
+    Only Git's own status line for the branch counts (`` ! [rejected] ... (fetch
+    first)``). The rest of the output quotes the repository's address, which
+    can contain any words: a repository named "non-fast-forward" would
+    otherwise make every failure look like a rejection, and a push that had
+    been applied would be sent again (independent review of 0.9.3). Lines
+    end where Git ends them (LF, or CR in progress output), and a server's
+    reason counts only when it is exactly one of Git's two.
+    """
+    for line in _ANSI_COLOUR.sub("", push_output or "").replace("\r", "\n").split("\n"):
+        status = line.strip(" \t")
+        if not status.startswith("!"):
+            continue
+        status = status[1:].lstrip(" \t")
+        if status.startswith("[rejected]"):
+            return True  # Git's own refusal, before anything was sent
+        if status.startswith("[remote rejected]") and status.endswith(")") and "(" in status:
+            if status.rsplit("(", 1)[-1][:-1] in _PUSH_REJECTION_MARKERS[1:]:
+                return True
+    return False
 
 
 def normalize_repo_path(rel_path: str) -> str:
@@ -1117,11 +1309,16 @@ def export_size_check(files: Sequence[Tuple[str, str]]) -> Tuple[Optional[str], 
 def _cancelled_result(
     repo_path: str, state: Dict[str, Any], auth: Optional["GitAuth"], logger: Optional[logging.Logger]
 ) -> Dict[str, Any]:
-    """What a cancellation means: before the push nothing was sent; during it, ask GitHub.
+    """What an interrupted push did: before the push nothing was sent; during it, ask GitHub.
 
-    A push that was stopped part-way may still have been accepted, so the
-    branch tip on GitHub is checked (without the cancel token) to tell the
-    user plainly whether the export was published.
+    A push that was cancelled, timed out or ended with an error may still
+    have been accepted, so the branch tip on GitHub is checked to tell the
+    user plainly whether the export was published (audit IA-04). The result
+    says one of: ``published``; not published (the branch is where it was);
+    ``repository_initialized`` (only the empty repository's first commit
+    arrived); or ``uncertain`` (the check failed, or the branch moved to
+    something else). A cancel request during the check itself is passed on
+    (GitCancelled), and the caller then checks once more without it.
     """
     # An empty repository set up earlier in this push stays set up whatever
     # happens to the export itself.
@@ -1133,14 +1330,18 @@ def _cancelled_result(
         return result
     try:
         listing = git_output(
-            repo_path, "ls-remote", "origin", f"refs/heads/{state['branch']}", auth=auth, network=True
+            repo_path, "ls-remote", "origin", f"refs/heads/{state['branch']}", auth=auth, network=True,
+            timeout=TIMEOUTS["verify"],
         )
         tip = listing.split("\t", 1)[0].strip() if listing else ""
         reached = tip == state["commit"]
-        if phase == "pushing" and tip and not reached and tip != (state.get("base") or ""):
+        base = (state.get("base") or "") if phase == "pushing" else ""  # an empty repository has none
+        if tip and not reached and tip != base:
             # The branch moved to something else: perhaps someone pushed on
-            # top of this export, perhaps not. Don't claim either way.
+            # top of this commit, perhaps not. Don't claim either way.
             result["uncertain"] = True
+            if phase == "bootstrapping":
+                result["branch"] = result["commit"] = None
             return result
         if phase == "bootstrapping":
             # Only the empty repository's first commit was being sent; the
@@ -1151,11 +1352,25 @@ def _cancelled_result(
             result["published"] = reached
             if reached:
                 result["repository_initialized"] = False  # the export itself is the news
-    except GitError as exc:
+    except GitCancelled:
+        raise
+    except (GitError, OSError) as exc:
+        # OSError: Git couldn't even be started (the folder's drive went
+        # away with the network, for example). Still not known either way.
         result["uncertain"] = True
         if logger:
-            logger.warning("Couldn't check whether the cancelled push reached GitHub: %s", exc)
+            logger.warning("Couldn't check whether the interrupted push reached GitHub: %s",
+                           redact_secrets(str(exc), auth.secrets if auth is not None else []))
     return result
+
+
+def _outcome_sentence(outcome: Dict[str, Any]) -> str:
+    """The fixed sentence for a push that GitHub doesn't have, from _cancelled_result's answer."""
+    if outcome.get("uncertain"):
+        return OUTCOME_UNCONFIRMED
+    if outcome.get("repository_initialized"):
+        return OUTCOME_INITIALIZED_ONLY
+    return OUTCOME_NOT_RECEIVED
 
 
 # Line breaks and other control characters (C0, DEL, C1, the Unicode line and
@@ -1249,8 +1464,15 @@ def push_export(
     relocate: Optional[Callable[[str], Tuple[Sequence[Tuple[str, str]], str]]] = None,
     fusion_version: str = "",
     commit_text: Optional[str] = None,
+    expected_url: str = "",
 ) -> Optional[Dict[str, Any]]:
     """Commit *exports* on top of GitHub's branch tip and push it, without touching the checkout.
+
+    The backup goes to one repository. *expected_url* is the address saved
+    for this folder; if the folder's Git settings would send the push
+    anywhere else, or to more than one place, nothing is sent (see
+    destination_problem). Without it the folder's configured address is the
+    reference.
 
     With *design_id*, *design_folder* and *relocate* (folder name ->
     (exports, history file) for that folder), the design's folder is checked
@@ -1325,7 +1547,7 @@ def push_export(
         if "origin" not in git_output(repo_path, "remote").splitlines():
             ui.error("This repository has no 'origin' remote, so there is nowhere to push.")
             return None
-        origin_url = git_output(repo_path, "remote", "get-url", "--push", "origin")
+        origin_url = git_run(repo_path, "remote", "get-url", "--push", "origin", check=False).stdout.strip()
         if url_has_embedded_secret(origin_url):
             ui.warn(
                 "This repository's GitHub address contains a password or token, which Git keeps "
@@ -1333,6 +1555,14 @@ def push_export(
                 "(git remote set-url origin https://github.com/OWNER/REPO.git) and use "
                 "'Manage Token…' to store the token safely instead."
             )
+        # Where this backup would really go, checked before anything is sent
+        # and whatever the sign-in method (audit IA-02). Once it passes,
+        # origin_url is the one address Git has for pushes.
+        elsewhere = destination_problem(
+            repo_path, expected_url or "", with_token=bool(pat_credentials and pat_credentials.get("token"))
+        )
+        if elsewhere:
+            raise GitError(elsewhere)
 
         override = sanitize_branch_name(branch_override) if branch_override else None
         if override and not is_valid_branch_name(override):
@@ -1355,10 +1585,55 @@ def push_export(
         # The design's folder and history file; the folder check may move them.
         folder_state: Dict[str, Any] = {"folder": design_folder, "history": history_file}
 
+        def send(refspec: str, auth: Optional[GitAuth]) -> bool:
+            """Push one commit to one branch: True if GitHub has it, False if GitHub refused it
+            because the branch has moved on (nothing was changed; the caller looks again).
+
+            A push that ends any other way (an error, a timeout) may or may
+            not have been applied, so GitHub is asked before anything is said
+            (audit IA-04): if the commit is there, it is a success; otherwise
+            GitError says which of "not received", "only the first commit" or
+            "couldn't be confirmed" is true. It is never sent a second time.
+            """
+            setting_up = state["phase"] == "bootstrapping"
+            # Until this push is settled one way or the other, nothing may be
+            # said about GitHub that wasn't checked (see the handler at the
+            # end of push_export).
+            state["unsettled"] = True
+            try:
+                proc = git_run(repo_path, "push", *_PUSH_OPTIONS, "origin", refspec, check=False, auth=auth,
+                               network=True)
+            except (GitTimeoutError, OSError) as stopped:
+                failure, details = str(stopped), ""
+            else:
+                output = proc.stderr or proc.stdout or ""
+                if proc.returncode == 0:
+                    state["unsettled"] = False
+                    return True
+                if _is_push_rejection(output):
+                    # Refused because the branch moved: nothing was changed.
+                    state.update(unsettled=False, phase="rejected")
+                    return False
+                failure, details = ("" if setting_up else "git push failed."), output
+            outcome = _cancelled_result(repo_path, state, auth, logger)
+            state["unsettled"] = False  # asked; what follows says what was found
+            if outcome["repository_initialized"] if setting_up else outcome["published"]:
+                if logger:
+                    logger.warning("The push reported an error, but GitHub has the commit; it is not sent "
+                                   "again. Git said: %s",
+                                   redact_secrets(failure or details, auth.secrets if auth is not None else []).strip())
+                return True
+            if setting_up:
+                sentence = OUTCOME_SETUP_UNCONFIRMED if outcome["uncertain"] else OUTCOME_NOT_RECEIVED
+                raise GitError(f"Could not set up the empty repository:\n{failure or details}\n\n{sentence}")
+            text = f"{failure}\n\n{_outcome_sentence(outcome)}"
+            raise GitError(f"{text}\n\nDetails:\n{details}" if details else text)
+
         def network(auth: Optional[GitAuth]) -> Optional[Dict[str, Any]]:
             confirmed_reuse = False
             bootstrapped = False
             branch = override or target or generated_name
+            state["network"] = True
             for attempt in range(1, MAX_PUSH_ATTEMPTS + 1):
                 step("Checking GitHub…")
                 default, heads = remote_branches(repo_path, auth)
@@ -1376,20 +1651,9 @@ def push_export(
                         identity,
                     )
                     state.update(phase="bootstrapping", branch=BOOTSTRAP_BRANCH, commit=init_commit)
-                    proc = git_run(
-                        repo_path,
-                        "push",
-                        "origin",
-                        f"{init_commit}:refs/heads/{BOOTSTRAP_BRANCH}",
-                        check=False,
-                        auth=auth,
-                        network=True,
-                    )
-                    if proc.returncode != 0 and not _is_push_rejection(proc.stderr or proc.stdout):
-                        raise GitError(f"Could not set up the empty repository:\n{proc.stderr or proc.stdout}")
-                    bootstrapped = bootstrapped or proc.returncode == 0
-                    if proc.returncode == 0:
-                        state["bootstrapped"] = True  # a later cancel must still say so
+                    if send(f"{init_commit}:refs/heads/{BOOTSTRAP_BRANCH}", auth):
+                        bootstrapped = True
+                        state["bootstrapped"] = True  # a later cancel or failure must still say so
                     continue  # look again: someone else may have set it up meanwhile
 
                 if mode == MODE_SINGLE:
@@ -1470,30 +1734,7 @@ def push_export(
 
                 step("Pushing to GitHub…")
                 state.update(phase="pushing", branch=branch, commit=commit, base=base)
-                try:
-                    proc = git_run(
-                        repo_path,
-                        "push",
-                        "origin",
-                        f"{commit}:refs/heads/{branch}",
-                        check=False,
-                        auth=auth,
-                        network=True,
-                    )
-                except GitTimeoutError as timeout:
-                    # The push may or may not have reached GitHub: ask it.
-                    outcome = _cancelled_result(repo_path, state, auth, logger)
-                    if outcome.get("published"):
-                        proc = subprocess.CompletedProcess([GIT_EXE, "push"], 0, "", "")
-                    elif outcome.get("uncertain"):
-                        raise GitError(
-                            f"{timeout}\n\nIt couldn't be confirmed whether this backup arrived. Look at "
-                            "the repository on GitHub before backing up again."
-                        ) from timeout
-                    else:
-                        raise GitError(f"{timeout}\n\nGitHub didn't receive this backup; nothing on GitHub "
-                                       "was changed.") from timeout
-                if proc.returncode == 0:
+                if send(f"{commit}:refs/heads/{branch}", auth):
                     state["phase"] = "done"
                     return {
                         "branch": branch,
@@ -1510,15 +1751,13 @@ def push_export(
                         "design_folder": folder_state["folder"],
                         "history_file": history_path,
                     }
-                output = proc.stderr or proc.stdout or ""
-                if not _is_push_rejection(output):
-                    raise GitError(f"git push failed. Nothing on GitHub was changed.\n\nDetails:\n{output}")
                 if logger:
                     logger.info("Push to '%s' rejected (attempt %d); rebuilding on the new tip.", branch, attempt)
 
             ui.error(
                 f"GitHub kept receiving other changes on '{branch}' while this export was being "
-                f"pushed ({MAX_PUSH_ATTEMPTS} attempts). Nothing on GitHub was changed. "
+                f"pushed ({MAX_PUSH_ATTEMPTS} attempts). "
+                f"{OUTCOME_INITIALIZED_ONLY if state.get('bootstrapped') else OUTCOME_UNCHANGED} "
                 "Try again in a moment."
             )
             return None
@@ -1540,7 +1779,18 @@ def push_export(
     except (GitError, ValueError, OSError) as exc:
         secrets = (token_secrets(pat_credentials.get("token", ""), pat_credentials.get("username", ""))
                    if pat_credentials else [])
-        msg = redact_secrets(f"Push failed:\n{exc}", secrets)
+        text = str(exc)
+        if state.get("network") and not any(sentence in text for sentence in OUTCOMES):
+            if state.get("unsettled"):
+                # A push was under way and what became of it was never
+                # established: say so, never "nothing was changed".
+                text += "\n\n" + (OUTCOME_SETUP_UNCONFIRMED if state.get("phase") == "bootstrapping"
+                                  else OUTCOME_UNCONFIRMED)
+            else:
+                # Every push was settled above, so this error came before
+                # (or between) pushes.
+                text += "\n\n" + (OUTCOME_INITIALIZED_ONLY if state.get("bootstrapped") else OUTCOME_UNCHANGED)
+        msg = redact_secrets(f"Push failed:\n{text}", secrets)
         ui.error(msg)
         if logger:
             logger.error(msg, exc_info=True)
@@ -1582,4 +1832,7 @@ __all__ = [
     "design_key",
     "history_owner",
     "token_session",
+    "destination_problem",
+    "token_destination_problem",
+    "OUTCOMES",
 ]

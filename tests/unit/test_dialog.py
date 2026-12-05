@@ -142,7 +142,10 @@ class SelectionAndValidationTests(AddinTestCase):
 class TokenTests(AddinTestCase):
     def setUp(self):
         super().setUp()
-        self.seed({"Designs": self.work_profile()}, meta={"lastSelectedRepo": "Designs"})
+        # A repository on GitHub (nothing here contacts it): the folder's
+        # address and the saved one are the same, as after a real setup.
+        core.git_run(self.work, "remote", "set-url", "origin", self.GITHUB_ADDRESS)
+        self.seed({"Designs": self.work_profile(url=self.GITHUB_ADDRESS)}, meta={"lastSelectedRepo": "Designs"})
 
     def test_token_entry_is_masked_saved_and_cleared(self):
         command = self.open_dialog()
@@ -154,8 +157,7 @@ class TokenTests(AddinTestCase):
         token_input.value = "ghp_" + "t" * 36
         item(command, "patUsername").value = "octocat"
         click(command, "patSave")
-        # Bound to the repository's server (here from its saved address,
-        # because the sandbox remote is a local folder).
+        # Bound to the repository's server.
         self.assertEqual(self.creds.get("Designs"),
                          {"username": "octocat", "token": "ghp_" + "t" * 36, "host": "github.com"})
         self.assertIn("for github.com", self.last_message())
@@ -197,7 +199,7 @@ class EditRemoveTests(AddinTestCase):
         click(command, "editRepo")
         self.assertTrue(item(command, "saveRepoEdit").isVisible)
         self.assertEqual(item(command, "editRepoName").value, "Designs")
-        self.assertEqual(item(command, "editGitUrl").value, "https://github.com/acme/designs.git")
+        self.assertEqual(item(command, "editGitUrl").value, self.address)
         click(command, "editRepo")
         self.assertFalse(item(command, "saveRepoEdit").isVisible)
 
@@ -327,8 +329,9 @@ class PushTests(AddinTestCase):
 
     def test_git_failure_is_reported_after_the_dialog_closed(self):
         # Git runs in the background, after the dialog has closed (S4, Q6).
-        core.git_run(self.work, "remote", "set-url", "origin", os.path.join(self.base, "missing.git"))
-        self.seed({"Designs": self.work_profile()}, meta={"lastSelectedRepo": "Designs"})
+        missing = os.path.join(self.base, "missing.git")
+        core.git_run(self.work, "remote", "set-url", "origin", missing)
+        self.seed({"Designs": self.work_profile(url=missing)}, meta={"lastSelectedRepo": "Designs"})
         self.design()
         command = self.open_dialog()
         self.answer(YES)  # the one-time publication notice
@@ -360,7 +363,10 @@ class PushTests(AddinTestCase):
         """BUG-01: set up from a URL with the name left blank, then push."""
         url = "https://github.com/acme/MyDesigns.git"
         # Route that GitHub address to the local bare repository, in the
-        # isolated global config only.
+        # isolated global config only. A backup refuses exactly such a
+        # rewrite (audit IA-02), so this test, which is about the folder the
+        # setup clones into, switches that check off.
+        self.pretend_the_folder_is_on_github()
         core.git_run(self.base, "config", "--global", f"url.{Path(self.origin).as_uri()}.insteadOf", url)
         self.design()
         command = self.open_dialog()

@@ -115,7 +115,8 @@ def package_of(entry):
 def buttons(ui):
     found = 0
     for i in range(ui.allToolbarPanels.count):
-        if ui.allToolbarPanels.item(i).controls.itemById("PushToGitHub_Cmd_ZAC_V7_4_Control"):
+        # A button has its command definition's id (ToolbarControls.addCommand takes none).
+        if ui.allToolbarPanels.item(i).controls.itemById("PushToGitHub_Cmd_ZAC_V7_4"):
             found += 1
     return found
 

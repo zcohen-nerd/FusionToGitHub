@@ -4,7 +4,9 @@ Every finding in the v1.0 readiness audit's backlog (§N of the
 [audit report](FusionToGitHub_v1_Audit_Report.md)), traced to where it was
 addressed, the automated evidence, and the live acceptance criteria that
 still have to confirm it in real Fusion ([acceptance matrix](../../tests/ACCEPTANCE_MATRIX.md)).
-State as of 0.9.1 (1.0.0 release candidate 2), 2026-11-28.
+State as of 0.9.1 (1.0.0 release candidate 2), 2026-11-28. The findings of the
+independent audit of 0.9.2 (2026-12-05) are traced in the last section, as of
+0.9.3.
 
 **Status values**
 - **Done:** implemented, with automated evidence, and no live check needed
@@ -161,3 +163,51 @@ The maintainer's decisions (Q1–Q17 and those of 2026-11-26/27/28) are
 recorded in the audit report's decision log and the
 [risk register](../RISK_REGISTER.md); every open risk names the live criteria
 that would resolve it.
+
+## Independent audit of 0.9.2 (2026-12-05), as of 0.9.3
+
+A second, independent audit examined 0.9.2 (`main` at `323efdb`) and found
+that it should not be published as 1.0.0 as it stood. Its findings are numbered
+IA-01 to IA-18. They were found by reading the code against Autodesk's API
+definitions and by experiments with local repositories and synthetic
+credentials, **not in live testing**, so they are traced here and not in the
+[defect register](../../tests/DEFECT_REGISTER.md), which records problems
+found in Fusion. The audit's own deliverables are kept by the maintainer
+outside this repository. The maintainer's decisions on them, and what 0.9.3
+changed, are in the [0.9.3 implementation report](RC4_Implementation_Report.md).
+
+Priorities are the maintainer's (2026-12-05). "Corrected" means implemented
+with a regression test that fails on 0.9.2; none has been confirmed in Fusion.
+
+| ID | Finding | Priority | Status | Implementation / evidence | Live |
+|---|---|---|---|---|---|
+| IA-01 | The background backup's progress window has no Cancel button | P1 | Corrected in 0.9.3, live pending | `fusion_bridge._show_progress` sets `isCancelButtonShown`; the stand-in follows Fusion's default; `test_worker_bridge.py`, `test_dialog_ux.py`, `test_fake_contract.py` | C5, I2, I3, H14 |
+| IA-02 | A second or rewritten push address receives the stored token and the design | P0 | Corrected in 0.9.3 for every sign-in method, live pending | `fusion_git_core.destination_problem`, called in `PushController.plan`, Check My Setup and `push_export`, and with a stored token in the connection test; also refuses `remote.origin.receivepack`/`uploadpack` (independent review of the change); `DestinationTests`, `ControllerDestinationTests` in `test_audit_corrections.py`; risks R-21 (E3), R-29 | R2, R2b, E2 |
+| IA-03 | A backup can publish local tags (`push.followTags`) | P1 | Corrected in 0.9.3, live pending | `--no-follow-tags --no-signed` on every push; `TagTests` | C10 |
+| IA-04 | After a push failure the message can contradict what is on GitHub | P1 | Corrected in 0.9.3, live pending | `push_export` asks GitHub after a failed or timed-out push, and says "couldn't be confirmed" whenever that question can't be asked or answered; fixed outcome sentences; `error_catalog.explain`; `PushOutcomeTests`, `CliOutcomeTests`; `T_PIPE_09` | F4, I3 |
+| IA-05 | Two backups at the same instant: the loser isn't retried and gets a misleading message | P2 | Deferred (after 1.0) | — | — |
+| IA-06 | A file where the design folder should be gives a raw Git error | P3 | Deferred (after 1.0) | — | — |
+| IA-07 | `Command.isAutoTerminate` isn't a member of Fusion's API | P3 | Deferred (after the campaign). The stand-in no longer has the member | `test_fake_contract.py` | — |
+| IA-08 | A backup while Fusion can't supply the design's id may go to a second folder | P2 | Unverified: a live check was added | — | C9 |
+| IA-09 | "Fusion stays usable while the backup is sent" depends on unverified behaviour of the progress window | P1 (verification) | Pending: exploratory testing | Exploratory checklist, step 4 | I1 |
+| IA-10 | The DEF-001 fix, and every version since 0.5.0, has never run in Fusion | P0 (verification) | Pending: exploratory testing | Exploratory checklist, step 1 | K1, A2 |
+| IA-11 | The Fusion stand-ins aren't checked against Autodesk's definitions | P2 | Partial: reviewed by hand for the members the add-in uses and corrected; contract test added. No automatic comparison in CI | `tests/fakes/README.md`, `test_fake_contract.py`; risk R-18 | all |
+| IA-12 | CI doesn't run on the Python version Fusion uses | P2 | Done | `.github/workflows/ci.yml` (3.14 on Windows and Ubuntu) | — |
+| IA-13 | First-time setup: the clone and first sign-in run on Fusion's main thread with no progress | P2 | Unverified: B1 now records it. Decision after exploratory testing | — | B1 |
+| IA-14 | Release-day wording has no guard | P1 at release | Pending (release preparation) | — | P2 |
+| IA-15 | 1.0.0 release notes would contain only the 1.0.0 changelog section | P1 at release | Pending (release preparation) | — | P2 |
+| IA-16 | STL export doesn't set `sendToPrintUtility` explicitly | P3 | Deferred; observe during J3, J4 | — | J3, J4 |
+| IA-17 | Inherited `GIT_DIR`, `GIT_WORK_TREE` and `GIT_INDEX_FILE` are passed to Git | P3 | Deferred (after 1.0) | — | — |
+| IA-18 | Two Git processes per exported file | P4 | Deferred (after 1.0) | — | — |
+
+Also deferred until after 1.0, by the maintainer's earlier decisions and
+confirmed on 2026-12-05: Git LFS (R-10), the Autodesk App Store track (R-11),
+and macOS support beyond *Experimental* (R-09).
+
+Found while correcting the stand-ins for 0.9.3 (not audit findings):
+
+| Finding | Status | Evidence | Live |
+|---|---|---|---|
+| The add-in looked for its toolbar button under an id no button in Fusion has (`addCommand` takes no id) | Corrected in 0.9.3, live pending | `Push_To_GitHub.CONTROL_ID`; `test_addin_lifecycle.py`; risk R-15 | K4, K9 |
+| A taken custom-event id reported as null (as documented) wasn't recovered from | Corrected in 0.9.3 | `WorkerBridge.register`; `test_worker_bridge.py` | K4 |
+| An open dialog may be executed when the user starts another command (`isExecutedWhenPreEmpted`) | **Open**: maintainer decision; not changed | Risk R-30 | Exploratory checklist, step 3 |

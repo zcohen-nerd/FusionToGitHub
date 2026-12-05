@@ -99,10 +99,11 @@ class ProgressAndSummaryTests(BridgeTestCase):
         self.assertFalse(push_worker.is_busy())
 
     def test_warnings_from_the_worker_are_shown_on_the_main_thread(self):
-        # A token in the push address: warned about (by the worker), then the
-        # push to this unreachable address fails.
-        core.git_run(self.work, "remote", "set-url", "--push", "origin",
+        # A token in the folder's address: warned about (by the worker), then
+        # the push to this unreachable address fails.
+        core.git_run(self.work, "remote", "set-url", "origin",
                      f"https://user:{TOKEN}@example.invalid/acme/designs.git")
+        self.set_address("Designs", "https://example.invalid/acme/designs.git")
         command = self.open_dialog()
         self.push(command)
         self.assertIn("The backup didn't complete", self.last_message())
@@ -180,6 +181,26 @@ class CancelTests(BridgeTestCase):
         text = self.last_message()
         self.assertIn("GitHub had already received this export", text)
         self.assertIn("fusion-export/Bracket-", text)
+
+    def test_the_progress_window_of_a_backup_has_a_cancel_button(self):
+        # Audit IA-01: Fusion hides the button unless isCancelButtonShown is
+        # set (false by default), so wasCancelled could never become True.
+        self.first_push()
+        self.start_push_held_by_hook("pre-receive", "sleep 30\nexit 1")
+        progress = addin.bridge.progress
+        self.assertIs(progress.isCancelButtonShown, True)
+        self.assertEqual(progress.cancelButtonText, "Cancel")
+        self.press_progress_cancel()
+        self.wait_for_push(timeout=30)
+        self.assertEqual(self.last_message(), fusion_bridge.NOTHING_PUSHED)
+
+    def test_the_export_window_offers_no_cancel_it_could_not_honour(self):
+        # Exporting runs on Fusion's main thread and can't be interrupted.
+        self.first_push()
+        exporting = [p for p in self.ui.progress_dialogs if "Exporting the design…" in p.shown]
+        self.assertTrue(exporting)
+        for progress in exporting:
+            self.assertIs(progress.isCancelButtonShown, False)
 
     def test_cancel_texts_distinguish_every_case(self):
         self.assertEqual(fusion_bridge.cancelled_text({"cancelled": True}), fusion_bridge.NOTHING_PUSHED)
@@ -264,8 +285,9 @@ class CancelTests(BridgeTestCase):
         # Fusion may keep delivering events while a message box is open: the
         # push can finish during a warning. The progress window must then
         # not be shown again for a push that has ended (S4 review).
-        core.git_run(self.work, "remote", "set-url", "--push", "origin",
+        core.git_run(self.work, "remote", "set-url", "origin",
                      f"https://user:{TOKEN}@example.invalid/acme/designs.git")
+        self.set_address("Designs", "https://example.invalid/acme/designs.git")
         command = self.open_dialog()
         self.ui.while_message_box_open = lambda: self.app.process_events(
             timeout=60, until=lambda: not addin.bridge.busy)
@@ -323,6 +345,31 @@ class EventTests(AddinTestCase):
         self.app.fireCustomEvent(event_id, "not json")
         self.assertEqual(self.app.process_events(timeout=1), 1)  # did not raise
 
+    def test_an_event_left_registered_by_an_unclean_stop_is_taken_over(self):
+        # Fusion documents a null result for an id that is taken; its Python
+        # API may raise instead. The add-in recovers either way.
+        event_id = addin.CMD_ID + fusion_bridge.EVENT_SUFFIX
+        for behaviour in ("none", "raise"):
+            with self.subTest(duplicate=behaviour):
+                self.app.duplicate_custom_event = behaviour
+                left = self.app.registerCustomEvent(event_id)
+                addin.run(None)
+                self.assertTrue(addin.bridge.registered)
+                self.assertIsNot(addin.bridge._event, left)
+                seen = []
+                with mock.patch.object(addin.bridge, "handle", side_effect=seen.append):
+                    self.app.fireCustomEvent(event_id, '{"type": "tick"}')
+                    self.app.process_events(timeout=1)
+                self.assertEqual(seen, ['{"type": "tick"}'])
+                addin.stop(None)
+                self.assertEqual(self.app.registered_custom_events, [])
+
+    def test_an_event_that_cannot_be_registered_leaves_backups_refused_not_broken(self):
+        with mock.patch.object(self.app, "registerCustomEvent", return_value=None):
+            addin.run(None)
+        self.assertFalse(addin.bridge.registered)
+        self.assertEqual(self.ui.messages, [])  # the add-in still starts
+
     def test_without_the_custom_event_the_push_is_refused_and_the_dialog_stays_open(self):
         self.seed({"Designs": self.work_profile(publicationNoticeAccepted=True)},
                   meta={"lastSelectedRepo": "Designs"})
@@ -362,6 +409,9 @@ class StandInFidelityTests(unittest.TestCase):
         self.assertEqual(self.app.process_events(timeout=1), 1)
         self.assertEqual(seen, [("from worker", threading.get_ident())])
         self.assertFalse(self.app.fireCustomEvent("unknown", ""))
+        # An id that is taken: null, as Autodesk documents, or an exception.
+        self.assertIsNone(self.app.registerCustomEvent("E"))
+        self.app.duplicate_custom_event = "raise"
         with self.assertRaises(RuntimeError):
             self.app.registerCustomEvent("E")
         self.assertTrue(self.app.unregisterCustomEvent("E"))
@@ -399,6 +449,13 @@ class StandInFidelityTests(unittest.TestCase):
         with self.assertRaises(AssertionError):
             progress.press_cancel()  # not showing
         progress.show("t", "m", 0, 2, 0)
+        # Autodesk: "false by default". No button, so nothing to press, and
+        # wasCancelled can't become True (audit IA-01).
+        self.assertIs(progress.isCancelButtonShown, False)
+        with self.assertRaises(AssertionError):
+            progress.press_cancel()
+        self.assertFalse(progress.wasCancelled)
+        progress.isCancelButtonShown = True
         progress.press_cancel()
         self.assertTrue(progress.wasCancelled)
 

@@ -1003,7 +1003,8 @@ class TestRunner:
                                   branch_override="my-export")
             if result_c:
                 details.append(f"case C: a rejected push reported success: {result_c}")
-            if not any("Nothing on GitHub was changed" in e for e in ui_c.errors):
+            # Said after asking GitHub, since 0.9.3 (audit IA-04).
+            if not any("GitHub didn't receive this backup; nothing on GitHub was changed" in e for e in ui_c.errors):
                 details.append(f"case C: unclear failure message: {ui_c.errors}")
             if git_run(origin, "rev-parse", "my-export").stdout.strip() != tip_before:
                 details.append("case C: GitHub changed")
@@ -1252,8 +1253,9 @@ class TestRunner:
             if git_run(origin, "branch", "--format", "%(refname:short)").stdout.split() != [branch]:
                 details.append("GitHub changed")
 
-            # An origin URL that embeds a token is pushed to, but warned about,
-            # and the token never appears in messages.
+            # A push URL that embeds a token is warned about, and the token
+            # never appears in messages. (Since 0.9.3 a push URL that differs
+            # from the folder's address is then refused: audit IA-02.)
             git_run(work, "remote", "set-url", "origin", origin)
             ui2 = _PipelineTestUI()
             git_run(work, "config", "remote.origin.pushurl", f"https://u:{token}@127.0.0.1:9/none.git")
