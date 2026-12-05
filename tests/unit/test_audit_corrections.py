@@ -184,7 +184,7 @@ class DestinationTests(Sandbox):
         # name in an https address and GitHub's ssh on the https port change
         # nothing. Only on github.com, and never with a stored token, does
         # ssh stand in for https.
-        same, different = self.assertTrue, self.assertFalse
+        same, different = True, False
         for actual, saved, with_token, verdict in (
             ("https://github.com/Acme/Designs.git", "https://github.com/acme/designs", True, same),
             ("https://github.com:443/acme/designs", "https://github.com/acme/designs/", True, same),
@@ -227,8 +227,8 @@ class DestinationTests(Sandbox):
              different),
             ("someone@github.com:acme/designs.git", "git@github.com:acme/designs", True, same),
         ):
-            verdict(core._same_repository(actual, saved, with_token), (actual, saved, with_token))
-            verdict(core._same_repository(saved, actual, with_token), (saved, actual, with_token))
+            self.assertIs(core._same_repository(actual, saved, with_token), verdict, (actual, saved, with_token))
+            self.assertIs(core._same_repository(saved, actual, with_token), verdict, (saved, actual, with_token))
 
     def test_a_neighbouring_folder_with_or_without_dot_git_is_another_repository(self):
         # Reproduced in the independent review: with origin.git saved, a

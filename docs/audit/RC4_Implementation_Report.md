@@ -331,7 +331,8 @@ can't be redistributed), and any API member the review didn't reach.
 
 Run locally, one suite at a time, on Windows 11 with Git 2.51, on the tree
 of commit `44300e7`. The commit after it changes one test file and documents
-only (see "Earlier runs" below); that file was run again (45 tests pass).
+only, and the one after that the same test file again (see "Earlier runs"
+below); that file was run again each time (45 tests pass).
 CI's result for the head of the branch is on the pull request.
 
 | Check | Result |
@@ -364,6 +365,13 @@ macOS), so the fault was never applied there. The comparison now recognises
 one folder written two ways, and the test checks that its fault was applied.
 Reproduced locally with a linked temporary folder: the old test fails, the
 corrected file passes. The add-in's code was not involved.
+
+CI's second run (commit `5aac3ed`) passed every test job and failed the
+coverage gate on its rule that every test must contain an assertion: one new
+test made its assertions through a variable, which the gate doesn't
+recognise. Every coverage minimum was met. The test now asserts directly,
+and the gate's assertion check, which needs no coverage data, was run
+locally (no findings).
 
 Not run locally:
 
