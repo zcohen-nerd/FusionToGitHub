@@ -85,6 +85,7 @@ For 0.7.0 and later. Assumptions 27–32 in `tests/fakes/README.md`.
 - [ ] **U5** Open Files to include; choose STEP. **Expected:** Descriptive names ("STEP (.step): for other CAD programs" …); STEP adds no settings row.
 - [ ] **U6** Look at the Design line before and after an unsaved edit. **Expected:** It shows the name and "Fusion version: vN"; after the edit, "with unsaved changes" and the note about Fusion's own history.
 - [ ] **U7** Change repository, Advanced → Backup branch, and Separate branch per backup. **Expected:** Saves to changes accordingly.
+- [ ] **H19** Note the latest commit on GitHub. Open the dialog with that repository selected and fill in What changed?, so that Back up now is enabled. Don't click it: start another Fusion command instead (for example Create Sketch), then leave that command with Esc. **Expected:** The dialog closes and no backup starts: no notice, no progress window, no summary, and no new commit or branch on GitHub. The dialog opens again afterwards.
 
 ## 5. New repository and first-time setup
 

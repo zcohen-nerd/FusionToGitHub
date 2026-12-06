@@ -382,7 +382,7 @@ class Command:
     ``isExecutedWhenPreEmpted`` is True by default, as Autodesk documents: when
     the user starts another command while this one's dialog is open and its
     inputs are valid, Fusion executes this command as if OK had been clicked.
-    The stand-in records the default but doesn't simulate pre-emption.
+    ``preempt()`` below plays the user starting another command.
     """
 
     def __init__(self, definition):
@@ -887,3 +887,24 @@ def press_cancel(command):
     if command.isTerminated:
         raise AssertionError("the dialog has closed")
     _terminate(command)
+
+
+def preempt(command):
+    """The user starts another Fusion command while this one's dialog is open.
+
+    Autodesk, on ``Command.isExecutedWhenPreEmpted``: "If true (the default),
+    and all of the current inputs are valid, the command will be executed
+    just the same as if the user clicked the OK button. If false, the command
+    is terminated." The dialog is gone afterwards in every case; that this
+    also holds when the execute handler sets ``executeFailed`` is the
+    stand-in's assumption (the other command is starting). Returns the
+    execute event's args, or None when execute wasn't fired.
+    """
+    if command.isTerminated:
+        raise AssertionError("the dialog has closed")
+    args = None
+    if command.isExecutedWhenPreEmpted and ok_enabled(command):
+        args = CommandEventArgs(command)
+        command.execute.fire(args)
+    _terminate(command)
+    return args

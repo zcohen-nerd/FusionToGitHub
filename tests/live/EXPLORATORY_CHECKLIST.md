@@ -1,4 +1,4 @@
-# Exploratory testing of 0.9.3 in Fusion
+# Exploratory testing of 0.9.4 in Fusion
 
 For the maintainer. About 1.5 to 2 hours in real Fusion on Windows. This is
 the first time anything since 0.4.0 runs in Fusion, so its purpose is to find
@@ -6,7 +6,8 @@ out what only Fusion can show, before the long formal campaign
 ([`../MANUAL_CHECKLIST.md`](../MANUAL_CHECKLIST.md)).
 
 **Nothing here records a Pass or Fail.** Say what you see, in your own words
-([how to report](DEFECT_WORKFLOW.md)). The formal criteria stay *Not Run*.
+([how to report](DEFECT_WORKFLOW.md)). The formal criteria stay *Not Run*, and
+this session doesn't start the formal campaign.
 
 The steps are in order of how much they could change the plan. Each names the
 formal criteria it previews, in brackets.
@@ -15,23 +16,38 @@ formal criteria it previews, in brackets.
 
 | You need | Notes |
 |---|---|
-| The candidate ZIP | `Push_To_GitHub-0.9.3.zip` in `dist/candidate-0.9.3/` of the repository folder, with its `.sha256` |
+| The candidate ZIP | `Push_To_GitHub-0.9.4.zip` in `dist/candidate-0.9.4/` of the repository folder, with its `.sha256` |
 | Two **private** test repositories on GitHub | `ftg-live-20261128-a` and `-b` exist and are empty. Use nothing that holds real work |
 | Test designs | Run the `FTG_TestDesigns` script once ([`README.md`](README.md)) and save the three designs into a test project. **No real designs** |
-| A fine-grained token | Limited to the two test repositories, Contents: Read and write. Only for step 7 |
+| A fine-grained token | Limited to the two test repositories, Contents: Read and write. Only for step 8 |
 | Screenshots | Win+Shift+S; paste into the chat or save to `%USERPROFILE%\FTG-Live-Evidence\` |
 | The Fusion build number | Help (?) → About. Write it down first |
 
-Install: quit Fusion; delete the old `Push_To_GitHub` folder in
-`%APPDATA%\Autodesk\Autodesk Fusion 360\API\AddIns` (if there is one); unzip
-the candidate so that `AddIns\Push_To_GitHub\Push_To_GitHub.py` exists; start
-Fusion.
+## Install, keeping the old version
+
+1. Quit Fusion.
+2. **Keep what is installed now.** If
+   `%APPDATA%\Autodesk\Autodesk Fusion 360\API\AddIns` contains a
+   `Push_To_GitHub` folder, move it (don't delete it) to a place outside
+   `AddIns`, for example `%USERPROFILE%\FTG-Rollback\Push_To_GitHub-previous`.
+   Don't leave a copy anywhere inside `AddIns`: Fusion would list both.
+3. Check the ZIP: `certutil -hashfile Push_To_GitHub-0.9.4.zip SHA256` prints
+   the value in `Push_To_GitHub-0.9.4.zip.sha256`.
+4. Unzip the candidate so that `AddIns\Push_To_GitHub\Push_To_GitHub.py`
+   exists. Start Fusion.
+
+**To go back:** quit Fusion, delete `AddIns\Push_To_GitHub`, move the folder
+you kept back into `AddIns` under the name `Push_To_GitHub`, start Fusion. If
+the version you kept is 0.4.0, also follow
+[Go back to an earlier version](../../docs/INSTALL.md#go-back-to-an-earlier-version)
+for its settings file.
 
 ## Stop conditions
 
 Stop and report straight away, without going on, if:
 
 - the add-in doesn't start, or the button doesn't appear (step 1);
+- **a backup starts that you didn't start with Back up now** (step 3);
 - Fusion crashes or hangs for more than a minute or two;
 - anything appears on GitHub that you didn't expect: a repository other than
   the test one receiving anything, a tag, a commit you didn't ask for;
@@ -40,7 +56,7 @@ Stop and report straight away, without going on, if:
 
 ## Steps
 
-### 1. It starts (DEF-001 retest) [K1, A2, W1]
+### 1. It installs and starts (DEF-001 retest) [K1, A2, W1]
 
 1. UTILITIES → ADD-INS → Scripts and Add-Ins → Add-Ins tab → **Push to
    GitHub** → **Run**.
@@ -48,13 +64,13 @@ Stop and report straight away, without going on, if:
 
 Observe: no error message; exactly one button; the log
 (`%USERPROFILE%\.PushToGitHub_AddIn_Data\PushToGitHub.log`) says
-`Add-In Loaded and running. 0.9.3`.
+`Add-In Loaded and running. 0.9.4`.
 Capture: a screenshot of the toolbar; the Fusion build.
 A problem: any message on Run, no button, two buttons, a different version in
 the log. **If it doesn't start, stop here.** 0.9.1 failed at exactly this
 point (DEF-001), and nothing later in this list can be tried.
 
-### 2. The dialog and one ordinary backup [C5, C4, C1, U1]
+### 2. One ordinary backup [C5, C4, C1, U1]
 
 1. Open the plain block design. Click **Push to GitHub**.
 2. Set up test repository `-a` (paste its address, accept the suggested
@@ -63,48 +79,71 @@ point (DEF-001), and nothing later in this list can be tried.
 
 Observe: how long Fusion is unresponsive during setup, and whether a GitHub
 sign-in window appears and where (it may be behind Fusion) [B1]. Then: the
-dialog closes; **a progress window appears; does it have a Cancel button?**;
-the messages change; a summary names the branch and a commit.
+dialog closes; a progress window appears; the messages change; a summary
+names the branch and a commit.
 Check on GitHub: the files and `HISTORY.md` are in `designs/<design name>/`.
 Capture: the progress window, the summary.
-A problem: no Cancel button; no progress window; a summary that doesn't match
-GitHub; a long freeze with no explanation.
+A problem: no progress window; a summary that doesn't match GitHub; a long
+freeze with no explanation.
 
-### 3. Does the dialog start a backup by itself? [new: risk R-30]
+### 3. Starting another command doesn't start a backup [H19; risk R-30]
 
-1. Open the dialog, with the repository selected and a note typed, so that
+Corrected in 0.9.4; this step checks the correction in Fusion. Do it right
+after step 2, on repository `-a`: its publication notice has been answered,
+so nothing would ask before a backup.
+
+1. On GitHub, note the latest commit of repository `-a`.
+2. Open the dialog. With repository `-a` selected, type a note, so that
    **Back up now** is enabled. **Don't click it.**
-2. Click another Fusion tool, for example **Create Sketch** or **Extrude**.
+3. Click another Fusion tool, for example **Create Sketch**. Leave that tool
+   with Esc.
+4. Do 2 and 3 once more with a different tool, for example **Inspect →
+   Measure**.
 
-Observe: what happens to the dialog. Autodesk's documentation suggests Fusion
-may run the backup as if you had clicked **Back up now**.
-A problem: a backup starts (the notice, a progress window, or a new commit on
-GitHub). Cancel it if you can, and report it. If the dialog simply closes,
-that is the good result; say so.
+Expected: each time the dialog closes and nothing else happens: no notice, no
+progress window, no summary. GitHub still shows the commit you noted. The
+dialog opens again afterwards.
+Capture: the repository's commit list after the step.
+A problem: **a backup starts** (a progress window, a summary, or a new commit
+on GitHub). That is a stop condition: press Cancel if you can, and report it.
+Also say so if the dialog stays open, or if Fusion shows a message.
 
-### 4. Is Fusion usable while a backup is sent? [I1, I2, I4; audit IA-09]
+### 4. The Cancel button [C5, I2; audit IA-01]
 
 Make the backup slow: tick all formats, STL with high refinement, on the
 multi-body design.
 
+1. **Back up now.** Look at the progress window: **does it have a Cancel
+   button?**
+2. Press **Cancel** early, while it says "Checking GitHub…" or "Preparing the
+   commit…".
+3. Back up again and press **Cancel** late, while it says "Pushing to
+   GitHub…".
+
+Observe: how long after Cancel the window closes; what the message says; and
+whether GitHub agrees (a new commit, or none).
+Capture: the progress window with its button; each final message.
+A problem: no Cancel button; Cancel does nothing; a message that contradicts
+GitHub.
+
+### 5. Is Fusion usable while a backup is sent? [I1, I4; audit IA-09]
+
+With the same slow backup:
+
 1. **Back up now.** While the progress window is showing, try to orbit the
    model, open a menu, and click in the browser tree.
 2. Start a second backup while the first runs.
-3. Do it again and press **Cancel** early, while it says "Checking GitHub…"
-   or "Preparing the commit…".
-4. Do it again and press **Cancel** late, while it says "Pushing to GitHub…".
 
 Observe: can you use Fusion at all while the window is open, or does the
 window block everything until the backup ends? Does the progress text keep
-changing? How long after Cancel does the window close? What does the message
-say, and does GitHub agree (a new commit, or none)?
-Capture: a screenshot during the backup; each final message.
-A problem: Cancel does nothing; the message contradicts GitHub; Fusion hangs.
+changing?
+Capture: a screenshot during the backup.
+A problem: Fusion hangs.
 **Not a defect to fix on the spot, but the most important thing to report:**
 if the window blocks Fusion, say so plainly. The documentation says Fusion
 stays usable, and that claim has never been observed.
 
-### 5. The connection fails [F2, F4]
+### 6. The connection fails [F2, F4; audit IA-04]
 
 1. Turn the network off (Wi-Fi off or cable out). **Back up now.**
 2. Turn it on. Start a large backup, and turn the network off while it says
@@ -118,7 +157,7 @@ backup must appear once, not twice.
 A problem: "nothing was changed" when a commit is there; a raw Git error with
 no explanation; Fusion stuck.
 
-### 6. Linked components [J1, J2; risk R-06]
+### 7. Linked components [J1, J2; risk R-06]
 
 1. In a new design, insert the plain block as a linked component (Insert into
    Current Design). Save it.
@@ -136,7 +175,7 @@ Capture: the question, the file list on GitHub, what Fusion shows on opening.
 A problem: anything other than a readable result. Whatever you see here
 decides the warning's wording and risk R-06, so describe it carefully.
 
-### 7. Where a backup may go, and the stored token [R1, R2, R2b, C10, D1, D3]
+### 8. Where a backup may go, and the stored token [R1, R2, R2b, C10, D1, D3]
 
 Use test repositories only. Commands run in the local folder of repository
 `-a` (the dialog shows it), in a terminal.
@@ -166,7 +205,7 @@ there.
 A problem: repository `-b` receives anything; a tag on GitHub; the token in a
 message or the log; a refusal you can't understand from its text.
 
-### 8. Offline design, STL and restarts [C9, J3, K4]
+### 9. Offline design, STL and restarts [C9, J3, K4]
 
 1. **Offline:** put Fusion in offline mode (the clock icon), open a design you
    have already backed up, and back up. Go online again.
@@ -179,11 +218,12 @@ message or the log; a refusal you can't understand from its text.
 4. Quit Fusion from Task Manager while the add-in runs, start Fusion, Run.
    Observe: exactly one button; no message.
 
-### 9. Finish
+### 10. Finish
 
-1. Run `python scripts/live/collect_diagnostics.py "exploratory 0.9.3"` in the
+1. Run `python scripts/live/collect_diagnostics.py "exploratory 0.9.4"` in the
    repository folder (it uploads nothing).
 2. Delete the token on GitHub if you don't need it for the formal campaign.
+3. Keep the folder from "Install" until you have decided what to run next.
 
 ## How to report
 
@@ -193,5 +233,5 @@ Fusion build once. You don't need to judge severity or write reproduction
 steps; the assistant records each problem in the defect register and asks if
 it needs one more check.
 
-Also say what **worked**, briefly, for steps 1, 3, 4 and 6: those four answers
+Also say what **worked**, briefly, for steps 1, 3, 4, 5 and 7: those answers
 decide what the next candidate contains.

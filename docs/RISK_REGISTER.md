@@ -18,7 +18,7 @@ The formal list of known risks to FusionToGitHub users and to the project
   **Resolved** (resolution criteria met), **Accepted** (maintainer agreed),
   **Acceptance proposed**.
 
-*Last reviewed: 2026-11-28, full review for the 1.0 release candidate (0.9.0, unpublished; S7); R-21 and R-28 updated for 0.9.1 (maintainer decisions, 2026-11-28); R-03, R-04, R-15, R-18 and R-21 updated and R-29 and R-30 added for 0.9.3 (corrections from the independent audit of 2026-12-05; no status was changed on the maintainer's behalf). Every open risk names the live criteria in [the acceptance matrix](../tests/ACCEPTANCE_MATRIX.md) that would resolve it.*
+*Last reviewed: 2026-11-28, full review for the 1.0 release candidate (0.9.0, unpublished; S7); R-21 and R-28 updated for 0.9.1 (maintainer decisions, 2026-11-28); R-03, R-04, R-15, R-18 and R-21 updated and R-29 and R-30 added for 0.9.3 (corrections from the independent audit of 2026-12-05; no status was changed on the maintainer's behalf); R-30 corrected in 0.9.4 on the maintainer's decision of 2026-12-06, which also keeps R-21 and R-29 open until the maintainer's formal disposition. Every open risk names the live criteria in [the acceptance matrix](../tests/ACCEPTANCE_MATRIX.md) that would resolve it.*
 
 ## Summary
 
@@ -44,7 +44,7 @@ The formal list of known risks to FusionToGitHub users and to the project
 | R-18 | Fusion test doubles diverge from real Fusion | 3×3 = 9 Medium | Open (35 documented assumptions, each with its basis since 0.9.3) | The live campaign (acceptance matrix) every release |
 | R-19 | Settings migration loses saved repositories | 1×3 = 3 Low | Mitigated (new in S3) | Live A3, A4, K3 |
 | R-20 | Per-design folders surprise existing users | 1×2 = 2 Low | **Resolved** (0.8.0: dialog, summary and user documentation) | — |
-| R-21 | A repository's own hooks or settings could expose the stored token | 1×3 = 3 Low | **Open**, not accepted (maintainer, 2026-11-28): review of the E4 mitigation pending. The E3 mitigation was incomplete until 0.9.3 (audit IA-02) | Maintainer review of the mitigation, the credential-file lifecycle and the residual same-user threat model, after the E3 correction has been verified; live R1, R2, R2b, D3 |
+| R-21 | A repository's own hooks or settings could expose the stored token | 1×3 = 3 Low | **Open**, not accepted (maintainer, 2026-11-28; kept open, 2026-12-06): review of the E4 mitigation pending. The E3 mitigation was incomplete until 0.9.3 (audit IA-02) | Maintainer review of the mitigation, the credential-file lifecycle and the residual same-user threat model, after the E3 correction has been verified; live R1, R2, R2b, D3 |
 | R-22 | Masked token field unsupported in some Fusion builds | 2×3 = 6 Low | Open (new in S3) | Live D1, H5 |
 | R-23 | Stored token sent to a server it wasn't stored for | 1×4 = 4 Low | **Resolved** (0.6.0) | — |
 | R-24 | Two saved repositories for one GitHub repository allocate design folders independently | 1×2 = 2 Low | Mitigated (S5: folders checked against GitHub) | Live check U14 |
@@ -52,8 +52,8 @@ The formal list of known risks to FusionToGitHub users and to the project
 | R-26 | A failed or partial export is pushed as if it were a complete backup | 2×4 = 8 Medium | Mitigated (S4: all or nothing) | Live J6 |
 | R-27 | Backups added straight to a repository's main branch | 2×2 = 4 Low | Mitigated (new in S5) | Live checks U8, U9, U16 |
 | R-28 | An `.f3z` backup publishes the linked designs too | 2×3 = 6 Low | Mitigated (S7; question explicit since 0.9.1) | Live J1 (wording), J2 (what the archive contains) |
-| R-29 | A folder's Git settings send a backup somewhere other than the saved repository | 1×4 = 4 Low | Mitigated (new in 0.9.3; audit IA-02), not accepted | Live R2, R2b, E2; maintainer review together with R-21 |
-| R-30 | Starting another Fusion command while the dialog is open starts a backup | 2×3 = 6 Low | **Open** (new in 0.9.3; from Autodesk's documentation, not observed) | Exploratory check; maintainer decision on a one-line change |
+| R-29 | A folder's Git settings send a backup somewhere other than the saved repository | 1×4 = 4 Low | **Open**: mitigated in 0.9.3 (audit IA-02), not accepted; kept open until the maintainer's formal disposition (2026-12-06) | Live R2, R2b, E2; maintainer review together with R-21 |
+| R-30 | Starting another Fusion command while the dialog is open starts a backup | 2×3 = 6 Low (not lowered before live verification) | **Mitigated in the implementation (0.9.4), awaiting live verification.** Not verified, not accepted. From Autodesk's documentation, not observed | Live H19 (previewed by step 3 of the exploratory checklist); maintainer acceptance |
 
 ## Details
 
@@ -259,7 +259,7 @@ The formal list of known risks to FusionToGitHub users and to the project
 - **Cause:** `StringValueCommandInput.isPassword` is assumed to exist; if it doesn't, the add-in logs a warning and the token is visible while typed.
 - **Resolved when:** the manual checklist confirms the field shows dots in the current Fusion build.
 
-### R-29 — A folder's Git settings send a backup somewhere other than the saved repository — Mitigated, not accepted (new in 0.9.3)
+### R-29 — A folder's Git settings send a backup somewhere other than the saved repository — Open: mitigated, not accepted (new in 0.9.3)
 - **Found by:** the independent audit of 0.9.2 (IA-02), reproduced with local repositories. R-21 E3 covered this for the stored token only, and incompletely.
 - **Cause:** the add-in pushes to the folder's `origin`. Git decides where that is from the folder's settings, the files they include and the user's global settings: several addresses, a separate `pushurl`, or `url.*.insteadOf` rewriting. The dialog and the publication notice show the saved address, not what Git would do. With Git's own sign-in nothing was checked, so a design could be published to a repository the user never saw named, for example after cloning a repository prepared by someone else, or with a mirror configured long ago.
 - **Impact:** an engineering design published where the user didn't choose (and, with a stored token, the token sent there: R-21).
@@ -267,11 +267,15 @@ The formal list of known risks to FusionToGitHub users and to the project
 - **Behaviour changes:** a folder deliberately set to push to two places is refused; a saved address that differs from the folder's is refused (Edit Repository… now says so); Check My Setup reports it as a problem, not a warning.
 - **Evidence:** `DestinationTests`, `ControllerDestinationTests` in `tests/unit/test_audit_corrections.py`: each configuration with a second repository that must stay empty, including the first commit of an empty repository; they fail on 0.9.2.
 - **Residual:** the check is about addresses. Settings that run programs or route the connection are outside it: a `pre-push` hook (without a stored token), `core.sshCommand`, the user's SSH configuration, a proxy, a remote helper. Addresses are compared after Git's rewriting, so two names for one repository are refused (safe side: a renamed repository, an SSH host alias), and a redirect by the server isn't seen. A server that treats `repo` and `repo.git` as two repositories isn't told apart. A program that rewrites the settings between the check and the push isn't detected; it can already run Git as the user. Not verified against GitHub or in Fusion.
+- **Maintainer, 2026-12-06:** the rule for every sign-in method, and the corrections that came out of the independent reviews of the change, are approved as implemented. The risk stays open until the maintainer's formal disposition.
 - **Resolved when:** live R2, R2b and E2 pass and the maintainer has reviewed it with R-21.
 
-### R-30 — Starting another Fusion command while the dialog is open starts a backup — Open (new in 0.9.3)
+### R-30 — Starting another Fusion command while the dialog is open starts a backup — Mitigated in 0.9.4, awaiting live verification
 - **Found by:** the review of the test doubles for 0.9.3, from Autodesk's documentation. It has not been observed.
-- **Cause:** Autodesk documents `Command.isExecutedWhenPreEmpted` as true by default: when the user starts another command while a command's dialog is open and its inputs are valid, Fusion executes the command as if OK had been clicked. The add-in leaves the default. The test doubles don't simulate pre-emption, so no test shows what happens.
-- **Impact, if Fusion behaves as documented:** with a repository selected and a note typed, clicking another Fusion tool would export and push the design although **Back up now** was never clicked. It would go to the user's own saved repository. The publication notice and the other questions would still be asked.
-- **Mitigation:** none yet. The documented remedy is one line (`isExecutedWhenPreEmpted = False`, so the dialog is cancelled instead). It was not made in 0.9.3 because it is outside the approved corrections.
-- **Next:** observe it in exploratory testing; maintainer decision.
+- **Cause:** Autodesk documents `Command.isExecutedWhenPreEmpted` as true by default: "If true (the default), and all of the current inputs are valid, the command will be executed just the same as if the user clicked the OK button. If false, the command is terminated." The add-in left the default on in every version up to 0.9.3, and the test doubles didn't simulate pre-emption, so no test showed what happens.
+- **Impact, if Fusion behaves as documented:** with a repository selected and a note typed, clicking another Fusion tool would export and push the design although **Back up now** was never clicked. It would go to the user's own saved repository. The publication notice is asked once for each repository, so on a repository that had been backed up to before, nothing would be asked. (The 0.9.3 entry said the questions would still be asked. That was wrong for this case; the test written for 0.9.4 shows it.)
+- **Priority:** P0 until mitigated (maintainer, 2026-12-06).
+- **Mitigation (0.9.4):** the dialog sets `isExecutedWhenPreEmpted = False` when Fusion creates the command, before any input is added (`PushDialog.build` in `src/push_dialog.py`). Fusion is then documented to end the dialog instead of executing it. **Back up now**, Cancel, validation and the background backup are unchanged.
+- **Evidence (simulated Fusion only):** `PreEmptionTests` in `tests/unit/test_dialog.py`. The stand-in now plays the user starting another command as Autodesk describes it (`adsk.core.preempt`; held by `tests/unit/test_fake_contract.py`). On the 0.9.3 source two of these tests fail: the dialog leaves the default on, and a pre-empted dialog publishes the design. A third test restores Fusion's default on the corrected dialog and shows the same publication, without a question.
+- **Residual:** whether Fusion honours the property as documented, which actions count as starting another command, and what the user sees when the dialog is ended that way, are known only from the documentation. No stand-in can show them.
+- **Resolved when:** live H19 passes (step 3 of the exploratory checklist previews it) and the maintainer has accepted it. Until then: not verified, not accepted.

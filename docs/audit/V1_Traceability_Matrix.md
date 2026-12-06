@@ -6,7 +6,7 @@ addressed, the automated evidence, and the live acceptance criteria that
 still have to confirm it in real Fusion ([acceptance matrix](../../tests/ACCEPTANCE_MATRIX.md)).
 State as of 0.9.1 (1.0.0 release candidate 2), 2026-11-28. The findings of the
 independent audit of 0.9.2 (2026-12-05) are traced in the last section, as of
-0.9.3.
+0.9.3 (its row on pre-emption as of 0.9.4).
 
 **Status values**
 - **Done:** implemented, with automated evidence, and no live check needed
@@ -204,10 +204,12 @@ Also deferred until after 1.0, by the maintainer's earlier decisions and
 confirmed on 2026-12-05: Git LFS (R-10), the Autodesk App Store track (R-11),
 and macOS support beyond *Experimental* (R-09).
 
-Found while correcting the stand-ins for 0.9.3 (not audit findings):
+Found while correcting the stand-ins for 0.9.3 (not audit findings). The
+maintainer approved the first two on 2026-12-06 and had the third corrected
+as 0.9.4:
 
 | Finding | Status | Evidence | Live |
 |---|---|---|---|
 | The add-in looked for its toolbar button under an id no button in Fusion has (`addCommand` takes no id) | Corrected in 0.9.3, live pending | `Push_To_GitHub.CONTROL_ID`; `test_addin_lifecycle.py`; risk R-15 | K4, K9 |
 | A taken custom-event id reported as null (as documented) wasn't recovered from | Corrected in 0.9.3 | `WorkerBridge.register`; `test_worker_bridge.py` | K4 |
-| An open dialog may be executed when the user starts another command (`isExecutedWhenPreEmpted`) | **Open**: maintainer decision; not changed | Risk R-30 | Exploratory checklist, step 3 |
+| An open dialog is executed when the user starts another command, unless the command says otherwise (`isExecutedWhenPreEmpted`). Requirement: only **Back up now** starts a backup | Corrected in 0.9.4, live pending (risk R-30: mitigated, not verified, not accepted) | `PushDialog.build` sets `isExecutedWhenPreEmpted = False`; `PreEmptionTests` in `test_dialog.py` (two fail on 0.9.3); the stand-in's `preempt` and its contract test in `test_fake_contract.py` | H19; exploratory checklist, step 3 |

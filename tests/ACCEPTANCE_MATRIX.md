@@ -8,7 +8,7 @@ order to run them in is [`MANUAL_CHECKLIST.md`](MANUAL_CHECKLIST.md). A criterio
 only *Pass* when it was seen in real Fusion (or on GitHub) and the evidence is recorded:
 simulated tests never count.
 
-**Status:** 115 criteria (105 mandatory) — Not Run: 115, Pass: 0, Fail: 0, Blocked: 0.
+**Status:** 116 criteria (106 mandatory) — Not Run: 116, Pass: 0, Fail: 0, Blocked: 0.
 
 | Workflow | Criteria | Mandatory | Pass | Fail | Blocked | Not Run |
 |---|---|---|---|---|---|---|
@@ -26,7 +26,7 @@ simulated tests never count.
 | [12. Credential security and privacy](#12-credential-security-and-privacy) | 13 | 13 | 0 | 0 | 0 | 13 |
 | [13. Restoring an earlier design version](#13-restoring-an-earlier-design-version) | 2 | 2 | 0 | 0 | 0 | 2 |
 | [14. Duplicate installation and add-in lifecycle](#14-duplicate-installation-and-add-in-lifecycle) | 8 | 8 | 0 | 0 | 0 | 8 |
-| [15. User interface and branding](#15-user-interface-and-branding) | 15 | 15 | 0 | 0 | 0 | 15 |
+| [15. User interface and branding](#15-user-interface-and-branding) | 16 | 16 | 0 | 0 | 0 | 16 |
 | [16. Network interruption](#16-network-interruption) | 3 | 3 | 0 | 0 | 0 | 3 |
 | [17. Community Store compatibility](#17-community-store-compatibility) | 2 | 0 | 0 | 0 | 0 | 2 |
 | [18. macOS](#18-macos) | 4 | 0 | 0 | 0 | 0 | 4 |
@@ -1043,6 +1043,16 @@ simulated tests never count.
 - **Prerequisites:** — (run in campaign step 4)
 - **Procedure:** Change repository, Advanced → Backup branch, and Separate branch per backup.
 - **Expected:** Saves to changes accordingly.
+- **Actual:** —
+- **Evidence:** —
+- **Defect:** —
+
+### H19 — Not Run
+
+- **Requirement / risk:** R-30; assumption 18
+- **Prerequisites:** A repository that has been backed up to before (its publication notice answered) (run in campaign step 4)
+- **Procedure:** Note the latest commit on GitHub. Open the dialog with that repository selected and fill in What changed?, so that Back up now is enabled. Don't click it: start another Fusion command instead (for example Create Sketch), then leave that command with Esc.
+- **Expected:** The dialog closes and no backup starts: no notice, no progress window, no summary, and no new commit or branch on GitHub. The dialog opens again afterwards.
 - **Actual:** —
 - **Evidence:** —
 - **Defect:** —

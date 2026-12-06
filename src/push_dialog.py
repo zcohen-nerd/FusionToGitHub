@@ -225,6 +225,13 @@ class PushDialog:
     def build(self) -> None:
         cmd = self.command
         cmd.isAutoExecute = False
+        # A backup publishes a design, so it starts from Back up now and from
+        # nothing else. Fusion's default is otherwise: when the user starts
+        # another command while this dialog is open and its inputs are valid,
+        # Fusion executes this command "just the same as if the user clicked
+        # the OK button" (Command.isExecutedWhenPreEmpted, "true (the
+        # default)"). With False, Fusion ends the dialog instead (risk R-30).
+        cmd.isExecutedWhenPreEmpted = False
         cmd.isAutoTerminate = True
         try:
             cmd.okButtonText = OK_BUTTON_TEXT

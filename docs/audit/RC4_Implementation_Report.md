@@ -1,6 +1,7 @@
 # 0.9.3 implementation report: corrections from the independent audit
 
 **Candidate:** 0.9.3 = 1.0.0 release candidate 4. Unreleased, feature-frozen, pending live verification.
+**Superseded as the candidate by 0.9.4** (release candidate 5, 2026-12-06): §12 records the maintainer's decisions on §7 and the one correction they added. §1 to §11 are kept as written for 0.9.3.
 **Date:** 2026-12-05
 **Baseline:** `main` at `323efdb` (0.9.2, release candidate 3).
 **Branch:** `release/0.9.3-audit-corrections`. The final commit is the head of that branch; the pull request names it.
@@ -462,6 +463,9 @@ was never sent.
 
 ## 7. Deviations and decisions for the maintainer
 
+*The maintainer decided these points on 2026-12-06: see §12.1. The text
+below is as it was put to the maintainer.*
+
 1. **The destination rule covers every backup, not only stored-token
    backups.** This is wider than the audit's recommendation and changes
    behaviour for three setups: a folder set to push to two places is refused;
@@ -538,6 +542,8 @@ that `AddIns\Push_To_GitHub\Push_To_GitHub.py` exists; start Fusion.
 ## 11. From 0.9.3 to 1.0.0
 
 Nothing below is authorized by this report. Each step needs the maintainer.
+*Steps 1, 3 and 4 were changed by the maintainer's decisions of 2026-12-06:
+see §12.5.*
 
 | Step | Who | What | Done when |
 |---|---|---|---|
@@ -550,3 +556,145 @@ Nothing below is authorized by this report. Each step needs the maintainer.
 | 7 | Maintainer | Review and decide R-21 (and R-29 with it) | Decision recorded |
 | 8 | Assistant, on instruction | Release preparation: release-day wording and its guard (IA-14), consolidated 1.0.0 notes (IA-15), screenshots, version 1.0.0 | `check_release.py --tag 1.0.0` passes; `src/` differs from the final candidate only in the version |
 | 9 | Maintainer | Tag, draft release, package checks, publish | Published |
+
+## 12. Addendum: 0.9.4 (release candidate 5), 2026-12-06
+
+The maintainer reviewed this report, decided the points §7 had left open, and
+asked for one more correction before exploratory testing. 0.9.4 is 0.9.3 with
+that correction. Nothing else in `src/` changed except the version number;
+the feature freeze holds; nothing has run in Fusion.
+
+### 12.1 The maintainer's decisions (2026-12-06)
+
+| # | Decision | Effect |
+|---|---|---|
+| 1 | The destination check applies with every sign-in method (§7.1) | Approved as implemented in 0.9.3 |
+| 2 | Both start-up corrections stay: the toolbar button's id, and the recovery from a taken event id (§7.2) | Approved as implemented in 0.9.3 |
+| 3 | Pre-emption (risk R-30, §7.3) is corrected, with regression tests. P0 until mitigated | Done in 0.9.4: §12.2 |
+| 4 | The corrections that came out of the independent reviews stay (§6.1, §7.7) | Approved as implemented in 0.9.3 |
+| 5 | `--no-signed` stays on every push (§7.5) | Approved as implemented in 0.9.3 |
+| 6 | R-21 and R-29 stay open until the maintainer's formal disposition | No status changed; noted in the risk register |
+| 7 | The candidate is rebuilt and the automated verification repeated before exploratory testing | §12.3, §12.4 |
+| 8 | The pull request stays unmerged until the first live testing in Fusion has succeeded | §12.5 |
+
+§7.4 (the audit's findings are in the traceability matrix, not the defect
+register) was not among the decisions and stands as reported.
+
+### 12.2 The correction: only Back up now starts a backup (R-30)
+
+- **Autodesk's documentation**, from the API definitions installed with
+  Fusion (the build named in `tests/fakes/README.md`), read again on
+  2026-12-06, on `Command.isExecutedWhenPreEmpted`: "Specifies what the
+  behavior will be when a command is preempted by the user executing another
+  command. If true (the default), and all of the current inputs are valid,
+  the command will be executed just the same as if the user clicked the OK
+  button. If false, the command is terminated."
+- **Change.** One line: `PushDialog.build` in `src/push_dialog.py` sets
+  `isExecutedWhenPreEmpted = False`. `build` runs in the add-in's
+  command-created handler, where a command's properties are set: before any
+  input is added, before the execute handler is attached, and before Fusion
+  shows the dialog. The add-in has one command, created in this one place.
+- **Unchanged.** **Back up now** (the execute event), Cancel, validation,
+  the input handlers, the background backup and its clean-up. The add-in
+  starts no Fusion command itself, so it can't end its own dialog this way.
+- **If the assignment failed in Fusion** (it has no reason to), the handler
+  would report an error and the dialog would have no execute handler, so no
+  backup could start: it fails on the safe side.
+- **The stand-in.** Its default was already the documented one (True); what
+  was missing was the behaviour. `adsk.core.preempt(command)` now plays the
+  user starting another command, as quoted above. One thing in it is
+  assumed and not documented: that a pre-empted command ends even when its
+  execute handler sets `executeFailed`. `tests/fakes/README.md`, assumption
+  18, says so.
+- **A correction to the 0.9.3 risk entry.** It said the publication notice
+  would still be asked. The notice is asked once for each repository, so on
+  a repository backed up to before, a pre-empted dialog would have published
+  without any question. The risk register now says so.
+
+| Test | On the 0.9.3 source | On 0.9.4 |
+|---|---|---|
+| `PreEmptionTests.test_the_dialog_switches_off_execution_on_pre_emption` | **Fails**: the property is still True | Pass |
+| `PreEmptionTests.test_starting_another_command_closes_the_dialog_and_backs_up_nothing` | **Fails**: the backup was executed | Pass |
+| `PreEmptionTests.test_with_fusions_default_the_same_action_publishes_the_design` (restores Fusion's default on the dialog: the design is on the remote, and nothing was asked) | Pass | Pass |
+| `PreEmptionTests.test_back_up_now_still_starts_the_backup` | Pass | Pass |
+| `PreEmptionTests.test_cancel_and_an_incomplete_dialog_are_as_before` | Pass | Pass |
+| `test_fake_contract`: `test_a_pre_empted_command_is_executed_unless_it_says_otherwise` (the stand-in follows the quoted text) | Pass | Pass |
+
+The first five are in `tests/unit/test_dialog.py`. "On the 0.9.3 source"
+means a scratch copy of `src/` at `fa241d4` with the 0.9.4 tests and
+stand-ins, on Python 3.14.
+
+**Focused review.** The change and its tests were re-read against the
+documentation by their author, not by an independent reviewer (the maintainer
+asked for a focused review, not another audit). Checked: that the property is
+set on every command the add-in creates and before the dialog can be shown;
+that nothing depends on a pre-empted dialog being executed; that the tests
+fail without the correction and for the right reason; that the test of
+"nothing was backed up" compares the remote, the local repository, the
+messages, the questions, the progress windows and the settings before and
+after; that each test asserts directly and none depends on timing.
+
+**What this doesn't show.** Everything above is the simulated Fusion.
+Whether Fusion honours the property, which user actions count as starting
+another command, and what the user sees when the dialog is ended that way,
+can only be seen in Fusion: step 3 of the exploratory checklist, then
+criterion H19.
+
+### 12.3 Verification of 0.9.4
+
+Run locally, one suite at a time, on Windows 11 with Git 2.51, on the final
+`src/` and `tests/`. Only this section's figures were written afterwards; the
+lint, documentation, acceptance and release checks were run again after
+that. CI's result for the head of the branch is on the pull request.
+
+| Check | Result |
+|---|---|
+| Unit tests, Python 3.14 | 400 tests pass (3 skipped: one that writes to the real Windows Credential Manager, two for POSIX file permissions) |
+| Unit tests, Python 3.12 | 400 tests pass (the same 3 skipped) |
+| Integration tests (`tests/test_runner.py`), Python 3.14 and 3.12 | 35 of 35 pass on each |
+| Both suites on Python 3.12 with `GIT_CONFIG_GLOBAL=tests/hostile.gitconfig`, with the temporary-folder guard | 35 of 35 and 400 pass; nothing left behind |
+| The R-30 tests, and the same tests on the 0.9.3 source | §12.2 |
+| The stand-ins' contract tests (`test_fake_contract.py`) | 8 pass |
+| Lint (ruff), documentation links and guards | Pass |
+| Acceptance matrix check | Pass: 116 criteria (106 mandatory), rendered files current, all *Not Run* |
+| Release consistency (`check_release.py`) | Pass for 0.9.4 |
+| The coverage gate's "every test asserts" rule | Pass |
+| Package build and validation | Pass (§12.4) |
+
+**The 0.9.3 corrections.** `src/fusion_git_core.py` differs from 0.9.3 in its
+version line only, and `src/Push_To_GitHub.py`, `fusion_bridge.py`,
+`push_worker.py` and `push_controller.py` not at all. Their regression tests
+(`test_audit_corrections.py`, `test_addin_lifecycle.py`,
+`test_worker_bridge.py`, `test_dialog_ux.py`) are part of the unit runs
+above. The audit's own experiment scripts (§3) were not run again.
+
+Not run locally, as before: the coverage gate's thresholds (its Credential
+Manager tests run only in CI), Python 3.10 and 3.11, Ubuntu, macOS, and
+anything in Fusion or against GitHub. The maintainer's Credential Manager was
+not read or written.
+
+### 12.4 The candidate
+
+`Push_To_GitHub-0.9.4.zip` and its `.sha256`, built with
+`python scripts/package.py build --out dist/candidate-0.9.4 --expect-version 0.9.4`
+from the branch's head commit. `dist/` is ignored by Git, so the ZIP is not
+in the repository; the commit and the checksum are in the pull request. As
+in §10, it is a **local test build**: CI's Package job builds the same commit
+separately (same files, different bytes), and a published release would use
+neither but the Release workflow's own build.
+
+To install it, keeping the installed version for going back, follow
+"Install, keeping the old version" in the
+[exploratory checklist](../../tests/live/EXPLORATORY_CHECKLIST.md). That
+replaces the install note in §10.
+
+### 12.5 What happens next
+
+Nothing below is authorized by this report. Steps 5 to 9 of §11 are
+unchanged.
+
+| Step | Who | What |
+|---|---|---|
+| 1 | Maintainer | Exploratory session in Fusion with 0.9.4 and the checklist. The pull request stays a draft and unmerged |
+| 2 | Assistant, on instruction | Record what was found; fix defects with regression tests as the next candidate. Still to decide after the session: the progress window (IA-09), first-time setup (IA-13), the linked-components wording after J2 |
+| 3 | Maintainer | When the first live testing has succeeded: review and merge the pull request, and the repository settings of §11 step 2 |

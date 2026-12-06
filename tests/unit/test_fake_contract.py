@@ -42,6 +42,43 @@ class DocumentedDefaults(unittest.TestCase):
         # Not a member of Fusion's Command (audit IA-07).
         self.assertFalse(hasattr(command, "isAutoTerminate"))
 
+    def command_with_handlers(self, inputs_valid):
+        definition = self.ui.commandDefinitions.addButtonDefinition("P", "Name", "Tip", "")
+        command = adsk.core.Command(definition)
+        seen = []
+        handlers = [
+            mock.Mock(notify=lambda args: setattr(args, "areInputsValid", inputs_valid)),
+            mock.Mock(notify=lambda args: seen.append("execute")),
+            mock.Mock(notify=lambda args: seen.append("destroy")),
+        ]
+        command.validateInputs.add(handlers[0])
+        command.execute.add(handlers[1])
+        command.destroy.add(handlers[2])
+        self.addCleanup(handlers.clear)  # events hold handlers weakly: keep them until the test ends
+        return command, seen
+
+    def test_a_pre_empted_command_is_executed_unless_it_says_otherwise(self):
+        # "Specifies what the behavior will be when a command is preempted by
+        # the user executing another command. If true (the default), and all
+        # of the current inputs are valid, the command will be executed just
+        # the same as if the user clicked the OK button. If false, the
+        # command is terminated."
+        command, seen = self.command_with_handlers(inputs_valid=True)
+        self.assertIsNotNone(adsk.core.preempt(command))
+        self.assertEqual(seen, ["execute", "destroy"])
+
+        command.parentCommandDefinition.deleteMe()
+        command, seen = self.command_with_handlers(inputs_valid=False)
+        self.assertIsNone(adsk.core.preempt(command))
+        self.assertEqual(seen, ["destroy"])
+
+        command.parentCommandDefinition.deleteMe()
+        command, seen = self.command_with_handlers(inputs_valid=True)
+        command.isExecutedWhenPreEmpted = False
+        self.assertIsNone(adsk.core.preempt(command))
+        self.assertEqual(seen, ["destroy"])
+        self.assertTrue(command.isTerminated)
+
     def test_new_inputs_start_as_documented(self):
         inputs = adsk.core.CommandInputs()
         self.assertIs(inputs.addStringValueInput("s", "S", "").isPassword, False)

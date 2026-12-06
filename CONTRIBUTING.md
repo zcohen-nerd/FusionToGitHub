@@ -147,7 +147,7 @@ the release notes (up to 16,000 characters), and the README at the tag.
 **Release candidates for 1.0** (maintainer decision, 2026-11-28):
 - 0.9.0 is 1.0.0 release candidate 1.
 - Each defect-resolution candidate increments the patch version: 0.9.1 is
-  candidate 2, 0.9.2 is candidate 3, 0.9.3 is candidate 4, and so on.
+  candidate 2, 0.9.2 is candidate 3, 0.9.3 is candidate 4, 0.9.4 is candidate 5, and so on.
 - Features are frozen: a candidate contains only fixes for defects found in
   verification. Enhancement requests are recorded as *Deferred* in the
   [defect register](tests/DEFECT_REGISTER.md).

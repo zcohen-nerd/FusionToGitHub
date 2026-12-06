@@ -9,6 +9,35 @@ by kind of change, with contributors credited. Versions follow
 file must match it; `scripts/check_release.py` and the `T_VERSION` test enforce
 this, and the release workflow refuses a tag that differs.
 
+## 0.9.4 — Unreleased (1.0.0 release candidate 5)
+
+One more correction before exploratory testing in Fusion, on the maintainer's
+decision of 2026-12-06. Not published. Features remain frozen. Everything in
+0.9.3 below is part of this candidate, unchanged. Neither that nor this
+correction has been confirmed in Fusion yet. Details:
+[`docs/audit/RC4_Implementation_Report.md`](docs/audit/RC4_Implementation_Report.md), §12.
+
+### Fixed
+
+- **Only Back up now starts a backup** (risk R-30). When you start another
+  command while a command's dialog is open and its inputs are complete,
+  Fusion runs the open command as if you had clicked OK, unless the command
+  says otherwise. The add-in never said otherwise. With a repository selected
+  and a note typed, clicking another Fusion tool could therefore have
+  exported and pushed the design, without a question on a repository you had
+  backed up to before. The dialog now tells Fusion not to
+  (`Command.isExecutedWhenPreEmpted = False`): starting another command
+  closes the dialog and nothing is backed up. Found in Autodesk's
+  documentation during the review of the simulated Fusion for 0.9.3; never
+  observed in Fusion.
+
+### Repository only (not in the add-in package)
+
+- The simulated Fusion can play the user starting another command
+  (`adsk.core.preempt`), as Autodesk describes it, so the tests can show the
+  difference. One live criterion was added for it (H19): 116 criteria, 106
+  mandatory, all *Not Run*.
+
 ## 0.9.3 — Unreleased (1.0.0 release candidate 4)
 
 Corrections from the independent v1.0 audit of 0.9.2 (2026-12-05), for

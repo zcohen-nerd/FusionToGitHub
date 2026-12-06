@@ -95,11 +95,16 @@ facts.
     is a simplification.) The stand-in's `Command` has no `isAutoTerminate`,
     because Fusion's has none (audit IA-07; the add-in's assignment to it has
     no effect). `Command.isExecutedWhenPreEmpted` is True by default, as
-    documented: Fusion executes a command whose inputs are valid when the
-    user starts another command. **The stand-in doesn't simulate that**, and
-    the add-in doesn't change the default, so what an open backup dialog does
-    then is known only from the documentation (see the 0.9.3 implementation
-    report in `docs/audit/`).
+    documented: when the user starts another command, Fusion executes a
+    command whose inputs are valid as if OK had been clicked, and only ends
+    it when the property is False. `preempt()` in tests plays the user
+    starting another command. **Corrected in 0.9.4:** the stand-in had the
+    default but didn't simulate pre-emption, and the add-in left the default
+    on, so no test showed that an open backup dialog could be executed by
+    clicking another tool (risk R-30). Assumed, not documented: that a
+    pre-empted command ends even when its execute handler sets
+    `executeFailed`. Whether Fusion does what the documentation says is the
+    live check H19.
 19. `StringValueCommandInput.value` is a `str` and
     `BoolValueCommandInput.value` a `bool`; other types raise.
 20. Command definitions and toolbar controls created by another add-in (for
@@ -247,7 +252,7 @@ found where a stand-in and Fusion disagreed.
 | 15, 34 | The API is for Fusion's main thread only | Autodesk's guidance ("Working in a Separate Thread"), from memory: not re-read in this review, and not stated in the API definitions |
 | 16 | Custom events are queued and handled on the main thread when Fusion is idle; `fireCustomEvent` returns true if queued | Documented. A taken id: documented as null, raise unverified. False for an unknown id, and queued events being dropped on unregistering: unverified |
 | 17 | No Cancel button unless `isCancelButtonShown` is True; "Cancel" label; `delay` in seconds; integer values | Documented. Responsiveness while a push runs: unverified (live checks) |
-| 18 | When a command ends; `destroy`; `validateInputs` timing | Unverified (timing documented as "indeterminate"). `isAutoExecute` and `isExecutedWhenPreEmpted` defaults: documented |
+| 18 | When a command ends; `destroy`; `validateInputs` timing; pre-emption | Unverified (timing documented as "indeterminate"). `isAutoExecute` and `isExecutedWhenPreEmpted` defaults, and what pre-emption does with the property on and off: documented. That Fusion does so, and that a pre-empted command ends when `executeFailed` is set: unverified (live H19) |
 | 19 | Value types of inputs | Documented (signatures) |
 | 20 | Another add-in's definitions and controls are visible through `itemById` | Unverified |
 | 21, 22 | `allOccurrences`, `isReferencedComponent`, `fullPathName`, body proxies, `isVisible` | Documented. That reading a broken reference raises, and that children of a linked occurrence are linked: unverified |
@@ -267,7 +272,7 @@ Table defaults (`maximumVisibleRows` 4, `columnSpacing` 1, `rowSpacing` 1) and
 test. The stand-in's spacing defaults were 0 until 0.9.3; the add-in sets its
 own, so nothing depended on them.
 
-Not Fusion API, only helpers for tests: `press_cancel`, `process_events`,
+Not Fusion API, only helpers for tests: `press_cancel`, `preempt`, `process_events`,
 `open_command`, `texts`, `reset`, `thread_violations`,
 `registered_custom_events`, `duplicate_custom_event`, `duplicate_command`,
 `add_occurrence`,

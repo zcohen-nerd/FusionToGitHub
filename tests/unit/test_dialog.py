@@ -12,9 +12,10 @@ from pathlib import Path
 
 import _paths  # noqa: F401
 from addin_harness import AddinTestCase, DialogResults
-from adsk.core import change_input, click, ok_enabled, select_item
+from adsk.core import change_input, click, ok_enabled, preempt, press_cancel, select_item
 
 import fusion_git_core as core
+import Push_To_GitHub as addin
 from fusion_export import FORMAT_CHOICE_LABELS, format_from_choice
 from push_dialog import ADD_NEW_OPTION
 
@@ -383,6 +384,93 @@ class PushTests(AddinTestCase):
         self.assertEqual(self.profile("MyDesigns")["historyMode"], "single")
         self.assertEqual(self.remote_branches(), ["main"])
         self.assertIn("designs/Bracket/Bracket.f3d", self.remote_files("main"))
+
+
+class PreEmptionTests(AddinTestCase):
+    """Only Back up now starts a backup; starting another Fusion command doesn't (risk R-30).
+
+    Fusion's default is the opposite. Autodesk, on
+    ``Command.isExecutedWhenPreEmpted``: "If true (the default), and all of
+    the current inputs are valid, the command will be executed just the same
+    as if the user clicked the OK button. If false, the command is
+    terminated." Until 0.9.4 the add-in left the default on.
+    """
+
+    def ready_dialog(self):
+        """A dialog whose backup would start without another question."""
+        # The publication notice was answered on an earlier backup.
+        self.seed({"Designs": self.work_profile(publicationNoticeAccepted=True)}, meta={"lastSelectedRepo": "Designs"})
+        self.design("Bracket")
+        command = self.open_dialog()
+        self.describe(command, "holes 5mm")
+        self.assertTrue(ok_enabled(command))  # Back up now can be clicked
+        return command
+
+    def state(self):
+        """Everything a backup would change, and everything it would show."""
+        return {
+            "on GitHub": self.remote_branches(),
+            "in the folder": core.git_run(self.work, "for-each-ref", "--format=%(refname) %(objectname)").stdout,
+            "uncommitted": core.git_run(self.work, "status", "--porcelain", "--untracked-files=all").stdout,
+            "shown": self.ui.texts(),
+            "asked": list(self.ui.questions),
+            "progress windows": len(self.ui.progress_dialogs),
+            "settings": self.settings(),
+        }
+
+    def test_the_dialog_switches_off_execution_on_pre_emption(self):
+        command = self.open_dialog()
+        self.assertIs(command.isExecutedWhenPreEmpted, False)
+        self.assertIs(command.isAutoExecute, False)
+
+    def test_starting_another_command_closes_the_dialog_and_backs_up_nothing(self):
+        command = self.ready_dialog()
+        before = self.state()
+        executed = preempt(command)
+        self.wait_for_push()
+        self.assertIsNone(executed)  # the add-in was never asked to back up
+        self.assertTrue(command.isTerminated)  # the dialog closed, as with Cancel
+        self.assertFalse(addin.bridge.busy)  # no backup running
+        self.assertEqual(self.state(), before)
+
+    def test_with_fusions_default_the_same_action_publishes_the_design(self):
+        # What 0.9.3 and earlier did, by leaving Fusion's default on. The
+        # default is restored on the same dialog to show what the correction
+        # prevents, and that the test above can tell the difference.
+        command = self.ready_dialog()
+        command.isExecutedWhenPreEmpted = True
+        executed = preempt(command)
+        self.wait_for_push()
+        self.assertFalse(executed.executeFailed)
+        self.assertEqual(self.ui.questions, [])  # nobody was asked anything
+        branch = next(b for b in self.remote_branches() if b.startswith("fusion-export/"))
+        self.assertIn("Bracket/Bracket.step", self.remote_files(branch))
+        self.assertIn('Backed up "Bracket" to GitHub.', self.last_message())
+
+    def test_back_up_now_still_starts_the_backup(self):
+        command = self.ready_dialog()
+        args = self.push(command)
+        self.assertFalse(args.executeFailed, self.ui.texts())
+        self.assertTrue(command.isTerminated)
+        branch = next(b for b in self.remote_branches() if b.startswith("fusion-export/"))
+        self.assertIn("holes 5mm", core.git_run(self.origin, "log", "-1", "--format=%s", branch).stdout)
+        self.assertIn('Backed up "Bracket" to GitHub.', self.last_message())
+
+    def test_cancel_and_an_incomplete_dialog_are_as_before(self):
+        # Cancel closes the dialog without a backup.
+        command = self.ready_dialog()
+        before = self.state()
+        press_cancel(command)
+        self.assertTrue(command.isTerminated)
+        self.assertEqual(self.state(), before)
+        # Without a description, Back up now stays disabled; starting another
+        # command closes that dialog too, and nothing is backed up.
+        command = self.open_dialog()
+        self.assertFalse(ok_enabled(command))
+        before = self.state()
+        self.assertIsNone(preempt(command))
+        self.assertTrue(command.isTerminated)
+        self.assertEqual(self.state(), before)
 
 
 class LogAndPrivacyTests(AddinTestCase):

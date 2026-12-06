@@ -6,7 +6,7 @@
 	"description":	{
 		"":	"Integrates Fusion with GitHub, allowing users to push designs to repositories."
 	},
-	"version":	"0.9.3",
+	"version":	"0.9.4",
 	"runOnStartup":	true,
 	"supportedOS":	"windows|mac",
 	"editEnabled":	true,

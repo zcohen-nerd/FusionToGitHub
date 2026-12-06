@@ -1,6 +1,6 @@
 # v1.0 readiness assessment
 
-**Current candidate:** 0.9.3 — 1.0.0 release candidate 4, feature-frozen, unpublished, pending live verification (§8). This document was written for 0.9.1; §7 and §8 record what changed since.
+**Current candidate:** 0.9.4 — 1.0.0 release candidate 5, feature-frozen, unpublished, pending live verification (§8, §9). This document was written for 0.9.1; §7 to §9 record what changed since.
 
 **Candidate at the time of writing:** 0.9.1 — 1.0.0 release candidate 2, feature-frozen, unpublished. 0.9.0 was approved as release candidate 1 by the maintainer on 2026-11-28; 0.9.1 adds only the maintainer's pre-testing changes (§6).
 **Date:** 2026-11-28
@@ -161,3 +161,25 @@ and what is still open are in the
 - **§4:** the acceptance matrix has 115 criteria, 105 of them mandatory (three
   added: R2b, C9, C10; C5, I2, B1, E2 and F4 extended). All are *Not Run*.
 - **CI** also runs on Python 3.14.
+
+## 9. Release candidate 5 (0.9.4)
+
+On 2026-12-06 the maintainer decided the points the 0.9.3 report had left
+open and asked for one more correction before exploratory testing. 0.9.4 is
+0.9.3 with that correction and nothing else
+([0.9.3 implementation report](RC4_Implementation_Report.md), §12).
+
+- **The verdict is unchanged:** not release-ready. 0.9.4 is the candidate for
+  exploratory testing in Fusion. Nothing in it has been confirmed in Fusion.
+- **Approved as implemented in 0.9.3:** the destination check for every
+  sign-in method, the two start-up corrections, the corrections from the
+  independent reviews, and `--no-signed` on every push.
+- **R-30** (starting another Fusion command executes the open dialog) is
+  corrected: mitigated in the implementation, awaiting live verification. It
+  is neither verified nor accepted.
+- **R-21 and R-29 stay open** until the maintainer's formal disposition.
+- **§4:** the acceptance matrix has 116 criteria, 106 of them mandatory (H19
+  added for R-30). All are *Not Run*. Exploratory testing comes before the
+  formal campaign and records no Pass or Fail.
+- **The pull request stays unmerged** until the first live testing in Fusion
+  has succeeded.
