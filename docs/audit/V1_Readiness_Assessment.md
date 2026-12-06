@@ -1,6 +1,6 @@
 # v1.0 readiness assessment
 
-**Current candidate:** 0.9.4 — 1.0.0 release candidate 5, feature-frozen, unpublished, pending live verification (§8, §9). This document was written for 0.9.1; §7 to §9 record what changed since.
+**Current candidate:** 0.9.5 — 1.0.0 release candidate 6, feature-frozen, unpublished, pending a focused live retest and the formal campaign (§10). This document was written for 0.9.1; §7 to §10 record what changed since.
 
 **Candidate at the time of writing:** 0.9.1 — 1.0.0 release candidate 2, feature-frozen, unpublished. 0.9.0 was approved as release candidate 1 by the maintainer on 2026-11-28; 0.9.1 adds only the maintainer's pre-testing changes (§6).
 **Date:** 2026-11-28
@@ -183,3 +183,37 @@ open and asked for one more correction before exploratory testing. 0.9.4 is
   formal campaign and records no Pass or Fail.
 - **The pull request stays unmerged** until the first live testing in Fusion
   has succeeded.
+
+## 10. Release candidate 6 (0.9.5)
+
+On 2026-12-06 the maintainer tried 0.9.4 in Fusion: the first run of any
+version since 0.4.0. The backup worked. Three problems of the user interface
+were found and are corrected in 0.9.5
+([implementation report](RC4_Implementation_Report.md), §13).
+
+- **The verdict is unchanged:** not release-ready. What changed is that the
+  core workflow has now been seen working in Fusion, in an exploratory
+  session.
+- **Exploratory observations are not acceptance results.** The maintainer
+  reported start-up, an ordinary backup, publication to GitHub, pre-emption
+  (R-30), cancellation, Fusion staying usable during a backup, a linked
+  design and stop/run as working. The session's log corroborates one
+  start-up and one backup of a linked design; the rest rests on
+  the reports, some of which cover several workflows at once. The network
+  interruption was skipped. The destination and credential safeguards, the
+  offline design identity and the STL dimensions were not tried.
+- **Corrected in 0.9.5, live retest pending:** DEF-002 (a progress window
+  over a question; release blocker), DEF-003 (the progress window had no
+  background) and DEF-004 (the cramped dialog).
+- **Recorded, not changed:** DEF-005 (a log line that reports a delivered
+  result as lost). It needs the maintainer's decision.
+- **DEF-001** is verified by the exploratory start-up; its formal criteria
+  are still to run.
+- **R-30** has a successful exploratory observation; formal verification
+  (H19) and acceptance are outstanding. **R-21 and R-29 stay open.**
+- **§4:** the acceptance matrix has 117 criteria, 107 of them mandatory (H20
+  added for the dialog; H18, C5, J1 and I5 amended). All are *Not Run*.
+- **Next:** the focused retest
+  ([`tests/live/RETEST_0_9_5.md`](../../tests/live/RETEST_0_9_5.md)). If it
+  succeeds, formal release qualification follows (report §13.7), not another
+  development sprint. The pull request stays a draft and unmerged.

@@ -101,7 +101,7 @@ happens in an [issue](https://github.com/zcohen-nerd/FusionToGitHub/issues).
 1. The **Push to GitHub** button (a blue cube with an orange branch) is in the
    **ADD-INS** panel of the Design workspace. The add-in also appears in
    **UTILITIES → ADD-INS** with the same icon.
-2. Click it, then **Check My Setup…**. With no saved repository yet, it checks
+2. Click it, then **Check My Setup…** (under **Manage repository**). With no saved repository yet, it checks
    Git and your sign-in helper; once you have backed up, it also tests the
    connection to your repository.
 

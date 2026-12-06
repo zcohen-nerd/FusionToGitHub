@@ -8,10 +8,12 @@ import unittest
 from unittest import mock
 
 import _paths  # noqa: F401
+import adsk.core
 from addin_harness import AddinTestCase, DialogResults
-from adsk.core import change_input, click, ok_enabled
+from adsk.core import change_input, click, ok_enabled, select_item
 
 import fusion_git_core as core
+import push_dialog
 import setup_check
 from fusion_bridge import LINK_QUESTION
 
@@ -268,6 +270,118 @@ class DesignFolderOwnershipTests(Base):
         store.load()
         store.meta.update(meta or {})
         store.save()
+
+
+class DialogLayoutTests(Base):
+    """DEF-004, found in Fusion with 0.9.4: the dialog was cramped and its labels cut off.
+
+    Checked here: what the add-in asks Fusion for (size, groups, which inputs
+    are shown). How the dialog then looks is a live check
+    (tests/live/RETEST_0_9_5.md).
+    """
+
+    def saved(self):
+        self.seed({"Designs": self.single_profile()}, meta={"lastSelectedRepo": "Designs"})
+        self.design()
+        return self.open_dialog()
+
+    def shown_in(self, command, group_id):
+        return [i.id for i in item(command, group_id).children.items if i.isVisible]
+
+    def test_the_dialog_asks_fusion_for_a_usable_size(self):
+        command = self.saved()
+        self.assertEqual(command.dialogInitialSize, push_dialog.DIALOG_INITIAL_SIZE)
+        self.assertEqual(command.dialogMinimumSize, push_dialog.DIALOG_MINIMUM_SIZE)
+        (width, height), (least_width, least_height) = command.dialogInitialSize, command.dialogMinimumSize
+        self.assertGreaterEqual(width, 500)  # room for the longest labels beside an address
+        self.assertLessEqual(height, 640)  # fits a 1366 x 768 screen
+        self.assertLessEqual(least_width, width)
+        self.assertLessEqual(least_height, height)
+
+    def test_a_fusion_that_cannot_size_a_dialog_still_opens_it(self):
+        with mock.patch.object(adsk.core.Command, "setDialogInitialSize", side_effect=RuntimeError("not here")), \
+                mock.patch.object(adsk.core.Command, "setDialogMinimumSize", side_effect=RuntimeError("not here")):
+            command = self.saved()
+        self.assertIsNone(command.dialogInitialSize)
+        self.assertEqual(self.ui.messages, [])  # no error was reported
+        change_input(command, "commitMsgPush", value="holes 5 mm")
+        self.assertTrue(ok_enabled(command))
+
+    def test_the_everyday_dialog_is_the_design_the_repository_and_the_note(self):
+        command = self.saved()
+        top = command.commandInputs.items
+        self.assertEqual([i.id for i in top], [
+            "designStatus", "repoGroup", "commitMsgPush", "exportGroup", "validationSummary",
+            "manageGroup", "flowGroup", "logGroup"])
+        self.assertEqual({i.id: i.isExpanded for i in top if i.id.endswith("Group")}, {
+            "repoGroup": True, "exportGroup": False, "manageGroup": False, "flowGroup": False, "logGroup": False})
+        self.assertEqual(self.shown_in(command, "repoGroup"), ["repoSelector", "destinationText"])
+
+    def test_the_repository_buttons_have_a_group_of_their_own(self):
+        command = self.saved()
+        self.assertEqual(item(command, "manageGroup").name, "Manage repository")
+        self.assertEqual(self.shown_in(command, "manageGroup"), ["checkSetup", "editRepo", "removeRepo"])
+        click(command, "editRepo")
+        self.assertEqual(self.shown_in(command, "manageGroup"), [
+            "checkSetup", "editRepo", "removeRepo",
+            "editRepoName", "editGitUrl", "editRepoPath", "editBrowse", "saveRepoEdit"])
+        self.assertEqual(item(command, "editRepoName").value, "Designs")
+
+    def test_a_new_repository_opens_the_group_for_check_my_setup(self):
+        command = self.open_dialog()  # nothing saved yet
+        self.assertTrue(item(command, "manageGroup").isExpanded)
+        self.assertEqual(self.shown_in(command, "manageGroup"), ["checkSetup"])
+        command = self.saved()
+        self.assertFalse(item(command, "manageGroup").isExpanded)
+        select_item(command, "repoSelector", push_dialog.ADD_NEW_OPTION)
+        self.assertTrue(item(command, "manageGroup").isExpanded)
+        self.assertEqual(self.shown_in(command, "manageGroup"), ["checkSetup"])
+
+    def test_the_first_backup_steps_are_one_to_a_line_above_the_fields(self):
+        command = self.open_dialog()
+        steps = item(command, "helpText")
+        self.assertTrue(steps.isVisible)
+        self.assertTrue(steps.isFullWidth)
+        lines = steps.text.split("<br />")
+        self.assertEqual(lines[0], "<b>First backup</b>")
+        self.assertEqual([line[:2] for line in lines[1:4]], ["1.", "2.", "3."])
+        self.assertEqual(lines[4], "Check My Setup, under Manage repository, tests everything first.")
+        self.assertGreater(steps.numRows, len(lines))  # a line may wrap in a narrow dialog
+        order = [i.id for i in item(command, "repoGroup").children.items]
+        self.assertLess(order.index("helpText"), order.index("gitUrl"))
+        self.assertFalse(item(self.saved(), "helpText").isVisible)
+
+    def test_a_status_line_with_nothing_to_say_takes_no_room(self):
+        command = self.saved()
+        for status in ("repoValidationStatus", "gitValidationStatus", "conversionStatus", "flowValidationStatus"):
+            self.assertFalse(item(command, status).isVisible, status)
+        flow = item(command, "flowValidationStatus")
+        change_input(command, "exportSubfolder", value="../outside")
+        self.assertTrue(flow.isVisible)
+        self.assertIn("Design folders go in:", flow.text)
+        change_input(command, "exportSubfolder", value="designs")
+        self.assertFalse(flow.isVisible)
+        self.assertEqual(flow.text, "")
+
+    def test_the_status_lines_of_a_new_repository_show_when_they_speak(self):
+        command = self.open_dialog()
+        conversion = item(command, "conversionStatus")
+        self.assertFalse(conversion.isVisible)
+        change_input(command, "gitUrl", value="github.com/acme/designs")
+        self.assertTrue(conversion.isVisible)
+        self.assertIn("Will use: https://github.com/acme/designs.git", conversion.text)
+        folder = item(command, "repoValidationStatus")
+        self.assertTrue(folder.isVisible)
+        self.assertTrue(folder.text)
+        change_input(command, "gitUrl", value="")
+        self.assertFalse(conversion.isVisible)
+        # Chosen again later, a saved repository shows none of them.
+        command = self.saved()
+        select_item(command, "repoSelector", push_dialog.ADD_NEW_OPTION)
+        self.assertTrue(item(command, "repoValidationStatus").isVisible)
+        select_item(command, "repoSelector", "Designs")
+        for status in ("repoValidationStatus", "gitValidationStatus", "conversionStatus"):
+            self.assertFalse(item(command, status).isVisible, status)
 
 
 if __name__ == "__main__":

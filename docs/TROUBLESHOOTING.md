@@ -1,7 +1,8 @@
 # Troubleshooting
 
 Find the message you saw, or the symptom, and follow the fix. Start with
-**Check My Setup…** in the dialog: it finds most problems and says what to do.
+**Check My Setup…** in the dialog (under **Manage repository**): it finds most
+problems and says what to do.
 
 Every fix here is safe: none of them deletes a backup, rewrites history on
 GitHub, or discards your work.

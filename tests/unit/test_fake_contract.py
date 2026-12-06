@@ -42,6 +42,22 @@ class DocumentedDefaults(unittest.TestCase):
         # Not a member of Fusion's Command (audit IA-07).
         self.assertFalse(hasattr(command, "isAutoTerminate"))
 
+    def test_a_dialogs_size_is_a_width_and_a_height_in_whole_pixels(self):
+        # "setDialogInitialSize(width: int, height: int) -> bool": "Sets the
+        # initial size of the dialog when it is first displayed. If this is
+        # not set, Fusion will use a default size for the dialog."
+        # setDialogMinimumSize has the same signature. Read on 2026-12-06.
+        definition = self.ui.commandDefinitions.addButtonDefinition("S", "Name", "Tip", "")
+        command = adsk.core.Command(definition)
+        self.assertIsNone(command.dialogInitialSize)  # Fusion's own size until set
+        for setter in (command.setDialogInitialSize, command.setDialogMinimumSize):
+            self.assertEqual(parameters(setter), ["width", "height"])
+            self.assertIs(setter(500, 400), True)
+            with self.assertRaises(TypeError):
+                setter(500.0, 400)
+        self.assertEqual(command.dialogInitialSize, (500, 400))
+        self.assertEqual(command.dialogMinimumSize, (500, 400))
+
     def command_with_handlers(self, inputs_valid):
         definition = self.ui.commandDefinitions.addButtonDefinition("P", "Name", "Tip", "")
         command = adsk.core.Command(definition)

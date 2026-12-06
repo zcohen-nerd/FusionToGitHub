@@ -9,6 +9,54 @@ by kind of change, with contributors credited. Versions follow
 file must match it; `scripts/check_release.py` and the `T_VERSION` test enforce
 this, and the release workflow refuses a tag that differs.
 
+## 0.9.5 — Unreleased (1.0.0 release candidate 6)
+
+Corrections for three things found when 0.9.4 was tried in Fusion on
+2026-12-06, the first time any version since 0.4.0 ran there. Not published.
+Features remain frozen. Everything in 0.9.4 and 0.9.3 below is part of this
+candidate. The backup itself worked in that session and isn't changed. These
+corrections are covered by automated tests; none has been seen in Fusion
+yet. Details:
+[`docs/audit/RC4_Implementation_Report.md`](docs/audit/RC4_Implementation_Report.md), §13.
+
+### Fixed
+
+- **A question can always be answered** (DEF-002). During a backup of a
+  design with linked components, a progress window lay over the question and
+  its buttons couldn't be reached (not every time). The add-in now has one
+  progress window,
+  and closes it before any message, question, name or folder prompt opens.
+  It comes back afterwards only while a backup is still running.
+- **The progress window has a background** (DEF-003). The add-in had asked
+  Fusion for a see-through window, which left its text and Cancel button
+  floating over the model. It is an ordinary window again.
+- **A more readable dialog** (DEF-004). It asks Fusion for a wider window,
+  so that labels and addresses aren't cut off, and can still be resized. **Check My Setup…**,
+  **Edit Repository…** and **Remove Repository…** are in a group of their own,
+  **Manage repository**, which is closed for a saved repository and open
+  while you set up a new one. Status lines with nothing to say no longer
+  leave blank rows. The first-backup steps are one to a line, above the
+  fields they describe. Nothing was removed, and no label was renamed.
+
+### Known, not changed
+
+- After a successful backup the log can contain *"The push finished but its
+  result couldn't be passed to Fusion"* although the summary appeared
+  (DEF-005, found in the log of the session). It is recorded for the
+  maintainer's decision and wasn't changed in this candidate.
+
+### Repository only (not in the add-in package)
+
+- The simulated Fusion notes any message or question that opens while a
+  progress window is on screen or was hidden part-way, and the test harness
+  fails such a test; it also has `Command.setDialogInitialSize` and
+  `setDialogMinimumSize`.
+- The defect register has DEF-002 to DEF-005; DEF-001 is verified by the
+  exploratory start-up. One live criterion was added (H20) and four were
+  amended: 117 criteria, 107 mandatory, all *Not Run*.
+- [`tests/live/RETEST_0_9_5.md`](tests/live/RETEST_0_9_5.md): the focused
+  retest for this candidate.
+
 ## 0.9.4 — Unreleased (1.0.0 release candidate 5)
 
 One more correction before exploratory testing in Fusion, on the maintainer's

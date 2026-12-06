@@ -395,6 +395,26 @@ class Command:
         self.destroy = Event()
         self.validateInputs = Event()
         self.isTerminated = False
+        # (width, height) as last set, or None: Fusion's own size.
+        self.dialogInitialSize = None
+        self.dialogMinimumSize = None
+
+    def setDialogInitialSize(self, width, height):  # noqa: N802
+        """"Sets the initial size of the dialog when it is first displayed." (Autodesk)"""
+        self.dialogInitialSize = _dialog_size("setDialogInitialSize", width, height)
+        return True
+
+    def setDialogMinimumSize(self, width, height):  # noqa: N802
+        """"Sets the minimum size for the dialog when resized to by the user." (Autodesk)"""
+        self.dialogMinimumSize = _dialog_size("setDialogMinimumSize", width, height)
+        return True
+
+
+def _dialog_size(method, width, height):
+    for label, value in (("width", width), ("height", height)):
+        if not isinstance(value, int) or isinstance(value, bool):
+            raise TypeError(f"Command.{method} {label} must be an int, not {type(value).__name__}")
+    return (width, height)
 
 
 class CommandDefinition:
@@ -557,6 +577,7 @@ class FolderDialog:
         self.initialDirectory = ""
 
     def showDialog(self):  # noqa: N802
+        self._ui.prompt_opened("the folder dialog")
         if self._ui.folder_answers:
             self.folder = self._ui.folder_answers.popleft()
             return DialogResults.DialogOK
@@ -649,6 +670,8 @@ class UserInterface:
         # for questions a test doesn't care about, such as "Open it on GitHub?".
         self.auto_answers = []
         self.progress_dialogs = []
+        # Progress windows found in the way of a prompt (prompt_opened).
+        self.prompt_overlaps = []
         self.commandDefinitions = CommandDefinitions()
         utilities = ToolbarPanel("SolidUtilitiesAddinsPanel", "ADD-INS")
         scripts = ToolbarPanel("SolidScriptsAddinsPanel", "Scripts")
@@ -657,6 +680,7 @@ class UserInterface:
 
     def messageBox(self, text, title="", buttons=MessageBoxButtonTypes.OKButtonType, icon=0):  # noqa: N802
         _on_main_thread("messageBox")
+        self.prompt_opened(text)
         self.messages.append((text, title, buttons))
         # Simulation of a modal message box that keeps Fusion's message loop
         # running, so other events are delivered while it is open (assumed
@@ -677,6 +701,7 @@ class UserInterface:
 
     def inputBox(self, prompt, title="", default_value=""):  # noqa: N802
         _on_main_thread("inputBox")
+        self.prompt_opened(prompt)
         self.input_prompts.append(prompt)
         if self.input_answers:
             return self.input_answers.popleft()
@@ -692,6 +717,26 @@ class UserInterface:
         return dialog
 
     # test helpers ------------------------------------------------------------
+
+    def prompt_opened(self, what):
+        """Something that waits for the user is opening: note a progress window in its way.
+
+        Not a simulation of what Fusion draws. It checks the add-in's own
+        rule, made after 0.9.4 showed a progress window over a question in
+        Fusion (DEF-002): when a prompt opens, no progress window is on
+        screen, and none has been left hidden part-way (every window that
+        was shown has had its bar finished before it was hidden). The test
+        harness fails any test that leaves an entry here.
+        """
+        first_line = (str(what).splitlines() or [""])[0][:70]
+        for dialog in self.progress_dialogs:
+            if dialog.isShowing:
+                self.prompt_overlaps.append(
+                    f"'{first_line}' opened while the progress window '{dialog.message}' was on screen")
+            elif dialog.shown and dialog.progressValue < dialog.maximumValue:
+                self.prompt_overlaps.append(
+                    f"'{first_line}' opened after the progress window '{dialog.shown[-1]}' was hidden part-way "
+                    f"({dialog.progressValue} of {dialog.maximumValue})")
 
     def texts(self):
         return [text for text, _, _ in self.messages]

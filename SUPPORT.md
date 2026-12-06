@@ -6,8 +6,8 @@ is read.
 
 ## Before asking
 
-1. In the dialog, click **Check My Setup…**. It finds most problems and says
-   what to do.
+1. In the dialog, open **Manage repository** and click **Check My Setup…**. It
+   finds most problems and says what to do.
 2. Look up the message in the [troubleshooting guide](docs/TROUBLESHOOTING.md).
 3. Search the [existing issues](https://github.com/zcohen-nerd/FusionToGitHub/issues?q=is%3Aissue).
 

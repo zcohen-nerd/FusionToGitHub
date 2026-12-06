@@ -31,8 +31,18 @@ facts.
 7. `messageBox(text, title, YesNoButtonType)` returns `DialogResults.DialogYes`
    or `DialogNo`; `YesNoCancelButtonType` can also return `DialogCancel`.
 8. `inputBox(prompt, title, default)` returns `(value, cancelled)`.
-9. `createProgressDialog()` can be shown, hidden and shown again, and a
-   `messageBox` opened while it's hidden is visible to the user.
+9. **Contradicted in Fusion (DEF-002), and no longer relied on.** The
+   assumption was that `createProgressDialog()` can be shown, hidden and
+   shown again, and that a `messageBox` opened while it's hidden is visible
+   to the user. With 0.9.4 in Fusion, a progress window that had been
+   hidden part-way lay over the question that followed. Since 0.9.5 the
+   add-in finishes, hides and releases a progress dialog before any prompt
+   and creates a new one afterwards. The stand-in doesn't simulate what
+   Fusion draws. Instead `UserInterface.prompt_opened` notes, for every
+   message box, input box and folder dialog, a progress dialog that is
+   showing or was hidden before its bar was finished, and the test harness
+   fails such a test. Which of finishing or releasing the dialog matters
+   to Fusion isn't known; the stand-in can only see the first.
 10. `ToolbarControls.addCommand(commandDefinition, positionID, isBefore)` has
     no id argument: Autodesk documents that "the ID of the created command
     control is inherited from the associated command definition". It returns
@@ -76,7 +86,11 @@ facts.
     the handler runs later on the main thread, with `args.additionalInfo`
     being *text*. Events still queued when the id is unregistered are dropped.
     In tests, `app.process_events(timeout, until=...)` plays Fusion's message
-    loop; nothing is delivered inside `fireCustomEvent`.
+    loop; nothing is delivered inside `fireCustomEvent`. **Observed once in
+    Fusion, 2026-12-06 (DEF-005):** `fireCustomEvent` gave a false result
+    for an event that Fusion then delivered. The stand-in still returns
+    True for every queued event, as documented; it is recorded, not
+    changed, until the maintainer decides DEF-005.
 17. `ProgressDialog.show(title, message, minimumValue, maximumValue, delay)`
     takes integers; the last is a delay in seconds before the dialog appears.
     The dialog has **no Cancel button unless `isCancelButtonShown` is set to
@@ -87,7 +101,10 @@ facts.
     so every cancellation test passed while Fusion would have shown no button
     (audit IA-01). Still assumed, not documented: that the dialog stays
     responsive while the add-in's code is idle, with the push running in the
-    background (live checks; audit IA-09).
+    background (live checks; audit IA-09; reported so in the exploratory
+    session of 2026-12-06). `isBackgroundTranslucent` is False by default,
+    as documented; 0.9.x set it to True until 0.9.5, and the window was
+    then seen without a background (DEF-003).
 18. A command ends when OK is pressed and `executeFailed` stays False, or
     when it is cancelled; `destroy` is then fired and the dialog is gone.
     `validateInputs` fires after each `inputChanged`. (Autodesk calls the
@@ -244,13 +261,13 @@ found where a stand-in and Fusion disagreed.
 | 5 | `isPassword` shows dots; False for a new input | Documented |
 | 6 | `executeFailed = True` keeps the dialog open | Unverified (documented only as aborting the command's transaction) |
 | 7, 8 | `messageBox` returns the button pressed; `inputBox` returns `(value, cancelled)` | Documented |
-| 9 | A progress dialog can be hidden and shown again around a message box | Unverified |
+| 9 | A progress dialog can be hidden and shown again around a message box | Contradicted in Fusion (DEF-002); not relied on since 0.9.5. The harness rule that replaces it is the add-in's own, from that observation |
 | 10 | A button has its command definition's id; `addCommand` has no id argument | Documented. An unknown `positionID` is tolerated: observed indirectly (0.3-0.9.2 passed one). A second button for the same definition in one panel: documented only as "null in the case of failure"; whether Fusion returns null or raises is unverified, the stand-in can do either (`duplicate_command`) and the add-in is tested with both |
 | 11 | `dataFile.id` identifies a design across renames; `dataFile` is `None` before the first save | That `dataFile.id` exists: documented. That it stays the same across renames, and `None` before saving: unverified |
 | 12, 25 | `exportManager.execute` returns true on success, false on failure | Documented. That it can raise, and what `.f3d` leaves out: unverified |
 | 14 | Events hold handlers weakly | Autodesk's guidance for Python add-ins (not re-read in this review) |
 | 15, 34 | The API is for Fusion's main thread only | Autodesk's guidance ("Working in a Separate Thread"), from memory: not re-read in this review, and not stated in the API definitions |
-| 16 | Custom events are queued and handled on the main thread when Fusion is idle; `fireCustomEvent` returns true if queued | Documented. A taken id: documented as null, raise unverified. False for an unknown id, and queued events being dropped on unregistering: unverified |
+| 16 | Custom events are queued and handled on the main thread when Fusion is idle; `fireCustomEvent` returns true if queued | Documented; a false result for a delivered event was observed once (DEF-005). A taken id: documented as null, raise unverified. False for an unknown id, and queued events being dropped on unregistering: unverified |
 | 17 | No Cancel button unless `isCancelButtonShown` is True; "Cancel" label; `delay` in seconds; integer values | Documented. Responsiveness while a push runs: unverified (live checks) |
 | 18 | When a command ends; `destroy`; `validateInputs` timing; pre-emption | Unverified (timing documented as "indeterminate"). `isAutoExecute` and `isExecutedWhenPreEmpted` defaults, and what pre-emption does with the property on and off: documented. That Fusion does so, and that a pre-empted command ends when `executeFailed` is set: unverified (live H19) |
 | 19 | Value types of inputs | Documented (signatures) |
@@ -266,6 +283,7 @@ found where a stand-in and Fusion disagreed.
 | 32 | `webbrowser.open`, `clip.exe`, `pbcopy` from Fusion's Python | Unverified (not Fusion API) |
 | 33 | `.f3z` export written as `Name.f3z.f3d` | Reported (community add-in), unverified: live check J2 |
 | 35 | How Fusion loads the add-in | Observed (DEF-001) |
+| 36 | `Command.setDialogInitialSize` and `setDialogMinimumSize` take a width and a height in pixels | Documented. What size Fusion then gives the dialog, and whether it keeps a size the user chose earlier: unverified (live check H20) |
 
 Table defaults (`maximumVisibleRows` 4, `columnSpacing` 1, `rowSpacing` 1) and
 `isBackgroundTranslucent` (False) are documented and held by the contract
@@ -273,6 +291,7 @@ test. The stand-in's spacing defaults were 0 until 0.9.3; the add-in sets its
 own, so nothing depended on them.
 
 Not Fusion API, only helpers for tests: `press_cancel`, `preempt`, `process_events`,
+`prompt_opened`, `prompt_overlaps`, `dialogInitialSize`, `dialogMinimumSize`,
 `open_command`, `texts`, `reset`, `thread_violations`,
 `registered_custom_events`, `duplicate_custom_event`, `duplicate_command`,
 `add_occurrence`,

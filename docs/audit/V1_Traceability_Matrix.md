@@ -213,3 +213,19 @@ as 0.9.4:
 | The add-in looked for its toolbar button under an id no button in Fusion has (`addCommand` takes no id) | Corrected in 0.9.3, live pending | `Push_To_GitHub.CONTROL_ID`; `test_addin_lifecycle.py`; risk R-15 | K4, K9 |
 | A taken custom-event id reported as null (as documented) wasn't recovered from | Corrected in 0.9.3 | `WorkerBridge.register`; `test_worker_bridge.py` | K4 |
 | An open dialog is executed when the user starts another command, unless the command says otherwise (`isExecutedWhenPreEmpted`). Requirement: only **Back up now** starts a backup | Corrected in 0.9.4, live pending (risk R-30: mitigated, not verified, not accepted) | `PushDialog.build` sets `isExecutedWhenPreEmpted = False`; `PreEmptionTests` in `test_dialog.py` (two fail on 0.9.3); the stand-in's `preempt` and its contract test in `test_fake_contract.py` | H19; exploratory checklist, step 3 |
+
+## Found in Fusion with 0.9.4 (exploratory session, 2026-12-06), as of 0.9.5
+
+The record of each is in the [defect register](../../tests/DEFECT_REGISTER.md).
+"Corrected" means implemented with regression tests that fail on the 0.9.4
+source. None has been seen in Fusion yet; the focused retest is
+[`tests/live/RETEST_0_9_5.md`](../../tests/live/RETEST_0_9_5.md).
+
+| ID | Finding | Priority (maintainer) | Status | Implementation / evidence | Live |
+|---|---|---|---|---|---|
+| DEF-002 | A progress window lies over the linked-components question | P1, release blocker | Corrected in 0.9.5, live retest pending | `fusion_bridge.ProgressWindow` and `PromptUI`; the export phase of `push_dialog`; `test_prompt_sequencing.py`; the harness rule in `addin_harness.py` | J1, I5, C5 |
+| DEF-003 | The progress window has no background | P2 (P1 if it prevents reliable use) | Corrected in 0.9.5 (the add-in no longer asks for a translucent window), live retest pending | `ProgressWindow.show`; `EveryWindowTests` | C5, I1 |
+| DEF-004 | The dialog is cramped (reported as "UX-01"; not the first audit's UX-01) | P2, before 1.0 | Corrected in 0.9.5, live retest pending | `PushDialog.build` (size, Manage repository group, status lines, first-backup steps); `DialogLayoutTests` | H18, H20 |
+| DEF-005 | The log reports a delivered result as not passed to Fusion | Not yet given (found by the assistant in the log) | Recorded; not changed; needs the maintainer's decision | — | C5, I5 |
+| DEF-001 | The add-in doesn't start in Fusion | — | Verified by the exploratory start-up with 0.9.4; formal criteria not run | Defect register | W1, K1, K3, K4, K5, K9, P3 |
+| IA-09, IA-10 | Never run in Fusion; usability during a backup unverified | P0 / P1 (verification) | Exploratory observations made on 2026-12-06 (report §13.1); formal criteria not run | — | I1, K1, A2 |

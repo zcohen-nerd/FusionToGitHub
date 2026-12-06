@@ -85,6 +85,7 @@ class AddinTestCase(GitSandbox):
         self.addCleanup(warned.stop)
         self.addCleanup(self._check_background_work_ended)
         self.addCleanup(self._check_no_traceback_was_shown)
+        self.addCleanup(self._check_prompts_had_the_screen)
         # Registered last, so it runs first: every question must have been
         # expected (scripted) and every scripted answer used.
         self.addCleanup(self._check_questions_were_scripted)
@@ -104,6 +105,12 @@ class AddinTestCase(GitSandbox):
         shown = [text for text in self.ui.texts() if "Traceback (most recent call last)" in text]
         if shown:
             self.fail("A Python traceback reached a message box (audit UX-04): " + shown[0][:500])
+
+    def _check_prompts_had_the_screen(self):
+        """No message, question or input box opened with a progress window in its way (DEF-002)."""
+        overlaps = list(self.ui.prompt_overlaps)
+        if overlaps:
+            self.fail(f"{len(overlaps)} prompt(s) opened with a progress window in the way; the first: {overlaps[0]}")
 
     def _check_questions_were_scripted(self):
         unscripted = list(self.ui.unscripted)

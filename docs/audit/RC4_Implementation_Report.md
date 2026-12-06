@@ -1,7 +1,7 @@
 # 0.9.3 implementation report: corrections from the independent audit
 
 **Candidate:** 0.9.3 = 1.0.0 release candidate 4. Unreleased, feature-frozen, pending live verification.
-**Superseded as the candidate by 0.9.4** (release candidate 5, 2026-12-06): §12 records the maintainer's decisions on §7 and the one correction they added. §1 to §11 are kept as written for 0.9.3.
+**Superseded as the candidate by 0.9.4, then 0.9.5** (release candidates 5 and 6, 2026-12-06): §12 records the maintainer's decisions on §7 and the one correction they added; §13 records the first session in Fusion and the three corrections that followed it. §1 to §11 are kept as written for 0.9.3, §12 as written for 0.9.4.
 **Date:** 2026-12-05
 **Baseline:** `main` at `323efdb` (0.9.2, release candidate 3).
 **Branch:** `release/0.9.3-audit-corrections`. The final commit is the head of that branch; the pull request names it.
@@ -698,3 +698,212 @@ unchanged.
 | 1 | Maintainer | Exploratory session in Fusion with 0.9.4 and the checklist. The pull request stays a draft and unmerged |
 | 2 | Assistant, on instruction | Record what was found; fix defects with regression tests as the next candidate. Still to decide after the session: the progress window (IA-09), first-time setup (IA-13), the linked-components wording after J2 |
 | 3 | Maintainer | When the first live testing has succeeded: review and merge the pull request, and the repository settings of §11 step 2 |
+
+## 13. Addendum: 0.9.5 (release candidate 6), 2026-12-06
+
+The maintainer ran 0.9.4 in Fusion on 2026-12-06 (an exploratory session, not
+formal acceptance), reported what worked and three problems with what is on
+screen, and approved a targeted correction of those three. 0.9.5 is 0.9.4
+with them. No Git, credential, export or worker code changed:
+`src/fusion_git_core.py` differs in its version line only, and
+`push_worker.py`, `push_controller.py`, `fusion_export.py` and
+`dialog_helpers.py` not at all. The feature freeze holds. **0.9.5 has not run
+in Fusion.**
+
+### 13.1 What the session with 0.9.4 showed
+
+| Area | The maintainer's report | In the diagnostic log |
+|---|---|---|
+| The add-in starts; its button; the dialog opens | Successful | One start of 0.9.4 at 06:05:22, no error |
+| An ordinary backup, and GitHub has it | "Yep, backup worked perfectly." | Not in the log (see below) |
+| Starting another command with the dialog open backs up nothing (R-30) | "That worked" | Not logged by design |
+| Cancel during a backup (IA-01); Fusion usable during a backup (IA-09) | "Good!" (one answer for both) | Not in the log |
+| A design with linked components: exported, backed up, restored | "That works!" | One such backup: started 06:07:26, exported as `.f3z` at 06:07:27, pushed 06:08:31 to 06:08:39 |
+| Stopping and running the add-in again; restarting | "That worked. Ive done that while doing other tests" | Not in the log |
+| Collecting diagnostics | Successful | The snapshot itself |
+| Network interruption | Skipped | |
+| Destination and credential safeguards, design identity offline, STL dimensions | Not tested in Fusion | |
+
+- **Evidence.** The snapshot
+  `%USERPROFILE%\FTG-Live-Evidence\20261206-061013-exploratory-0-9-4`
+  (`note.txt`, the redacted log, the settings), on the maintainer's computer
+  and not in the repository. For 2026-12-06 the log holds one start and one
+  backup, then nothing until the snapshot at 06:10:13. The other backups, the
+  cancellation and the stop-and-run rest on the maintainer's reports alone;
+  why they are not in the log is not known (they may have come after the
+  snapshot).
+- **Exploratory, not formal.** Several answers confirm a group of steps
+  without saying what was seen at each. No acceptance criterion changed
+  status because of them: all 117 are *Not Run*.
+- **The maintainer's screenshots** of the three problems were not available
+  to the assistant. §13.2 rests on the maintainer's descriptions, the log
+  and the code.
+- **Not as the checklist asked:** the backup in the log went to one of the
+  maintainer's own saved repositories, not the disposable test repository,
+  and no copy of the previous install was kept for going back. The retest
+  list asks for both.
+- **DEF-001** (0.9.1 failed to start in Fusion): the start-up above is its
+  retest, so the register now says *Verified*, by an exploratory
+  observation. Its formal criteria (W1, K1, K3, K4, K5, K9, P3) stay *Not
+  Run*.
+
+### 13.2 Causes
+
+| | Seen in Fusion | Cause | How sure |
+|---|---|---|---|
+| **DEF-002** (blocker) | A progress window lay over the question about linked components; the question couldn't be answered. It didn't happen on a later attempt | The dialog showed "Exporting the design…", hid that window with its bar at 0 of 2, kept the object, and then asked its questions. The background backup hid its own window in the same unfinished way before its messages, and not at all for a message from the dialog | **The order of events is confirmed** in the 0.9.4 code and agrees with the log (64 seconds between the export and the start of the push, when the questions were on screen). **Why a hidden window was on screen is a hypothesis**: that Fusion shows an unfinished, hidden progress dialog again when a message box opens. Not reproduced; nothing in Autodesk's documentation says so |
+| **DEF-003** | The progress window had no background; the model showed through | Both progress windows set `isBackgroundTranslucent = True`. Up to 0.4.0 the code set a property that doesn't exist, so Fusion's default (not translucent) applied; the real property came in with commit `41d14dd` | **Confirmed in the code.** That this is all of what the maintainer saw can only be seen in Fusion |
+| **DEF-004** (reported as "UX-01") | The dialog was cramped; labels and values were cut off | No size was asked for, so Fusion's default width applied. Three full-width buttons sat in the middle of the Repository group, empty status lines took two rows each, and the first-backup help was one paragraph under the fields | **Inferred** from the code and the description |
+
+"UX-01" already names a finding of the first audit (used in code comments and
+criteria), so the cramped dialog is recorded as DEF-004.
+
+**DEF-005, found in the log and not corrected.** At 06:08:39,004 the add-in
+logged an error that the result of the backup "couldn't be passed to Fusion";
+8 ms later Fusion delivered it and the summary appeared. `fireCustomEvent`
+returned a false value for an event it did deliver (no exception was logged).
+Autodesk documents the return as "Returns true if the event was successfully
+added to the event queue". In this session the only effect was a misleading
+log line. In the code the same false value could drop a summary or count a
+question as answered No (the safe side: nothing is published). It is outside
+the approved scope, so it is recorded (register: *Confirmed*, proposed "fix
+before 1.0") and left for the maintainer to decide.
+
+### 13.3 The corrections
+
+Documentation: Autodesk's API definitions installed with Fusion (the build
+named in `tests/fakes/README.md`), read on 2026-12-06. Only documented
+members are used; no HTML overlay, palette or new dependency.
+
+- **One progress window, and a prompt has the screen to itself (DEF-002).**
+  `ProgressWindow` in `src/fusion_bridge.py` owns the add-in's only progress
+  dialog. Closing it runs the bar to its maximum, hides it and drops the
+  object, as Autodesk's own progress sample does; showing it again makes a
+  new dialog. `PromptUI` wraps Fusion's `UserInterface`: every `messageBox`
+  and `inputBox` of the dialog and of the bridge, and the folder dialog,
+  first closes the window, and nothing can show it while a prompt is open.
+  A backup that is still running gets a new window when the prompt has been
+  answered; one that ended meanwhile doesn't.
+- **The export window** is closed in a `finally`, before any question,
+  message or error.
+- **Cancel is not lost.** Before a prompt closes the window, the bridge
+  reads its Cancel state, so a Cancel pressed just before a message still
+  stops the backup (IA-01).
+- **Not translucent (DEF-003).** Every window sets
+  `isBackgroundTranslucent = False`, Fusion's documented default. The
+  window is still Fusion's non-blocking progress dialog and the backup still
+  runs on its worker thread; nothing was made blocking.
+- **The dialog (DEF-004).** `setDialogInitialSize(540, 600)` and
+  `setDialogMinimumSize(440, 320)` ("Sets the initial size of the dialog when
+  it is first displayed. If this is not set, Fusion will use a default size
+  for the dialog."); a Fusion that refuses them still opens the dialog. Check
+  My Setup, Edit Repository and Remove Repository moved to a group of their
+  own, **Manage repository**, closed for an everyday backup and open while a
+  new repository is set up. The first-backup steps are one to a line, above
+  the fields they describe. A status line with nothing to say is hidden.
+  Every input, validation rule and handler is the same; nothing was removed.
+  The sizes are in pixels and are a first choice: how they look at the
+  maintainer's display scaling is step 3 of the retest.
+
+### 13.4 Regression tests
+
+- `tests/unit/test_prompt_sequencing.py` (new): the linked-components
+  question answered Yes and No, an error while it is open, an error and a
+  refused file type during the export, the publication and identity
+  questions, messages and questions during a running backup, Cancel just
+  before a message, the folder dialog, a backup that ends while a message is
+  open, the summary, every window's settings, and `ProgressWindow` itself.
+- `DialogLayoutTests` in `tests/unit/test_dialog_ux.py`: size, order of the
+  dialog, the new group, the help text, the status lines.
+- `test_fake_contract.py`: the stand-in's dialog-size methods follow the
+  documented signature.
+- **A rule in the harness for every add-in test**, old and new: the test
+  fails if a message box, input box or folder dialog opened while a progress
+  dialog was showing, or had been hidden before reaching its maximum. No
+  existing test needed changing to pass it.
+
+On the 0.9.4 source (a scratch copy of `src/` at `2a05fa4` with the 0.9.5
+tests and stand-ins, Python 3.14), 29 of the 33 new sequencing and layout
+tests fail. The four that pass test the harness rule itself and a Fusion
+that can't size a dialog. Read that figure with two cautions. Ten of the 29
+fail because what they test is new (`ProgressWindow`, the sizes), not
+because an assertion about behaviour failed. And "hidden before reaching its
+maximum" is a rule of the stand-in, written from the hypothesis in §13.2: it
+shows that the tests detect the 0.9.4 order of events, not that each case
+was a visible fault in Fusion. The stand-in draws nothing; it does not
+simulate rendering.
+
+**Focused review.** As for 0.9.4, the changes and tests were re-read against
+the documentation by their author, not by an independent reviewer.
+
+### 13.5 Verification of 0.9.5
+
+Run locally, one suite at a time, on Windows 11 with Git 2.51, on the final
+`src/` and `tests/`. Only this section's figures were written afterwards; the
+lint, documentation, acceptance and release checks were run again after
+that. CI's result for the head of the branch is on the pull request.
+
+| Check | Result |
+|---|---|
+| Unit tests, Python 3.14 | 434 tests pass (3 skipped: one that writes to the real Windows Credential Manager, two for POSIX file permissions) |
+| Unit tests, Python 3.12 | 434 tests pass (the same 3 skipped) |
+| Integration tests (`tests/test_runner.py`), Python 3.14 and 3.12 | 35 of 35 pass on each |
+| Both suites on Python 3.12 with `GIT_CONFIG_GLOBAL=tests/hostile.gitconfig`, with the temporary-folder guard | 35 of 35 and 434 pass; nothing left behind |
+| The new tests, and the same tests on the 0.9.4 source | §13.4 |
+| The stand-ins' contract tests (`test_fake_contract.py`) | 9 pass |
+| Lint (ruff), documentation links and guards | Pass |
+| Acceptance matrix check | Pass: 117 criteria (107 mandatory), rendered files current, all *Not Run* |
+| Release consistency (`check_release.py`) | Pass for 0.9.5 |
+| The coverage gate's "every test asserts" rule | Pass |
+| Package build and validation | Pass (§13.6) |
+
+**What worked in 0.9.4.** The regression tests of the earlier corrections
+(IA-01 to IA-04, R-30, DEF-001, the destination, consent, credential and
+transaction tests) are unchanged and part of the runs above.
+
+Not run locally, as before: the coverage gate's thresholds (its Credential
+Manager tests run only in CI), Python 3.10 and 3.11, Ubuntu, macOS, and
+anything in Fusion or against GitHub. The maintainer's Credential Manager was
+not read or written.
+
+### 13.6 The candidate
+
+`Push_To_GitHub-0.9.5.zip` and its `.sha256`, built with
+`python scripts/package.py build --out dist/candidate-0.9.5 --expect-version 0.9.5`
+from the branch's head commit. `dist/` is ignored by Git, so the ZIP is not
+in the repository; the commit, the size and the checksum are in the pull
+request. As before it is a **local test build**: CI's Package job builds the
+same commit separately (same files, different bytes), and a published
+release would use neither but the Release workflow's own build.
+
+### 13.7 Where each thing stands, and what is left before 1.0.0
+
+| | Shown by the automated tests | Still to be seen in Fusion |
+|---|---|---|
+| DEF-002 | No prompt opens while a progress window is showing or part-way; Yes, No and errors leave nothing on screen; the progress comes back for a running backup; consent and Cancel behave as before | That the question is on top and can be answered, every time (retest steps 5 and 6). The cause of the window appearing is a hypothesis, so this is the correction most in need of the retest |
+| DEF-003 | Every window asks for an opaque background | What the window looks like (step 7) |
+| DEF-004 | The size is asked for; the order, groups and status lines are as designed | Whether it reads well at the maintainer's display scaling (step 3) |
+| DEF-005 | Nothing: not changed | The log of the retest shows whether it happens again |
+
+**Not conclusively diagnosed:** why Fusion had a progress window over the
+question (DEF-002), why it happened once and not the next time, and why
+`fireCustomEvent` reported a failure for an event it delivered (DEF-005).
+
+The focused retest is
+[`tests/live/RETEST_0_9_5.md`](../../tests/live/RETEST_0_9_5.md): ten steps,
+about half an hour. Nothing in it records a Pass or Fail.
+
+**Remaining before 1.0.0** (nothing here is authorized by this report):
+
+1. Maintainer: the focused retest of 0.9.5, with a diagnostic snapshot.
+2. Maintainer: decide DEF-005 (fix before 1.0, or accept).
+3. If the retest succeeds: formal release qualification, not another
+   development sprint. That is the acceptance matrix in Fusion, all 107
+   mandatory criteria, including those the exploratory session touched and
+   those it didn't (network interruption, the destination and credential
+   safeguards, design identity offline, STL dimensions, R-30 as H19).
+4. Maintainer: the disposition of **R-21** and **R-29**, which stay open,
+   and of R-30.
+5. Maintainer: review and merge the pull request, and the repository
+   settings of §11 step 2.
+6. Release preparation and publication: §11 steps 8 and 9.

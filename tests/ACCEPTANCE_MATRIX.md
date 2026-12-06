@@ -8,7 +8,7 @@ order to run them in is [`MANUAL_CHECKLIST.md`](MANUAL_CHECKLIST.md). A criterio
 only *Pass* when it was seen in real Fusion (or on GitHub) and the evidence is recorded:
 simulated tests never count.
 
-**Status:** 116 criteria (106 mandatory) — Not Run: 116, Pass: 0, Fail: 0, Blocked: 0.
+**Status:** 117 criteria (107 mandatory) — Not Run: 117, Pass: 0, Fail: 0, Blocked: 0.
 
 | Workflow | Criteria | Mandatory | Pass | Fail | Blocked | Not Run |
 |---|---|---|---|---|---|---|
@@ -26,7 +26,7 @@ simulated tests never count.
 | [12. Credential security and privacy](#12-credential-security-and-privacy) | 13 | 13 | 0 | 0 | 0 | 13 |
 | [13. Restoring an earlier design version](#13-restoring-an-earlier-design-version) | 2 | 2 | 0 | 0 | 0 | 2 |
 | [14. Duplicate installation and add-in lifecycle](#14-duplicate-installation-and-add-in-lifecycle) | 8 | 8 | 0 | 0 | 0 | 8 |
-| [15. User interface and branding](#15-user-interface-and-branding) | 16 | 16 | 0 | 0 | 0 | 16 |
+| [15. User interface and branding](#15-user-interface-and-branding) | 17 | 17 | 0 | 0 | 0 | 17 |
 | [16. Network interruption](#16-network-interruption) | 3 | 3 | 0 | 0 | 0 | 3 |
 | [17. Community Store compatibility](#17-community-store-compatibility) | 2 | 0 | 0 | 0 | 0 | 2 |
 | [18. macOS](#18-macos) | 4 | 0 | 0 | 0 | 0 | 4 |
@@ -444,10 +444,10 @@ simulated tests never count.
 
 ### J1 — Not Run
 
-- **Requirement / risk:** R-06; R-28; BUG-02; assumption 33
+- **Requirement / risk:** R-06; R-28; BUG-02; assumption 33; DEF-002
 - **Prerequisites:** — (run in campaign step 8)
 - **Procedure:** Insert the second design as a linked component, choose Fusion design and back up; answer No, then repeat and answer Yes.
-- **Expected:** The question names the linked component and says the .f3z can include the linked designs' content, which this push publishes to the repository (R-28); No pushes nothing; Yes pushes <design>.f3z (not .f3z.f3d) and HISTORY.md has the linked-components note. If the summary says Fusion couldn't write an .f3z, record the technical details.
+- **Expected:** The question is on top with no progress window over it, and its buttons can be clicked. It names the linked component and says the .f3z can include the linked designs' content, which this push publishes to the repository (R-28); No pushes nothing; Yes pushes <design>.f3z (not .f3z.f3d) and HISTORY.md has the linked-components note. If the summary says Fusion couldn't write an .f3z, record the technical details.
 - **Actual:** —
 - **Evidence:** —
 - **Defect:** —
@@ -514,10 +514,10 @@ simulated tests never count.
 
 ### C5 — Not Run
 
-- **Requirement / risk:** Q6; R-04; audit IA-01
+- **Requirement / risk:** Q6; R-04; audit IA-01; DEF-003
 - **Prerequisites:** — (run in campaign step 3)
 - **Procedure:** Click Back up now.
-- **Expected:** The dialog closes when the backup starts; a progress window with a Cancel button appears; progress messages change and the result appears when it finishes.
+- **Expected:** The dialog closes when the backup starts; a progress window with an ordinary background (not see-through) and a Cancel button appears; progress messages change and the result appears when it finishes.
 - **Actual:** —
 - **Evidence:** —
 - **Defect:** —
@@ -584,10 +584,10 @@ simulated tests never count.
 
 ### I5 — Not Run
 
-- **Requirement / risk:** Assumption 26
+- **Requirement / risk:** Assumption 26; DEF-002
 - **Prerequisites:** — (run in campaign step 9)
 - **Procedure:** With separate branches, use Use this branch instead with an existing branch.
-- **Expected:** The question appears on top; the backup continues after the answer.
+- **Expected:** The question appears on top, with no progress window on screen while it is open; the progress window returns and the backup continues after the answer.
 - **Actual:** —
 - **Evidence:** —
 - **Defect:** —
@@ -969,10 +969,10 @@ simulated tests never count.
 
 ### H18 — Not Run
 
-- **Requirement / risk:** S3 review
+- **Requirement / risk:** S3 review; DEF-004
 - **Prerequisites:** — (run in campaign step 4)
-- **Procedure:** Look at the Repository group.
-- **Expected:** Edit Repository and Remove Repository are laid out sensibly.
+- **Procedure:** With a saved repository selected, open Manage repository.
+- **Expected:** Check My Setup, Edit Repository and Remove Repository are there and laid out sensibly; Edit Repository shows its fields in the same group.
 - **Actual:** —
 - **Evidence:** —
 - **Defect:** —
@@ -1053,6 +1053,16 @@ simulated tests never count.
 - **Prerequisites:** A repository that has been backed up to before (its publication notice answered) (run in campaign step 4)
 - **Procedure:** Note the latest commit on GitHub. Open the dialog with that repository selected and fill in What changed?, so that Back up now is enabled. Don't click it: start another Fusion command instead (for example Create Sketch), then leave that command with Esc.
 - **Expected:** The dialog closes and no backup starts: no notice, no progress window, no summary, and no new commit or branch on GitHub. The dialog opens again afterwards.
+- **Actual:** —
+- **Evidence:** —
+- **Defect:** —
+
+### H20 — Not Run
+
+- **Requirement / risk:** DEF-004
+- **Prerequisites:** A saved repository. Don't resize the dialog first (run in campaign step 4)
+- **Procedure:** Open the dialog with the saved repository selected. Open Advanced. Then choose Set up a new GitHub repository… in the Repository list.
+- **Expected:** At the size the dialog opens, every label and value can be read without being cut off. For a saved repository, Manage repository, Advanced and Help & Privacy are closed and no blank rows are left where a status line is empty. For a new repository, the first-backup steps are one to a line above the fields. Record the Windows display scaling.
 - **Actual:** —
 - **Evidence:** —
 - **Defect:** —

@@ -61,7 +61,7 @@ Do this **without restarting Fusion**.
 
 Back up the inch design to the repository from step 1 with Fusion design + STEP + STL.
 
-- [ ] **C5** Click Back up now. **Expected:** The dialog closes when the backup starts; a progress window with a Cancel button appears; progress messages change and the result appears when it finishes.
+- [ ] **C5** Click Back up now. **Expected:** The dialog closes when the backup starts; a progress window with an ordinary background (not see-through) and a Cancel button appears; progress messages change and the result appears when it finishes.
 - [ ] **H13** Watch the progress window during the backup. **Expected:** Progress from the background backup reaches the progress window (custom events arrive on Fusion's main thread).
 - [ ] **H12** Check the backup's files. **Expected:** Exports are written (exportManager.execute).
 - [ ] **C4** Read the summary. **Expected:** It names the branch and a short commit id, which match GitHub.
@@ -77,7 +77,7 @@ For 0.7.0 and later. Assumptions 27–32 in `tests/fakes/README.md`.
 - [ ] **H2** Change the files to include. **Expected:** The Format settings table rebuilds correctly.
 - [ ] **H3** Use the Repository list and Files to include. **Expected:** Repository selects one item; Files to include allows several.
 - [ ] **H4** Choose another saved repository. **Expected:** Its saved settings fill in, without extra questions.
-- [ ] **H18** Look at the Repository group. **Expected:** Edit Repository and Remove Repository are laid out sensibly.
+- [ ] **H18** With a saved repository selected, open Manage repository. **Expected:** Check My Setup, Edit Repository and Remove Repository are there and laid out sensibly; Edit Repository shows its fields in the same group.
 - [ ] **U1** Open the dialog with a saved repository and an open design. **Expected:** OK reads Back up now and is greyed out until What changed? is filled in; the line under the files says what is missing and disappears once complete.
 - [ ] **U2** Open the dialog twice. **Expected:** What changed? is empty every time.
 - [ ] **U3** Look at the toolbar button and Utilities → Add-Ins in light and dark themes, at 100 % and at 150 % or more display scale. **Expected:** The blue cube with the orange branch is legible everywhere; the same icon is in the Add-Ins list. Screenshots recorded.
@@ -86,6 +86,7 @@ For 0.7.0 and later. Assumptions 27–32 in `tests/fakes/README.md`.
 - [ ] **U6** Look at the Design line before and after an unsaved edit. **Expected:** It shows the name and "Fusion version: vN"; after the edit, "with unsaved changes" and the note about Fusion's own history.
 - [ ] **U7** Change repository, Advanced → Backup branch, and Separate branch per backup. **Expected:** Saves to changes accordingly.
 - [ ] **H19** Note the latest commit on GitHub. Open the dialog with that repository selected and fill in What changed?, so that Back up now is enabled. Don't click it: start another Fusion command instead (for example Create Sketch), then leave that command with Esc. **Expected:** The dialog closes and no backup starts: no notice, no progress window, no summary, and no new commit or branch on GitHub. The dialog opens again afterwards.
+- [ ] **H20** Open the dialog with the saved repository selected. Open Advanced. Then choose Set up a new GitHub repository… in the Repository list. **Expected:** At the size the dialog opens, every label and value can be read without being cut off. For a saved repository, Manage repository, Advanced and Help & Privacy are closed and no blank rows are left where a status line is empty. For a new repository, the first-backup steps are one to a line above the fields. Record the Windows display scaling.
 
 ## 5. New repository and first-time setup
 
@@ -127,7 +128,7 @@ Use the second private test repository, or the first with a new local folder.
 
 ## 8. Linked components and restoring them (R-06)
 
-- [ ] **J1** Insert the second design as a linked component, choose Fusion design and back up; answer No, then repeat and answer Yes. **Expected:** The question names the linked component and says the .f3z can include the linked designs' content, which this push publishes to the repository (R-28); No pushes nothing; Yes pushes <design>.f3z (not .f3z.f3d) and HISTORY.md has the linked-components note. If the summary says Fusion couldn't write an .f3z, record the technical details.
+- [ ] **J1** Insert the second design as a linked component, choose Fusion design and back up; answer No, then repeat and answer Yes. **Expected:** The question is on top with no progress window over it, and its buttons can be clicked. It names the linked component and says the .f3z can include the linked designs' content, which this push publishes to the repository (R-28); No pushes nothing; Yes pushes <design>.f3z (not .f3z.f3d) and HISTORY.md has the linked-components note. If the summary says Fusion couldn't write an .f3z, record the technical details.
 - [ ] **H17** Include a nested linked component and a broken link (a linked design you moved or deleted). **Expected:** Both are detected or reported; nothing crashes.
 - [ ] **J2** Download that .f3z (or .f3d) and open it in Fusion, ideally in a project or account without the linked design. **Expected:** Record whether the linked component's geometry is present and whether the linked design came with it. This decides the warning's wording and R-06.
 
@@ -140,7 +141,7 @@ Use a large export (several formats, high STL refinement) or a slow network so a
 - [ ] **I2** Press the progress window's Cancel button before the backup reaches GitHub. **Expected:** The Cancel button is there and responds; "nothing was pushed"; no new commit or branch on GitHub.
 - [ ] **H14** Cancel after a question has hidden and re-shown the progress window. **Expected:** Cancel works (wasCancelled).
 - [ ] **I3** Cancel just after GitHub accepted the backup (large export). **Expected:** The message says it did reach GitHub, naming the branch.
-- [ ] **I5** With separate branches, use Use this branch instead with an existing branch. **Expected:** The question appears on top; the backup continues after the answer.
+- [ ] **I5** With separate branches, use Use this branch instead with an existing branch. **Expected:** The question appears on top, with no progress window on screen while it is open; the progress window returns and the backup continues after the answer.
 - [ ] **H15** Watch questions and messages during background backups. **Expected:** They appear on top, not behind the progress window.
 - [ ] **H9** As H15. **Expected:** The progress window hides for questions and comes back.
 - [ ] **I6** Close the design's document during a backup. **Expected:** The backup finishes or fails cleanly; Fusion doesn't crash.

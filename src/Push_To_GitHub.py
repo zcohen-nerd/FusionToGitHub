@@ -308,7 +308,9 @@ class GitCommandCreatedEventHandler(adsk.core.CommandCreatedEventHandler):
             else:
                 print(traceback.format_exc())
             if local_ui_ref:
-                local_ui_ref.messageBox(
+                # Through the bridge when there is one, so the message closes
+                # the progress window of a backup that is running (DEF-002).
+                (bridge.ui if bridge is not None else local_ui_ref).messageBox(
                     error_catalog.unexpected_error("opening the Push to GitHub dialog", exc), CMD_NAME
                 )
 

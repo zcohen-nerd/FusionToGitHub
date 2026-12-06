@@ -22,15 +22,20 @@ to get a version back, the [backup and restore guide](RESTORE.md).
 | Part | Shown | What it's for |
 |---|---|---|
 | Design | Always | Which design is backed up, and its Fusion version |
-| Repository | Always | Where on GitHub it goes; set up, edit or remove repositories; Check My Setup |
+| Repository | Always | Where on GitHub it goes; set up a new repository |
 | What changed? | Always | Your note for this backup (required) |
 | Files to include | Always | Which file types to export |
+| Manage repository | Collapsed (open while you set up a new repository) | Check My Setup; edit or remove the saved repository |
 | Advanced | Collapsed | How backups are recorded in Git, folder layout, stored token |
 | Help & Privacy | Collapsed | Privacy policy, log file |
 
 **Back up now** stays greyed out until everything a backup needs is filled in.
 The line under *Files to include* says what is missing, for example *"Before
 backing up: Describe what changed (What changed?)."*
+
+For an everyday backup you only need the top of the dialog: check the
+repository, type what changed, click **Back up now**. The dialog can be
+resized by dragging its edge.
 
 ## Design
 
@@ -75,7 +80,7 @@ repository's main branch › designs/Bracket/*.
 
 ### Edit Repository…
 
-Change a saved repository's name in this list, its GitHub address or its local
+In **Manage repository**. Change a saved repository's name in this list, its GitHub address or its local
 folder; click **Save Changes**. Pressing **Edit Repository…** again cancels.
 
 - When you change the address, the add-in asks whether to point the local
@@ -90,13 +95,13 @@ folder; click **Save Changes**. Pressing **Edit Repository…** again cancels.
 
 ### Remove Repository…
 
-Forgets a saved repository in this add-in. The local folder, the repository on
+In **Manage repository**. Forgets a saved repository in this add-in. The local folder, the repository on
 GitHub and every backup in it are **not touched**; you can add it again later.
 If a token is stored for it, you're asked separately whether to delete it too.
 
 ### Check My Setup…
 
-Checks everything a backup needs, without backing anything up:
+In **Manage repository**. Checks everything a backup needs, without backing anything up:
 
 - Git: whether it's installed, where, and its version (2.30 or newer is
   recommended).
