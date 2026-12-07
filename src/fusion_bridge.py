@@ -14,6 +14,7 @@ the summary, never a reference to the dialog or its inputs.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import posixpath
@@ -152,6 +153,142 @@ def failed_text(git_result_missing: bool, warnings, error: str = "") -> str:
     return "\n".join(lines)
 
 
+# -- the progress window, and prompts -------------------------------------------
+
+
+class PromptUI:
+    """Fusion's ``UserInterface`` with one rule added: a prompt has the screen to itself.
+
+    ``messageBox`` and ``inputBox`` close the progress window before they
+    open (``ProgressWindow.prompt``). Everything else is Fusion's own object.
+    """
+
+    def __init__(self, ui, window: "ProgressWindow"):
+        self._ui = ui
+        self._window = window
+
+    def __bool__(self) -> bool:
+        return self._ui is not None
+
+    def __getattr__(self, name: str):
+        return getattr(self._ui, name)
+
+    def messageBox(self, *args, **kwargs):  # noqa: N802  (Fusion's name)
+        with self._window.prompt():
+            return self._ui.messageBox(*args, **kwargs)
+
+    def inputBox(self, *args, **kwargs):  # noqa: N802  (Fusion's name)
+        with self._window.prompt():
+            return self._ui.inputBox(*args, **kwargs)
+
+
+class ProgressWindow:
+    """The add-in's one progress window, kept clear of everything the user must answer.
+
+    In Fusion, 0.9.4 showed a progress window over a question whose buttons
+    then couldn't be reached (DEF-002). The window had been hidden part-way
+    and kept, and the question came next. So:
+
+    - there is one progress window, and this class owns it;
+    - every prompt (message box, question, input box, folder dialog) runs
+      inside ``prompt()``: the window is closed first, nothing can show it
+      while the prompt is open, and ``after_prompt`` lets the owner show it
+      again once the user has answered;
+    - closing finishes the bar, hides the window and lets go of Fusion's
+      object, as Autodesk's sample does at the end of its work. Each showing
+      is a new ``ProgressDialog``; none is hidden and shown again.
+
+    Main thread only, like everything that touches Fusion's UI.
+    """
+
+    def __init__(self, ui, logger: Optional[logging.Logger] = None):
+        self._ui = ui
+        self.logger = logger
+        self.dialog = None  # Fusion's ProgressDialog while the window is on screen
+        self._prompts = 0  # prompts open now; they can nest (see WorkerBridge.handle)
+        # Set by the owner: called before the window closes for a prompt, and
+        # when the last open prompt has been answered.
+        self.before_prompt: Optional[Callable[[], None]] = None
+        self.after_prompt: Optional[Callable[[], None]] = None
+        self.ui = PromptUI(ui, self)
+
+    @property
+    def prompt_open(self) -> bool:
+        return self._prompts > 0
+
+    @property
+    def was_cancelled(self) -> bool:
+        """True once the user has pressed Cancel in the window now on screen."""
+        return self.dialog is not None and bool(self.dialog.wasCancelled)
+
+    def show(self, text: str, cancellable: bool = False) -> bool:
+        """Show the window with *text*. Does nothing, and returns False, while a prompt is open."""
+        if self._prompts:
+            return False
+        self.close()
+        try:
+            dialog = self._ui.createProgressDialog()
+            # An ordinary, opaque window. A translucent one (asked for until
+            # 0.9.4) leaves the text and the button floating over the model
+            # (DEF-003). False is Fusion's default and what Autodesk's sample sets.
+            dialog.isBackgroundTranslucent = False
+            # Fusion leaves the Cancel button out unless asked for it
+            # ("false by default"); without it wasCancelled never becomes
+            # True and the push can't be stopped (audit IA-01).
+            dialog.isCancelButtonShown = bool(cancellable)
+            dialog.cancelButtonText = "Cancel" if cancellable else ""
+            dialog.show(PROGRESS_TITLE, text, 0, 1, 0)
+        except Exception:
+            if self.logger:
+                self.logger.exception("Couldn't show the progress window")
+            return False
+        self.dialog = dialog
+        return True
+
+    def set_message(self, text: str) -> None:
+        if self.dialog is not None:
+            self.dialog.message = text
+
+    def close(self) -> None:
+        """Finish, hide and let go of the window. Safe to call when there is none."""
+        dialog, self.dialog = self.dialog, None
+        if dialog is None:
+            return
+        try:
+            dialog.progressValue = dialog.maximumValue
+        except Exception:
+            if self.logger:
+                self.logger.debug("Couldn't finish the progress bar", exc_info=True)
+        try:
+            dialog.hide()
+        except Exception:
+            if self.logger:
+                self.logger.exception("Couldn't hide the progress window")
+
+    @contextlib.contextmanager
+    def prompt(self):
+        """Wrap anything that waits for the user: the progress window is off the screen meanwhile."""
+        if not self._prompts:
+            self._call(self.before_prompt)
+        self.close()
+        self._prompts += 1
+        try:
+            yield
+        finally:
+            self._prompts -= 1
+            if not self._prompts:
+                self._call(self.after_prompt)
+
+    def _call(self, hook: Optional[Callable[[], None]]) -> None:
+        if hook is None:
+            return
+        try:
+            hook()
+        except Exception:
+            if self.logger:
+                self.logger.exception("A progress window hook failed")
+
+
 # -- the bridge -----------------------------------------------------------------
 
 
@@ -173,11 +310,16 @@ class PushEventHandler(adsk.core.CustomEventHandler):
 
 
 class WorkerBridge:
-    """Owns the custom event, the running worker and its progress dialog."""
+    """Owns the custom event, the running worker and the progress window."""
 
     def __init__(self, app, ui, event_id: str, title: str, logger: Optional[logging.Logger] = None):
         self.app = app
-        self.ui = ui
+        # The dialog shares this window (its export progress) and this ui,
+        # so every prompt of the add-in closes the same progress window.
+        self.window = ProgressWindow(ui, logger)
+        self.window.before_prompt = self._check_cancel
+        self.window.after_prompt = self._resume_progress
+        self.ui = self.window.ui
         self.event_id = event_id
         self.title = title
         self.logger = logger
@@ -186,8 +328,12 @@ class WorkerBridge:
         self._handler: Optional[PushEventHandler] = None
         self.worker: Optional[PushWorker] = None
         self.job: Optional[PushJob] = None
-        self.progress = None
         self._cancel_shown = False
+
+    @property
+    def progress(self):
+        """Fusion's ProgressDialog while the progress window is on screen, else None."""
+        return self.window.dialog
 
     # -- lifetime (main thread) ------------------------------------------------
 
@@ -198,7 +344,11 @@ class WorkerBridge:
         try:
             event = self.app.registerCustomEvent(self.event_id)
         except Exception:
-            # Left registered by an earlier copy of this add-in that didn't stop cleanly.
+            event = None
+        if not event:
+            # Left registered by an earlier copy of this add-in that didn't stop
+            # cleanly. Fusion documents a null result for an id that is taken;
+            # an exception is treated the same way.
             try:
                 self.app.unregisterCustomEvent(self.event_id)
                 event = self.app.registerCustomEvent(self.event_id)
@@ -207,6 +357,8 @@ class WorkerBridge:
                     self.logger.exception("Couldn't register the custom event %s", self.event_id)
                 return False
         if not event:
+            if self.logger:
+                self.logger.error("Couldn't register the custom event %s", self.event_id)
             return False
         handler = PushEventHandler(self)
         event.add(handler)
@@ -222,7 +374,7 @@ class WorkerBridge:
             stopped = self.worker.shutdown(timeout)
             if not stopped and self.logger:
                 self.logger.warning("The background push did not stop within %.0f s.", timeout)
-        self._hide_progress()
+        self.window.close()
         self.worker = None
         self.job = None
         if self.registered:
@@ -253,9 +405,8 @@ class WorkerBridge:
             return
         if self.logger:
             self.logger.warning("The previous push ended without reporting back; it no longer blocks new pushes.")
-        self._hide_progress()
-        self.progress = None
         self.job = self.worker = None
+        self.window.close()
 
     def start(self, controller, plan, job: PushJob, on_finish: Optional[Callable[[], None]] = None) -> PushWorker:
         """Start a background push. Raises WorkerBusy if one is running (or RuntimeError)."""
@@ -267,12 +418,12 @@ class WorkerBridge:
         worker = PushWorker(controller, plan, self.post, self.logger, on_finish=on_finish)
         self.job, self.worker = job, worker
         self._cancel_shown = False
-        self._show_progress(self._progress_message())
+        self._show_progress()
         try:
             worker.start()
         except BaseException:
             self.job = self.worker = None
-            self._hide_progress()
+            self.window.close()
             raise
         return worker
 
@@ -295,67 +446,56 @@ class WorkerBridge:
         if kind == "tick":
             self._check_cancel()
         elif kind == "step":
-            if self.progress is not None and not worker.cancel_requested:
-                self.progress.message = message.get("text", "")
+            if not worker.cancel_requested:
+                self.window.set_message(message.get("text", ""))
         elif kind == "confirm":
-            self._hide_progress()
+            # self.ui closes the progress window while the question is open
+            # and _resume_progress shows it again afterwards (DEF-002).
             answer = self.ui.messageBox(
                 message.get("text", ""), self.title, adsk.core.MessageBoxButtonTypes.YesNoButtonType
             )
             worker.answer(message.get("id"), answer == adsk.core.DialogResults.DialogYes)
-            if self.worker is worker:  # not finished while the question was open
-                self._show_progress(self._progress_message())
         elif kind in ("warn", "error"):
-            self._hide_progress()
             text = message.get("text", "")
             if kind == "error":
                 text = error_catalog.explain(text)
             self.ui.messageBox(text, self.title)
-            if self.worker is worker:  # not finished while the message was open
-                self._show_progress(self._progress_message())
         elif kind in ("done", "failed"):
             self._finish(message)
 
     def _check_cancel(self) -> None:
-        progress = self.progress
-        if progress is None or self.worker is None or self.worker.cancel_requested:
+        """Pass a pressed Cancel on to the worker. Also runs before the window closes for a prompt,
+
+        so a Cancel pressed just before a question isn't lost with the window.
+        """
+        if self.worker is None or self.worker.cancel_requested:
             return
-        if progress.wasCancelled:
+        if self.window.was_cancelled:
             if self.logger:
                 self.logger.info("Push cancelled by the user")
             self.worker.cancel()
-            progress.message = "Cancelling…"
+            self.window.set_message("Cancelling…")
 
     def _progress_message(self) -> str:
         if self.worker is not None and self.worker.cancel_requested:
             return "Cancelling…"
         return "Checking your setup…" if self.job is not None and self.job.kind == "setup_check" else "Pushing to GitHub…"
 
-    def _show_progress(self, text: str) -> None:
-        try:
-            if self.progress is None:
-                self.progress = self.ui.createProgressDialog()
-                self.progress.isBackgroundTranslucent = True
-                self.progress.cancelButtonText = "Cancel"
-            self.progress.show(PROGRESS_TITLE, text, 0, 1, 0)
-        except Exception:
-            if self.logger:
-                self.logger.exception("Couldn't show the push progress")
+    def _show_progress(self) -> None:
+        """The running job's progress window, with its Cancel button (audit IA-01)."""
+        self.window.show(self._progress_message(), cancellable=True)
 
-    def _hide_progress(self) -> None:
-        if self.progress is None:
-            return
-        try:
-            if self.progress.isShowing:
-                self.progress.hide()
-        except Exception:
-            pass
+    def _resume_progress(self) -> None:
+        """A prompt has been answered: show the progress again if a job is still running."""
+        if self.worker is not None and self.job is not None:
+            self._show_progress()
 
     def _finish(self, message: Dict[str, Any]) -> None:
         job = self.job or PushJob(repo_name="")
-        self._hide_progress()
-        self.progress = None
+        # No job from here on, so nothing shows the progress window again
+        # behind the summary and the question about the link.
         self.job = self.worker = None
+        self.window.close()
         if job.kind == "setup_check":
             self._finish_setup_check(job, message)
             return
@@ -429,6 +569,8 @@ __all__ = [
     "backup_link",
     "EVENT_SUFFIX",
     "NOTHING_PUSHED",
+    "ProgressWindow",
+    "PromptUI",
     "PushEventHandler",
     "PushJob",
     "WorkerBridge",

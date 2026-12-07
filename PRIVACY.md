@@ -37,6 +37,12 @@ repository address you configured (for example `github.com/you/designs`):
 | **A history file per design** | A `HISTORY.md` in the design's folder listing each backup: date and time, design name, branch, your note, the file names, and which Fusion version of the design it was (for example "v12 with unsaved changes"). Since 0.7.0 it also carries a hidden marker: a 16-character hash of the design's Fusion document id (not the id itself), so the add-in can tell designs with the same name apart. The marker is the same in every repository the design is backed up to, so someone who can see two such repositories can tell they hold the same design (not which design it is). Versions before 0.6.0 kept one `CHANGELOG.md` for the whole repository instead. |
 | **Branch names** | The branch backups go to: the repository's main branch or a backup branch you chose, or, with "Separate branch per backup", a new branch such as `fusion-export/Bracket-20261127-101500`. |
 
+Since 0.9.3 the add-in checks before every backup that the folder's Git
+settings name that one repository as the only address to send to, and
+refuses the backup if they don't. The check has limits, listed in
+[SECURITY.md](SECURITY.md#where-a-backup-is-sent). Tags in the local folder
+are never sent.
+
 The receiving service (normally **GitHub, Inc.**) handles this data under its
 own terms and privacy statement. **If the repository is public, anyone can see
 and download everything you push**, and copies can remain in forks and clones
@@ -92,4 +98,4 @@ Changes to this policy are listed in the [CHANGELOG](CHANGELOG.md). Questions:
 open an [issue](https://github.com/zcohen-nerd/FusionToGitHub/issues), or see
 [SECURITY.md](SECURITY.md) for anything sensitive.
 
-*Last updated: 2026-11-28 (version 0.8.0, in development; the current release is 0.4.0, which doesn't have the design marker, Check My Setup or the per-command credential file).*
+*Last updated: 2026-12-06 (version 0.9.5 is in verification; the current release is 0.4.0, which doesn't have the design marker, Check My Setup, the per-command credential file or the check of where a backup is sent).*

@@ -8,7 +8,7 @@ order to run them in is [`MANUAL_CHECKLIST.md`](MANUAL_CHECKLIST.md). A criterio
 only *Pass* when it was seen in real Fusion (or on GitHub) and the evidence is recorded:
 simulated tests never count.
 
-**Status:** 112 criteria (102 mandatory) — Not Run: 112, Pass: 0, Fail: 0, Blocked: 0.
+**Status:** 117 criteria (107 mandatory) — Not Run: 117, Pass: 0, Fail: 0, Blocked: 0.
 
 | Workflow | Criteria | Mandatory | Pass | Fail | Blocked | Not Run |
 |---|---|---|---|---|---|---|
@@ -16,17 +16,17 @@ simulated tests never count.
 | [02. Upgrade from the latest public release (0.4.0)](#02-upgrade-from-the-latest-public-release-040) | 5 | 5 | 0 | 0 | 0 | 5 |
 | [03. Same-process update, rollback and Run on Startup](#03-same-process-update-rollback-and-run-on-startup) | 3 | 3 | 0 | 0 | 0 | 3 |
 | [04. First-time setup and Git authentication](#04-first-time-setup-and-git-authentication) | 6 | 5 | 0 | 0 | 0 | 6 |
-| [05. Repository and profile management](#05-repository-and-profile-management) | 9 | 8 | 0 | 0 | 0 | 9 |
+| [05. Repository and profile management](#05-repository-and-profile-management) | 10 | 9 | 0 | 0 | 0 | 10 |
 | [06. Continuous revision history and snapshot modes](#06-continuous-revision-history-and-snapshot-modes) | 5 | 4 | 0 | 0 | 0 | 5 |
-| [07. CAD export formats](#07-cad-export-formats) | 4 | 3 | 0 | 0 | 0 | 4 |
+| [07. CAD export formats](#07-cad-export-formats) | 5 | 4 | 0 | 0 | 0 | 5 |
 | [08. Linked-component recovery](#08-linked-component-recovery) | 3 | 3 | 0 | 0 | 0 | 3 |
 | [09. STL units and per-body exports](#09-stl-units-and-per-body-exports) | 3 | 3 | 0 | 0 | 0 | 3 |
 | [10. Background execution, cancellation and responsiveness](#10-background-execution-cancellation-and-responsiveness) | 10 | 10 | 0 | 0 | 0 | 10 |
 | [11. Data integrity and failure recovery](#11-data-integrity-and-failure-recovery) | 6 | 6 | 0 | 0 | 0 | 6 |
-| [12. Credential security and privacy](#12-credential-security-and-privacy) | 12 | 12 | 0 | 0 | 0 | 12 |
+| [12. Credential security and privacy](#12-credential-security-and-privacy) | 13 | 13 | 0 | 0 | 0 | 13 |
 | [13. Restoring an earlier design version](#13-restoring-an-earlier-design-version) | 2 | 2 | 0 | 0 | 0 | 2 |
 | [14. Duplicate installation and add-in lifecycle](#14-duplicate-installation-and-add-in-lifecycle) | 8 | 8 | 0 | 0 | 0 | 8 |
-| [15. User interface and branding](#15-user-interface-and-branding) | 15 | 15 | 0 | 0 | 0 | 15 |
+| [15. User interface and branding](#15-user-interface-and-branding) | 17 | 17 | 0 | 0 | 0 | 17 |
 | [16. Network interruption](#16-network-interruption) | 3 | 3 | 0 | 0 | 0 | 3 |
 | [17. Community Store compatibility](#17-community-store-compatibility) | 2 | 0 | 0 | 0 | 0 | 2 |
 | [18. macOS](#18-macos) | 4 | 0 | 0 | 0 | 0 | 4 |
@@ -164,10 +164,10 @@ simulated tests never count.
 
 ### B1 — Not Run
 
-- **Requirement / risk:** BUG-01
-- **Prerequisites:** — (run in campaign step 5)
+- **Requirement / risk:** BUG-01; audit IA-13
+- **Prerequisites:** Signed out of GitHub in Git (no saved sign-in for github.com), if you can arrange it (run in campaign step 5)
 - **Procedure:** Set up a new repository: paste the address, leave Name in this list blank, accept the suggested folder, describe the change, Back up now.
-- **Expected:** Setup succeeds; the repository is listed under its name from the address.
+- **Expected:** Setup succeeds; the repository is listed under its name from the address. Record how long Fusion waited with no progress shown, whether GitHub's sign-in window appeared and where, and whether the User Guide describes what you saw.
 - **Actual:** —
 - **Evidence:** —
 - **Defect:** —
@@ -267,6 +267,16 @@ simulated tests never count.
 - **Evidence:** —
 - **Defect:** —
 
+### C9 — Not Run
+
+- **Requirement / risk:** Q11; R-24; audit IA-08
+- **Prerequisites:** A saved design that has been backed up before (run in campaign step 7)
+- **Procedure:** Put Fusion in offline mode (or disconnect the network), open that design from the offline cache and start a backup. Reconnect afterwards.
+- **Expected:** Record what happens: the backup is refused or fails with a readable message, or it goes to the design's existing folder. It must not silently create a second folder, Name (2). If it does, record it as a defect (audit IA-08).
+- **Actual:** —
+- **Evidence:** —
+- **Defect:** —
+
 ### E1 — Not Run
 
 - **Requirement / risk:** R-23
@@ -279,10 +289,10 @@ simulated tests never count.
 
 ### E2 — Not Run
 
-- **Requirement / risk:** REL-10
+- **Requirement / risk:** REL-10; audit IA-02
 - **Prerequisites:** — (run in campaign step 11)
 - **Procedure:** Edit → change the address → No to updating the local folder.
-- **Expected:** The folder's Git remote is unchanged.
+- **Expected:** The question says backups will be refused until the two addresses agree; the folder's Git remote is unchanged; a backup is then refused, naming both addresses; Check My Setup reports the same problem. Put the address back afterwards.
 - **Actual:** —
 - **Evidence:** —
 - **Defect:** —
@@ -407,6 +417,16 @@ simulated tests never count.
 - **Evidence:** —
 - **Defect:** —
 
+### C10 — Not Run
+
+- **Requirement / risk:** Invariant I1; audit IA-03
+- **Prerequisites:** — (run in campaign step 7)
+- **Procedure:** In the local folder: `git tag -a local-only -m test` and `git config --local push.followTags true`. Back up, look at the repository's tags on GitHub, then undo both (`git tag -d local-only`, `git config --local --unset push.followTags`).
+- **Expected:** The backup succeeds; GitHub has no `local-only` tag and its existing tags are unchanged; the local tag is still there before you delete it.
+- **Actual:** —
+- **Evidence:** —
+- **Defect:** —
+
 ### C8 *(if available)* — Not Run
 
 - **Requirement / risk:** R-26 (files open)
@@ -424,10 +444,10 @@ simulated tests never count.
 
 ### J1 — Not Run
 
-- **Requirement / risk:** R-06; R-28; BUG-02; assumption 33
+- **Requirement / risk:** R-06; R-28; BUG-02; assumption 33; DEF-002
 - **Prerequisites:** — (run in campaign step 8)
 - **Procedure:** Insert the second design as a linked component, choose Fusion design and back up; answer No, then repeat and answer Yes.
-- **Expected:** The question names the linked component and says the .f3z can include the linked designs' content, which this push publishes to the repository (R-28); No pushes nothing; Yes pushes <design>.f3z (not .f3z.f3d) and HISTORY.md has the linked-components note. If the summary says Fusion couldn't write an .f3z, record the technical details.
+- **Expected:** The question is on top with no progress window over it, and its buttons can be clicked. It names the linked component and says the .f3z can include the linked designs' content, which this push publishes to the repository (R-28); No pushes nothing; Yes pushes <design>.f3z (not .f3z.f3d) and HISTORY.md has the linked-components note. If the summary says Fusion couldn't write an .f3z, record the technical details.
 - **Actual:** —
 - **Evidence:** —
 - **Defect:** —
@@ -494,10 +514,10 @@ simulated tests never count.
 
 ### C5 — Not Run
 
-- **Requirement / risk:** Q6; R-04
+- **Requirement / risk:** Q6; R-04; audit IA-01; DEF-003
 - **Prerequisites:** — (run in campaign step 3)
 - **Procedure:** Click Back up now.
-- **Expected:** The dialog closes when the backup starts; progress messages change and the result appears when it finishes.
+- **Expected:** The dialog closes when the backup starts; a progress window with an ordinary background (not see-through) and a Cancel button appears; progress messages change and the result appears when it finishes.
 - **Actual:** —
 - **Evidence:** —
 - **Defect:** —
@@ -534,10 +554,10 @@ simulated tests never count.
 
 ### I2 — Not Run
 
-- **Requirement / risk:** I4 truthful results
+- **Requirement / risk:** I4 truthful results; audit IA-01
 - **Prerequisites:** — (run in campaign step 9)
-- **Procedure:** Cancel before the backup reaches GitHub.
-- **Expected:** "nothing was pushed"; no new commit or branch on GitHub.
+- **Procedure:** Press the progress window's Cancel button before the backup reaches GitHub.
+- **Expected:** The Cancel button is there and responds; "nothing was pushed"; no new commit or branch on GitHub.
 - **Actual:** —
 - **Evidence:** —
 - **Defect:** —
@@ -564,10 +584,10 @@ simulated tests never count.
 
 ### I5 — Not Run
 
-- **Requirement / risk:** Assumption 26
+- **Requirement / risk:** Assumption 26; DEF-002
 - **Prerequisites:** — (run in campaign step 9)
 - **Procedure:** With separate branches, use Use this branch instead with an existing branch.
-- **Expected:** The question appears on top; the backup continues after the answer.
+- **Expected:** The question appears on top, with no progress window on screen while it is open; the progress window returns and the backup continues after the answer.
 - **Actual:** —
 - **Evidence:** —
 - **Defect:** —
@@ -738,6 +758,16 @@ simulated tests never count.
 - **Prerequisites:** — (run in campaign step 10)
 - **Procedure:** `git config --local remote.origin.pushurl https://github.com/<you>/<another-repo>.git`, back up with the token, then unset it.
 - **Expected:** Refused ("would send the push to …").
+- **Actual:** —
+- **Evidence:** —
+- **Defect:** —
+
+### R2b — Not Run
+
+- **Requirement / risk:** R-21; audit IA-02
+- **Prerequisites:** A second private test repository (run in campaign step 10)
+- **Procedure:** `git config --local --add remote.origin.url https://github.com/<you>/<another-repo>.git` in the local folder (Git would now send to both), back up with the token, turn Use stored token off and back up again, then remove it: `git config --local --unset remote.origin.url another-repo`.
+- **Expected:** Refused both times before anything is sent ("more than one address to send to"); the other repository receives nothing; the token is not used. After removing the address a backup works.
 - **Actual:** —
 - **Evidence:** —
 - **Defect:** —
@@ -939,10 +969,10 @@ simulated tests never count.
 
 ### H18 — Not Run
 
-- **Requirement / risk:** S3 review
+- **Requirement / risk:** S3 review; DEF-004
 - **Prerequisites:** — (run in campaign step 4)
-- **Procedure:** Look at the Repository group.
-- **Expected:** Edit Repository and Remove Repository are laid out sensibly.
+- **Procedure:** With a saved repository selected, open Manage repository.
+- **Expected:** Check My Setup, Edit Repository and Remove Repository are there and laid out sensibly; Edit Repository shows its fields in the same group.
 - **Actual:** —
 - **Evidence:** —
 - **Defect:** —
@@ -1017,6 +1047,26 @@ simulated tests never count.
 - **Evidence:** —
 - **Defect:** —
 
+### H19 — Not Run
+
+- **Requirement / risk:** R-30; assumption 18
+- **Prerequisites:** A repository that has been backed up to before (its publication notice answered) (run in campaign step 4)
+- **Procedure:** Note the latest commit on GitHub. Open the dialog with that repository selected and fill in What changed?, so that Back up now is enabled. Don't click it: start another Fusion command instead (for example Create Sketch), then leave that command with Esc.
+- **Expected:** The dialog closes and no backup starts: no notice, no progress window, no summary, and no new commit or branch on GitHub. The dialog opens again afterwards.
+- **Actual:** —
+- **Evidence:** —
+- **Defect:** —
+
+### H20 — Not Run
+
+- **Requirement / risk:** DEF-004
+- **Prerequisites:** A saved repository. Don't resize the dialog first (run in campaign step 4)
+- **Procedure:** Open the dialog with the saved repository selected. Open Advanced. Then choose Set up a new GitHub repository… in the Repository list.
+- **Expected:** At the size the dialog opens, every label and value can be read without being cut off. For a saved repository, Manage repository, Advanced and Help & Privacy are closed and no blank rows are left where a status line is empty. For a new repository, the first-backup steps are one to a line above the fields. Record the Windows display scaling.
+- **Actual:** —
+- **Evidence:** —
+- **Defect:** —
+
 ### H6 — Not Run
 
 - **Requirement / risk:** Assumption 6
@@ -1064,10 +1114,10 @@ simulated tests never count.
 
 ### F4 — Not Run
 
-- **Requirement / risk:** I5; R-04
+- **Requirement / risk:** I5; R-04; audit IA-04
 - **Prerequisites:** — (run in campaign step 11)
 - **Procedure:** Start a large backup, then disconnect the network while it is sending.
-- **Expected:** It fails with a readable message within the time limit (or reports it couldn't tell whether it arrived); Fusion stays responsive; reconnect and back up again succeeds.
+- **Expected:** It fails with a readable message within the time limit. The message says GitHub didn't receive the backup, or that it couldn't be confirmed whether it arrived: compare it with the repository on GitHub, which it must not contradict. Fusion stays responsive. Reconnect; if GitHub doesn't have the backup, back up again: it succeeds, and the backup is in the history once.
 - **Actual:** —
 - **Evidence:** —
 - **Defect:** —

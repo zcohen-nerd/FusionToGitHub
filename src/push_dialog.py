@@ -46,7 +46,7 @@ from .dialog_helpers import (
     setup_new_repository,
     validate_repo_inputs,
 )
-from .fusion_bridge import BUSY_TEXT, NOTHING_PUSHED, PushJob, WorkerBusy
+from .fusion_bridge import BUSY_TEXT, NOTHING_PUSHED, ProgressWindow, PushJob, WorkerBusy
 from .fusion_export import (
     AVAILABLE_FORMATS,
     DEFAULT_FORMATS,
@@ -93,6 +93,20 @@ DIALOG_TITLE_CONFIG_ERROR = "Settings problem"
 DIALOG_TITLE_GIT_NOT_FOUND = "Git not found"
 OK_BUTTON_TEXT = "Back up now"
 COMMIT_PROMPT = "What changed?"
+# (width, height) for Command.setDialogInitialSize / setDialogMinimumSize.
+# Wide enough for the longest labels beside a repository address; no taller
+# than fits a small laptop screen (Fusion scrolls a longer dialog).
+DIALOG_INITIAL_SIZE = (540, 600)
+DIALOG_MINIMUM_SIZE = (440, 320)
+MANAGE_GROUP_NAME = "Manage repository"
+# A text box takes basic HTML; <br /> starts a new line.
+FIRST_BACKUP_HELP = (
+    "<b>First backup</b><br />"
+    "1. Create a repository on github.com (private is best).<br />"
+    "2. Paste its address below.<br />"
+    "3. Describe what changed, then click Back up now.<br />"
+    f"Check My Setup, under {MANAGE_GROUP_NAME}, tests everything first."
+)
 
 
 @dataclass
@@ -167,7 +181,13 @@ class PushDialog:
     def __init__(self, ctx: DialogContext, command):
         self.ctx = ctx
         self.command = command
-        self.ui = ctx.ui
+        # One progress window for the whole add-in: the bridge's when there
+        # is a bridge, so a message from this dialog also closes the progress
+        # of a backup that is running. self.ui is Fusion's UserInterface
+        # behind the rule that a prompt closes that window first (DEF-002).
+        window = getattr(ctx.bridge, "window", None)
+        self.progress = window if isinstance(window, ProgressWindow) else ProgressWindow(ctx.ui, ctx.logger)
+        self.ui = self.progress.ui
         self.title = ctx.title
         self.logger = ctx.logger
         self.creds = ctx.credentials
@@ -181,6 +201,7 @@ class PushDialog:
         # them: TableCommandInput.clear() only detaches rows, the inputs
         # survive in the command and their ids would collide.
         self.format_settings_ui = {"inputs": [], "generation": 0}
+        self._status_texts: Dict[str, str] = {}
         self.auto_path = True
         self.format_settings_table = None
         self.design = get_fusion_design(ctx.app, self.logger)
@@ -225,12 +246,29 @@ class PushDialog:
     def build(self) -> None:
         cmd = self.command
         cmd.isAutoExecute = False
+        # A backup publishes a design, so it starts from Back up now and from
+        # nothing else. Fusion's default is otherwise: when the user starts
+        # another command while this dialog is open and its inputs are valid,
+        # Fusion executes this command "just the same as if the user clicked
+        # the OK button" (Command.isExecutedWhenPreEmpted, "true (the
+        # default)"). With False, Fusion ends the dialog instead (risk R-30).
+        cmd.isExecutedWhenPreEmpted = False
         cmd.isAutoTerminate = True
         try:
             cmd.okButtonText = OK_BUTTON_TEXT
         except Exception:
             if self.logger:
                 self.logger.debug("This Fusion version can't rename the OK button.")
+        # Fusion's own dialog width cut off this dialog's labels and values
+        # (DEF-004, seen in Fusion with 0.9.4). The initial size applies when
+        # the dialog is first displayed; the user can still resize it.
+        for setter, size in (("setDialogMinimumSize", DIALOG_MINIMUM_SIZE),
+                             ("setDialogInitialSize", DIALOG_INITIAL_SIZE)):
+            try:
+                getattr(cmd, setter)(*size)
+            except Exception:
+                if self.logger:
+                    self.logger.debug("This Fusion version can't size the dialog (%s).", setter)
         inputs = self.inputs = cmd.commandInputs
         meta = self.meta
 
@@ -245,6 +283,11 @@ class PushDialog:
         )
         self.repo_selector.tooltip = "The GitHub repository this design is backed up to."
         self._fill_repo_selector(meta.get("lastSelectedRepo"))
+
+        # Shown while setting up a new repository, above the fields it talks
+        # about; one step to a line (DEF-004).
+        self.help_text_input = repo_inputs.addTextBoxCommandInput("helpText", "", FIRST_BACKUP_HELP, 6, True)
+        self.help_text_input.isFullWidth = True
 
         self.git_url_input = repo_inputs.addStringValueInput("gitUrl", "GitHub address", "")
         self.git_url_input.tooltip = (
@@ -263,43 +306,10 @@ class PushDialog:
         self.git_status_input.isFullWidth = True
         self.conversion_status_input = repo_inputs.addTextBoxCommandInput("conversionStatus", "", "", 2, True)
         self.conversion_status_input.isFullWidth = True
-        self.help_text_input = repo_inputs.addTextBoxCommandInput(
-            "helpText",
-            "",
-            "First backup: 1) create a repository on github.com (private is best), 2) paste its address above, "
-            "3) describe what changed and click Back up now. Check My Setup tests everything first.",
-            3,
-            True,
-        )
-        self.help_text_input.isFullWidth = True
 
         self.destination_input = repo_inputs.addTextBoxCommandInput("destinationText", "Saves to", "", 2, True)
 
-        # Edit / Remove a saved repository.
-        self.edit_repo_button = repo_inputs.addBoolValueInput("editRepo", "Edit Repository…", False, "", False)
-        self.edit_repo_button.isFullWidth = True
-        self.remove_repo_button = repo_inputs.addBoolValueInput("removeRepo", "Remove Repository…", False, "", False)
-        self.remove_repo_button.isFullWidth = True
-        self.remove_repo_button.tooltip = (
-            "Forget this saved repository. The local folder, the GitHub repository and its "
-            "history are not touched."
-        )
-        self.edit_name_input = repo_inputs.addStringValueInput("editRepoName", "Name in this list", "")
-        self.edit_url_input = repo_inputs.addStringValueInput("editGitUrl", "GitHub address", "")
-        self.edit_path_input = repo_inputs.addStringValueInput("editRepoPath", "Local folder", "")
-        self.edit_browse_button = repo_inputs.addBoolValueInput("editBrowse", "Choose folder…", False, "", False)
-        self.edit_save_button = repo_inputs.addBoolValueInput("saveRepoEdit", "Save Changes", False, "", False)
-        self.edit_save_button.isFullWidth = True
-        self.edit_inputs = [
-            self.edit_name_input, self.edit_url_input, self.edit_path_input,
-            self.edit_browse_button, self.edit_save_button,
-        ]
-        check_button = repo_inputs.addBoolValueInput("checkSetup", "Check My Setup…", False, "", False)
-        check_button.isFullWidth = True
-        check_button.tooltip = "Check Git, your GitHub sign-in and this repository, without backing anything up."
-
         current_selection = self.selected_repo_name()
-        self.update_new_repo_visibility(current_selection)
 
         # What changed: required, empty every time (audit UX-10).
         self.commit_input = inputs.addStringValueInput("commitMsgPush", COMMIT_PROMPT, "")
@@ -342,6 +352,39 @@ class PushDialog:
 
         self.summary_input = inputs.addTextBoxCommandInput("validationSummary", "", "", 2, True)
         self.summary_input.isFullWidth = True
+
+        # Everything above is what an everyday backup needs. The groups
+        # below are closed until wanted (DEF-004).
+
+        # Check the setup; edit or remove the saved repository. In a group of
+        # its own, so three wide buttons no longer sit in the middle of the
+        # everyday dialog. Open while a new repository is being set up,
+        # which is when Check My Setup is wanted.
+        manage_group = self.manage_group = inputs.addGroupCommandInput("manageGroup", MANAGE_GROUP_NAME)
+        manage_group.isExpanded = current_selection == ADD_NEW_OPTION
+        manage_inputs = manage_group.children
+        check_button = manage_inputs.addBoolValueInput("checkSetup", "Check My Setup…", False, "", False)
+        check_button.isFullWidth = True
+        check_button.tooltip = "Check Git, your GitHub sign-in and this repository, without backing anything up."
+        self.edit_repo_button = manage_inputs.addBoolValueInput("editRepo", "Edit Repository…", False, "", False)
+        self.edit_repo_button.isFullWidth = True
+        self.remove_repo_button = manage_inputs.addBoolValueInput("removeRepo", "Remove Repository…", False, "", False)
+        self.remove_repo_button.isFullWidth = True
+        self.remove_repo_button.tooltip = (
+            "Forget this saved repository. The local folder, the GitHub repository and its "
+            "history are not touched."
+        )
+        self.edit_name_input = manage_inputs.addStringValueInput("editRepoName", "Name in this list", "")
+        self.edit_url_input = manage_inputs.addStringValueInput("editGitUrl", "GitHub address", "")
+        self.edit_path_input = manage_inputs.addStringValueInput("editRepoPath", "Local folder", "")
+        self.edit_browse_button = manage_inputs.addBoolValueInput("editBrowse", "Choose folder…", False, "", False)
+        self.edit_save_button = manage_inputs.addBoolValueInput("saveRepoEdit", "Save Changes", False, "", False)
+        self.edit_save_button.isFullWidth = True
+        self.edit_inputs = [
+            self.edit_name_input, self.edit_url_input, self.edit_path_input,
+            self.edit_browse_button, self.edit_save_button,
+        ]
+        self.update_new_repo_visibility(current_selection)
 
         # Advanced: how the backup is recorded in Git, and the stored token.
         flow_group = inputs.addGroupCommandInput("flowGroup", "Advanced")
@@ -411,6 +454,7 @@ class PushDialog:
 
         self.flow_status_input = flow_inputs.addTextBoxCommandInput("flowValidationStatus", "", "", 2, True)
         self.flow_status_input.isFullWidth = True
+        self._set_status(self.flow_status_input, "")
 
         log_group = inputs.addGroupCommandInput("logGroup", "Help & Privacy")
         log_group.isExpanded = False
@@ -479,16 +523,32 @@ class PushDialog:
         if self.repo_selector.selectedItem is None and items.count:
             items.item(0).isSelected = True
 
+    def _set_status(self, status_input, text: str, wanted: bool = True) -> None:
+        """Fill a status line, and take it off the dialog while it has nothing to say.
+
+        An empty text box still takes its rows, which made the dialog long
+        and mostly blank (DEF-004). *wanted* is False for a line that belongs
+        to a part of the dialog that isn't shown.
+        """
+        status_input.text = text
+        self._status_texts[status_input.id] = text  # remembered here, not read back from Fusion
+        visible = bool(text) and wanted
+        if status_input.isVisible != visible:
+            status_input.isVisible = visible
+
     def update_new_repo_visibility(self, selection_name: str) -> None:
         show_new_repo = selection_name == ADD_NEW_OPTION
         for item in (
-            self.new_repo_name_input, self.git_url_input, self.git_status_input, self.help_text_input,
+            self.new_repo_name_input, self.git_url_input, self.help_text_input,
             # Saved repositories keep their folder in settings; the path
             # field is only shown while setting up a new one.
-            self.repo_path_input, self.browse_repo_button, self.repo_status_input,
-            self.conversion_status_input,
+            self.repo_path_input, self.browse_repo_button,
         ):
             item.isVisible = show_new_repo
+        for status in (self.git_status_input, self.repo_status_input, self.conversion_status_input):
+            self._set_status(status, self._status_texts.get(status.id, ""), show_new_repo)
+        if show_new_repo:
+            self.manage_group.isExpanded = True
         self.edit_repo_button.isVisible = not show_new_repo
         self.remove_repo_button.isVisible = not show_new_repo
         self.show_edit_fields(False)
@@ -634,10 +694,10 @@ class PushDialog:
     def update_export_subfolder_feedback(self, raw_value: str) -> str:
         try:
             normalized = normalize_export_subfolder(raw_value)
-            self.flow_status_input.text = ""
+            self._set_status(self.flow_status_input, "")
             return normalized
         except ValueError as exc:
-            self.flow_status_input.text = f"Design folders go in: {exc}"
+            self._set_status(self.flow_status_input, f"Design folders go in: {exc}")
             return raw_value
 
     # ------------------------------------------------------------------
@@ -694,8 +754,9 @@ class PushDialog:
             convert_github_url(self.git_url_input.value) if selected == ADD_NEW_OPTION else "",
             ADD_NEW_OPTION,
         )
-        self.repo_status_input.text = validation["messages"]["path"][0]
-        self.git_status_input.text = validation["messages"]["git"][0] if selected == ADD_NEW_OPTION else ""
+        is_new = selected == ADD_NEW_OPTION
+        self._set_status(self.repo_status_input, validation["messages"]["path"][0], is_new)
+        self._set_status(self.git_status_input, validation["messages"]["git"][0] if is_new else "", is_new)
         return validation
 
     def update_auto_path(self) -> None:
@@ -722,7 +783,7 @@ class PushDialog:
             if self.creds.available:
                 self.use_pat_input.value = False
             self.inputs.itemById("branchPreview").value = ""
-            self.flow_status_input.text = ""
+            self._set_status(self.flow_status_input, "")
             level = self.meta.get("globalLogLevel") or addin_logging.current_log_level_name
             for item in self.log_level_dropdown.listItems:
                 item.isSelected = item.name == level
@@ -742,7 +803,8 @@ class PushDialog:
             derived_name = derive_repo_name_from_url(converted)
             if derived_name and not self.new_repo_name_input.value.strip():
                 hints.append(f"Listed here as: {derived_name}")
-        self.conversion_status_input.text = "\n".join(hints)
+        self._set_status(self.conversion_status_input, "\n".join(hints),
+                         self.selected_repo_name() == ADD_NEW_OPTION)
         self.update_auto_path()
         self.update_validation()
 
@@ -757,7 +819,10 @@ class PushDialog:
             self.pat_username_input.value = existing_username or ""
         for entry_input in (self.pat_username_input, self.pat_token_input, self.pat_save_button):
             entry_input.isVisible = visible and self.creds.available
-        self.flow_status_input.text = "Paste the token into the Token field, then click Save Token." if visible else ""
+        self._set_status(
+            self.flow_status_input,
+            "Paste the token into the Token field, then click Save Token." if visible else "",
+        )
 
     def save_pat_entry(self, repo_name: str) -> None:
         token_value = (self.pat_token_input.value or "").strip()
@@ -904,7 +969,8 @@ class PushDialog:
         def update_origin(repo_path: str, old_url: str, url: str) -> bool:
             return self.ask_yes_no(
                 f"Also point the local folder's Git remote to the new address?\n\n{url}\n\n"
-                "Choose No to keep the folder connected to its current address."
+                "Choose No to keep the folder connected to its current address. Backups are then refused "
+                "until the folder and the saved address are the same repository."
             )
 
         try:
@@ -1035,7 +1101,9 @@ class PushDialog:
             changed_input.value = False
             folder_dialog = self.ui.createFolderDialog()
             folder_dialog.title = "Choose the repository's local folder"
-            if folder_dialog.showDialog() == adsk.core.DialogResults.DialogOK:
+            with self.progress.prompt():
+                chosen = folder_dialog.showDialog()
+            if chosen == adsk.core.DialogResults.DialogOK:
                 if input_id == "browseRepoPath":
                     self.repo_path_input.value = folder_dialog.folder
                     self.auto_path = False
@@ -1126,18 +1194,12 @@ class PushDialog:
             # The traceback goes to the log only, never into a dialog (UX-04).
             if self.logger:
                 self.logger.exception("ExecuteHandler failed")
+            # self.message closes the progress window before it opens.
             self.message(error_catalog.unexpected_error("starting the backup", exc))
             try:
                 execute_args.executeFailed = True
             except Exception:
                 pass
-        finally:
-            progress = getattr(self, "_progress", None)
-            if progress:
-                try:
-                    progress.hide()
-                except Exception:
-                    pass
 
     def _fail(self, text: str) -> bool:
         self.message(text)
@@ -1339,20 +1401,23 @@ class PushDialog:
         # background: the stack is handed to the worker, which removes them.
         with contextlib.ExitStack() as export_files:
             temp_dir = export_files.enter_context(temporary_export_dir())
-            self._progress = progress = self.ui.createProgressDialog()
-            progress.isBackgroundTranslucent = True
-            progress.cancelButtonText = ""
-            progress.show("Fusion → GitHub", "Exporting the design…", 0, 2, 0)
-            valid_formats, warnings = determine_valid_export_formats(design, formats)
-            export_warnings.extend(warnings)
-            if not valid_formats:
-                progress.hide()
-                return self._fail("None of the chosen file types can be exported from this design.")
-            export = export_design(
-                design, temp_dir, design_name, valid_formats,
-                {fmt: format_settings.get(fmt, {}) for fmt in valid_formats}, self.logger,
-            )
-            progress.hide()
+            # Exporting runs on Fusion's main thread and can't be stopped
+            # part-way, so this window offers no Cancel button. It is closed,
+            # whatever happens, before anything is asked or reported: with
+            # 0.9.4 a progress window lay over the question that followed
+            # and the question couldn't be answered (DEF-002).
+            self.progress.show("Exporting the design…")
+            try:
+                valid_formats, warnings = determine_valid_export_formats(design, formats)
+                export_warnings.extend(warnings)
+                if not valid_formats:
+                    return self._fail("None of the chosen file types can be exported from this design.")
+                export = export_design(
+                    design, temp_dir, design_name, valid_formats,
+                    {fmt: format_settings.get(fmt, {}) for fmt in valid_formats}, self.logger,
+                )
+            finally:
+                self.progress.close()
             export_warnings.extend(export.warnings)
             if not export.ok:
                 # All or nothing: a partial backup is never pushed, and
@@ -1370,8 +1435,8 @@ class PushDialog:
                     return False
                 history_notes.append(linked_components_note(export.linked_components, export.archive_format))
 
-            # Questions (publication notice, identity) come with the progress
-            # dialog hidden, so they can't end up behind it.
+            # The questions that follow (publication notice, identity, large
+            # files) are asked with no progress window on screen.
             request = PushRequest(
                 profile_name=repo_name, design_name=design_name, design_id=design_id,
                 commit_message=commit_msg, branch_override=override,

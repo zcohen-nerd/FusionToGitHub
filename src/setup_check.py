@@ -146,10 +146,15 @@ def check_repository(git, name: str, profile: Dict[str, Any], token_problem: str
         checks.append(Check(PROBLEM, "The local folder isn't connected to a GitHub repository.",
                             next_step="Set the GitHub address with Edit Repository… and choose Yes when asked "
                                       "to update the folder."))
-    elif saved and git._repository_key(origin) != git._repository_key(saved):
-        checks.append(Check(WARN, "The folder's GitHub address differs from the saved one.",
-                            f"Folder: {git.redact_secrets(origin)}\nSaved: {git.redact_secrets(saved)}",
-                            "Backups go to the folder's address. Use Edit Repository… to make them match."))
+    else:
+        # The same check a backup makes before it sends anything (audit IA-02).
+        elsewhere = git.destination_problem(path, saved, with_token=bool(profile.get("useStoredPat")))
+        if elsewhere:
+            checks.append(Check(PROBLEM, "Backups from this folder wouldn't go only to the saved GitHub address.",
+                                elsewhere, "Backups are refused until the folder and the saved address are the "
+                                           "same single repository."))
+            if token_problem == elsewhere:
+                token_problem = ""  # said once
     service = synced_folder_service(path)
     if service:
         checks.append(Check(INFO, f"The folder is inside {service}.",

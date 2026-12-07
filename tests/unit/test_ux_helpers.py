@@ -147,6 +147,14 @@ class FakeGit:
         self.version = version
         self.config = config or {}
 
+    def destination_problem(self, repo_path, saved_url="", *, with_token=False):
+        # The real check asks Git (test_audit_corrections.py); here only
+        # whether setup_check reports what it answers.
+        origin = self.config.get("remote.origin.url", "")
+        if saved_url and not core._same_repository(origin, saved_url, with_token):
+            return f"would send the push to {origin}, not to {saved_url}"
+        return ""
+
     def git_run(self, repo_path, *args, check=True, timeout=None):
         if args == ("--version",):
             if self.version is None:
@@ -196,8 +204,14 @@ class SetupCheckTests(unittest.TestCase):
         git = FakeGit(config={"remote.origin.url": "https://github.com/acme/designs.git"})
         profile = {"path": self.dir, "url": "https://github.com/acme/designs"}
         self.assertEqual([c.status for c in sc.check_repository(git, "Designs", profile)], [sc.OK])
-        other = dict(profile, url="https://github.com/acme/other.git")
-        self.assertIn(sc.WARN, [c.status for c in sc.check_repository(git, "Designs", other)])
+        # A saved address the folder doesn't use: backups are refused, so it
+        # is a problem to fix, said once even when a stored token is involved.
+        other = dict(profile, url="https://github.com/acme/other.git", useStoredPat=True)
+        mismatch = git.destination_problem(self.dir, other["url"], with_token=True)
+        checks = sc.check_repository(git, "Designs", other, token_problem=mismatch)
+        self.assertEqual([c.status for c in checks], [sc.OK, sc.PROBLEM])
+        self.assertIn("acme/other", checks[1].detail)
+        self.assertEqual(len(sc.check_repository(git, "Designs", other, token_problem="No token.")), 3)
         missing = sc.check_repository(git, "Designs", {"path": os.path.join(self.dir, "nope")})
         self.assertEqual(missing[0].status, sc.PROBLEM)
         no_origin = sc.check_repository(FakeGit(), "Designs", profile)

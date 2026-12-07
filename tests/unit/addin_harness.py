@@ -85,6 +85,7 @@ class AddinTestCase(GitSandbox):
         self.addCleanup(warned.stop)
         self.addCleanup(self._check_background_work_ended)
         self.addCleanup(self._check_no_traceback_was_shown)
+        self.addCleanup(self._check_prompts_had_the_screen)
         # Registered last, so it runs first: every question must have been
         # expected (scripted) and every scripted answer used.
         self.addCleanup(self._check_questions_were_scripted)
@@ -104,6 +105,12 @@ class AddinTestCase(GitSandbox):
         shown = [text for text in self.ui.texts() if "Traceback (most recent call last)" in text]
         if shown:
             self.fail("A Python traceback reached a message box (audit UX-04): " + shown[0][:500])
+
+    def _check_prompts_had_the_screen(self):
+        """No message, question or input box opened with a progress window in its way (DEF-002)."""
+        overlaps = list(self.ui.prompt_overlaps)
+        if overlaps:
+            self.fail(f"{len(overlaps)} prompt(s) opened with a progress window in the way; the first: {overlaps[0]}")
 
     def _check_questions_were_scripted(self):
         unscripted = list(self.ui.unscripted)
@@ -180,10 +187,34 @@ class AddinTestCase(GitSandbox):
         proc = __import__("fusion_git_core").git_run(self.origin, "branch", "--format", "%(refname:short)")
         return proc.stdout.split()
 
+    GITHUB_ADDRESS = "https://github.com/acme/designs.git"
+
+    def pretend_the_folder_is_on_github(self):
+        """For tests of what is *shown* for a GitHub address (links, the repository's name).
+
+        A test can't push to github.com, and a backup is refused when the
+        saved address isn't where the folder's Git settings send it (audit
+        IA-02; tested in test_audit_corrections.py). These tests alone switch
+        that check off and save a GitHub address for the sandbox folder.
+        Returns the address to seed the profile with.
+        """
+        patcher = mock.patch("fusion_git_core.destination_problem", return_value="")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return self.GITHUB_ADDRESS
+
+    def set_address(self, name, url):
+        """Change the address saved for a repository (the settings file, as Edit Repository… writes it)."""
+        store = SettingsStore(self.settings_path)
+        store.load()
+        store.update(name, {"url": url})
+        store.save()
+
     def work_profile(self, **extra):
         profile = {
             "path": self.work,
-            "url": "https://github.com/acme/designs.git",
+            # The address the folder was cloned from, as after a real setup.
+            "url": self.address,
             "exportFormats": ["step"],
             "gitIdentity": {"name": "Ada Lovelace", "email": "ada@example.invalid"},
         }

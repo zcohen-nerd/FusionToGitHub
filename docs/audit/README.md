@@ -15,8 +15,9 @@ are not updated afterwards.
 | [S5_Implementation_Report.md](S5_Implementation_Report.md) | Sprint S5: user experience and branding (0.7.0), with its independent reviews; the R-21 E4 follow-up is recorded in the risk register |
 | [S6_Implementation_Report.md](S6_Implementation_Report.md) | Sprint S6: documentation and community (0.8.0) |
 | [S7_Implementation_Report.md](S7_Implementation_Report.md) | Sprint S7: release candidate preparation (0.9.0 = 1.0.0 release candidate 1), with the pre-release reviews |
+| [RC4_Implementation_Report.md](RC4_Implementation_Report.md) | 0.9.3 (1.0.0 release candidate 4): corrections from the independent audit of 0.9.2 (2026-12-05), the review of the simulated Fusion API, verification, and the road from 0.9.3 to 1.0.0. Its §12 is the addendum for 0.9.4 (release candidate 5): the maintainer's decisions of 2026-12-06 and the correction of risk R-30. Its §13 is the addendum for 0.9.5 (release candidate 6): what the first session in Fusion showed, and the corrections of DEF-002, DEF-003 and DEF-004 |
 | [V1_Readiness_Assessment.md](V1_Readiness_Assessment.md) | v1.0 readiness assessment: Definition of Done, risks, what remains |
-| [V1_Traceability_Matrix.md](V1_Traceability_Matrix.md) | Every audit backlog finding traced to implementation, tests and live criteria |
+| [V1_Traceability_Matrix.md](V1_Traceability_Matrix.md) | Every audit backlog finding traced to implementation, tests and live criteria; the independent audit's findings IA-01 to IA-18 in its last section |
 | [workpapers/r21_ext_transport_probe.py](workpapers/r21_ext_transport_probe.py) | Reproduction for risk R-21: repository config starting a program (`ext::`) in a token-carrying Git process |
 | [workpapers/r21_probe.py](workpapers/r21_probe.py) | Reproduction for risk R-21: tracing, redirects, another repository on the same host, and the process environment |
 
@@ -33,6 +34,10 @@ are not updated afterwards.
 - Only two workstream workpapers were kept as annexes (3 and 7); as the
   report says, everything material from the other five workstreams is
   consolidated in the report itself.
+- The independent audit of 0.9.2 (2026-12-05) was produced outside this
+  repository and its deliverables are kept by the maintainer. Its findings are
+  summarised in the 0.9.3 implementation report and traced in the
+  traceability matrix.
 - Statements about Fusion's behaviour in these reports are as tested at the
   time, mostly against simulated Fusion objects. The manual checklist
   ([`../../tests/MANUAL_CHECKLIST.md`](../../tests/MANUAL_CHECKLIST.md)) is

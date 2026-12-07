@@ -1,6 +1,8 @@
 # v1.0 readiness assessment
 
-**Candidate:** 0.9.1 — 1.0.0 release candidate 2, feature-frozen, unpublished. 0.9.0 was approved as release candidate 1 by the maintainer on 2026-11-28; 0.9.1 adds only the maintainer's pre-testing changes (§6).
+**Current candidate:** 0.9.5 — 1.0.0 release candidate 6, feature-frozen, unpublished, pending a focused live retest and the formal campaign (§10). This document was written for 0.9.1; §7 to §10 record what changed since.
+
+**Candidate at the time of writing:** 0.9.1 — 1.0.0 release candidate 2, feature-frozen, unpublished. 0.9.0 was approved as release candidate 1 by the maintainer on 2026-11-28; 0.9.1 adds only the maintainer's pre-testing changes (§6).
 **Date:** 2026-11-28
 **Basis:** the v1.0 readiness audit (2026-11-26) and its Definition of Done (§R), the maintainer's decisions to date, the sprint reports S3–S7, and the independent pre-release reviews of S7.
 
@@ -132,3 +134,86 @@ how the tests loaded the add-in, not on how Fusion does. Every version since
 0.6.0 was affected. The tests now load the add-in the way Fusion's host does
 (fakes README assumption 35). See the [defect register](../../tests/DEFECT_REGISTER.md).
 This confirms R-18: simulated tests can't stand in for the live campaign.
+
+## 8. Release candidate 4 (0.9.3)
+
+An independent audit of 0.9.2 (2026-12-05) concluded that 0.9.2 should not be
+published as 1.0.0: it confirmed four defects by reading and by experiment
+(IA-01 to IA-04), and found that nothing since 0.4.0 had run in Fusion. The
+maintainer approved their correction as 0.9.3, with the priorities in the
+[traceability matrix](V1_Traceability_Matrix.md). What was done, the evidence
+and what is still open are in the
+[0.9.3 implementation report](RC4_Implementation_Report.md).
+
+- **The verdict above is unchanged:** not release-ready. 0.9.3 is a candidate
+  for exploratory testing in Fusion
+  ([checklist](../../tests/live/EXPLORATORY_CHECKLIST.md)). No correction in it
+  has been confirmed in Fusion.
+- **§1, "I4 truthful results":** the audit showed one case that was not
+  truthful (a push failure after GitHub had accepted the backup). Corrected in
+  0.9.3.
+- **§1, security:** the claim that a stored token reaches only the chosen
+  repository was false for a folder with a second push address. Corrected in
+  0.9.3, and the rule now covers every backup (risk R-29).
+- **§3, risks:** R-21 remains open and not accepted; its disposition stays
+  with the maintainer. R-06's conditional acceptance and its J2 requirement
+  are unchanged. New: R-29 (mitigated, not accepted) and R-30 (open).
+- **§4:** the acceptance matrix has 115 criteria, 105 of them mandatory (three
+  added: R2b, C9, C10; C5, I2, B1, E2 and F4 extended). All are *Not Run*.
+- **CI** also runs on Python 3.14.
+
+## 9. Release candidate 5 (0.9.4)
+
+On 2026-12-06 the maintainer decided the points the 0.9.3 report had left
+open and asked for one more correction before exploratory testing. 0.9.4 is
+0.9.3 with that correction and nothing else
+([0.9.3 implementation report](RC4_Implementation_Report.md), §12).
+
+- **The verdict is unchanged:** not release-ready. 0.9.4 is the candidate for
+  exploratory testing in Fusion. Nothing in it has been confirmed in Fusion.
+- **Approved as implemented in 0.9.3:** the destination check for every
+  sign-in method, the two start-up corrections, the corrections from the
+  independent reviews, and `--no-signed` on every push.
+- **R-30** (starting another Fusion command executes the open dialog) is
+  corrected: mitigated in the implementation, awaiting live verification. It
+  is neither verified nor accepted.
+- **R-21 and R-29 stay open** until the maintainer's formal disposition.
+- **§4:** the acceptance matrix has 116 criteria, 106 of them mandatory (H19
+  added for R-30). All are *Not Run*. Exploratory testing comes before the
+  formal campaign and records no Pass or Fail.
+- **The pull request stays unmerged** until the first live testing in Fusion
+  has succeeded.
+
+## 10. Release candidate 6 (0.9.5)
+
+On 2026-12-06 the maintainer tried 0.9.4 in Fusion: the first run of any
+version since 0.4.0. The backup worked. Three problems of the user interface
+were found and are corrected in 0.9.5
+([implementation report](RC4_Implementation_Report.md), §13).
+
+- **The verdict is unchanged:** not release-ready. What changed is that the
+  core workflow has now been seen working in Fusion, in an exploratory
+  session.
+- **Exploratory observations are not acceptance results.** The maintainer
+  reported start-up, an ordinary backup, publication to GitHub, pre-emption
+  (R-30), cancellation, Fusion staying usable during a backup, a linked
+  design and stop/run as working. The session's log corroborates one
+  start-up and one backup of a linked design; the rest rests on
+  the reports, some of which cover several workflows at once. The network
+  interruption was skipped. The destination and credential safeguards, the
+  offline design identity and the STL dimensions were not tried.
+- **Corrected in 0.9.5, live retest pending:** DEF-002 (a progress window
+  over a question; release blocker), DEF-003 (the progress window had no
+  background) and DEF-004 (the cramped dialog).
+- **Recorded, not changed:** DEF-005 (a log line that reports a delivered
+  result as lost). It needs the maintainer's decision.
+- **DEF-001** is verified by the exploratory start-up; its formal criteria
+  are still to run.
+- **R-30** has a successful exploratory observation; formal verification
+  (H19) and acceptance are outstanding. **R-21 and R-29 stay open.**
+- **§4:** the acceptance matrix has 117 criteria, 107 of them mandatory (H20
+  added for the dialog; H18, C5, J1 and I5 amended). All are *Not Run*.
+- **Next:** the focused retest
+  ([`tests/live/RETEST_0_9_5.md`](../../tests/live/RETEST_0_9_5.md)). If it
+  succeeds, formal release qualification follows (report §13.7), not another
+  development sprint. The pull request stays a draft and unmerged.

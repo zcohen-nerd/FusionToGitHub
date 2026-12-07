@@ -301,8 +301,8 @@ class TableCommandInput(CommandInput):
         self.columnRatio = ratio
         self.cells = {}
         self.maximumVisibleRows = 4
-        self.columnSpacing = 0
-        self.rowSpacing = 0
+        self.columnSpacing = 1  # Autodesk: "defaults to 1" for a new table
+        self.rowSpacing = 1
 
     def addCommandInput(self, command_input, row, column, row_span=0, column_span=0):  # noqa: N802
         if not command_input.isValid:
@@ -376,16 +376,45 @@ class CommandInputs:
 
 
 class Command:
+    """Only members Fusion's ``Command`` has. There is no ``isAutoTerminate`` in
+    Fusion's API (audit IA-07): this stand-in doesn't pretend otherwise.
+
+    ``isExecutedWhenPreEmpted`` is True by default, as Autodesk documents: when
+    the user starts another command while this one's dialog is open and its
+    inputs are valid, Fusion executes this command as if OK had been clicked.
+    ``preempt()`` below plays the user starting another command.
+    """
+
     def __init__(self, definition):
         self.parentCommandDefinition = definition
         self.commandInputs = CommandInputs()
         self.isAutoExecute = True
-        self.isAutoTerminate = True
+        self.isExecutedWhenPreEmpted = True
         self.inputChanged = Event()
         self.execute = Event()
         self.destroy = Event()
         self.validateInputs = Event()
         self.isTerminated = False
+        # (width, height) as last set, or None: Fusion's own size.
+        self.dialogInitialSize = None
+        self.dialogMinimumSize = None
+
+    def setDialogInitialSize(self, width, height):  # noqa: N802
+        """"Sets the initial size of the dialog when it is first displayed." (Autodesk)"""
+        self.dialogInitialSize = _dialog_size("setDialogInitialSize", width, height)
+        return True
+
+    def setDialogMinimumSize(self, width, height):  # noqa: N802
+        """"Sets the minimum size for the dialog when resized to by the user." (Autodesk)"""
+        self.dialogMinimumSize = _dialog_size("setDialogMinimumSize", width, height)
+        return True
+
+
+def _dialog_size(method, width, height):
+    for label, value in (("width", width), ("height", height)):
+        if not isinstance(value, int) or isinstance(value, bool):
+            raise TypeError(f"Command.{method} {label} must be an int, not {type(value).__name__}")
+    return (width, height)
 
 
 class CommandDefinition:
@@ -427,14 +456,11 @@ class CommandDefinitions:
 
 
 class ToolbarControl:
-    def __init__(self, controls, control_id, definition):
+    def __init__(self, controls, control_id):
         self._controls = controls
         self.id = control_id
-        self.commandDefinition = definition
         self.isValid = True
         self.isVisible = True
-        self.isPromoted = False
-        self.isPromotedByDefault = False
 
     def deleteMe(self):  # noqa: N802
         self.isValid = False
@@ -442,16 +468,46 @@ class ToolbarControl:
         return True
 
 
+class CommandControl(ToolbarControl):
+    """What ``ToolbarControls.addCommand`` returns. Its id is its command definition's id."""
+
+    def __init__(self, controls, definition):
+        super().__init__(controls, definition.id)
+        self.commandDefinition = definition
+        self.isPromoted = False
+        self.isPromotedByDefault = False
+
+
 class ToolbarControls:
+    # What addCommand does when the panel already has a control with that id:
+    # "none" (Autodesk documents a null result on failure) or "raise". Which
+    # one Fusion does for this case is not known; the add-in handles both.
+    duplicate_command = "none"
+
     def __init__(self):
         self.items = []
 
-    def addCommand(self, definition, control_id="", position_id="", is_before=True):  # noqa: N802
-        control_id = control_id or definition.id
-        if self.itemById(control_id):
-            raise RuntimeError(f"a control with id '{control_id}' already exists in this panel")
-        control = ToolbarControl(self, control_id, definition)
-        self.items.append(control)
+    def addCommand(self, commandDefinition, positionID="", isBefore=True):  # noqa: N802, N803
+        """Autodesk's signature: there is no id argument. "The ID of the created
+        command control is inherited from the associated command definition";
+        *positionID* names an existing control to place the new one beside.
+
+        Until 0.9.3 this stand-in took a control id as its second argument,
+        which hid that the add-in's own "control id" was never the id of any
+        control in Fusion. What Fusion does with a *positionID* that matches no
+        control isn't documented; versions 0.3-0.9.2 passed one and got their
+        button, so the stand-in adds the control at the end.
+        """
+        if self.itemById(commandDefinition.id):
+            if self.duplicate_command == "none":
+                return None
+            raise RuntimeError(f"a control with id '{commandDefinition.id}' already exists in this panel")
+        control = CommandControl(self, commandDefinition)
+        reference = self.itemById(positionID) if positionID else None
+        if reference is None:
+            self.items.append(control)
+        else:
+            self.items.insert(self.items.index(reference) + (0 if isBefore else 1), control)
         return control
 
     def itemById(self, control_id):  # noqa: N802
@@ -521,6 +577,7 @@ class FolderDialog:
         self.initialDirectory = ""
 
     def showDialog(self):  # noqa: N802
+        self._ui.prompt_opened("the folder dialog")
         if self._ui.folder_answers:
             self.folder = self._ui.folder_answers.popleft()
             return DialogResults.DialogOK
@@ -530,7 +587,14 @@ class FolderDialog:
 class ProgressDialog:
     """``show(title, message, minimumValue, maximumValue, delay)``: the last one is a
     delay in seconds before the dialog appears, not a value. ``wasCancelled``
-    becomes True when the user presses Cancel (``press_cancel`` in tests)."""
+    becomes True when the user presses Cancel (``press_cancel`` in tests).
+
+    ``isCancelButtonShown`` is **False by default**, as Autodesk documents
+    ("Gets and sets if the cancel button is included in the dialog. This is
+    false by default."): a dialog has no Cancel button, and ``wasCancelled``
+    can never become True, until the add-in sets it. Until 0.9.3 this fake
+    defaulted to True, which hid that the add-in never set it (audit IA-01).
+    """
 
     def __init__(self):
         object.__setattr__(self, "_ready", False)
@@ -541,7 +605,7 @@ class ProgressDialog:
         self.minimumValue = 0
         self.maximumValue = 0
         self.cancelButtonText = "Cancel"
-        self.isCancelButtonShown = True
+        self.isCancelButtonShown = False
         self.isBackgroundTranslucent = False  # the documented name (audit BUG-09)
         self.wasCancelled = False
         self.shown = []
@@ -577,6 +641,9 @@ class ProgressDialog:
     def press_cancel(self):
         if not self.isShowing:
             raise AssertionError("the progress dialog isn't showing, so Cancel can't be pressed")
+        if self.isCancelButtonShown is not True:
+            raise AssertionError("the progress dialog has no Cancel button (isCancelButtonShown is False by "
+                                 "default in Fusion), so Cancel can't be pressed")
         self.wasCancelled = True
 
 
@@ -603,6 +670,8 @@ class UserInterface:
         # for questions a test doesn't care about, such as "Open it on GitHub?".
         self.auto_answers = []
         self.progress_dialogs = []
+        # Progress windows found in the way of a prompt (prompt_opened).
+        self.prompt_overlaps = []
         self.commandDefinitions = CommandDefinitions()
         utilities = ToolbarPanel("SolidUtilitiesAddinsPanel", "ADD-INS")
         scripts = ToolbarPanel("SolidScriptsAddinsPanel", "Scripts")
@@ -611,6 +680,7 @@ class UserInterface:
 
     def messageBox(self, text, title="", buttons=MessageBoxButtonTypes.OKButtonType, icon=0):  # noqa: N802
         _on_main_thread("messageBox")
+        self.prompt_opened(text)
         self.messages.append((text, title, buttons))
         # Simulation of a modal message box that keeps Fusion's message loop
         # running, so other events are delivered while it is open (assumed
@@ -631,6 +701,7 @@ class UserInterface:
 
     def inputBox(self, prompt, title="", default_value=""):  # noqa: N802
         _on_main_thread("inputBox")
+        self.prompt_opened(prompt)
         self.input_prompts.append(prompt)
         if self.input_answers:
             return self.input_answers.popleft()
@@ -646,6 +717,26 @@ class UserInterface:
         return dialog
 
     # test helpers ------------------------------------------------------------
+
+    def prompt_opened(self, what):
+        """Something that waits for the user is opening: note a progress window in its way.
+
+        Not a simulation of what Fusion draws. It checks the add-in's own
+        rule, made after 0.9.4 showed a progress window over a question in
+        Fusion (DEF-002): when a prompt opens, no progress window is on
+        screen, and none has been left hidden part-way (every window that
+        was shown has had its bar finished before it was hidden). The test
+        harness fails any test that leaves an entry here.
+        """
+        first_line = (str(what).splitlines() or [""])[0][:70]
+        for dialog in self.progress_dialogs:
+            if dialog.isShowing:
+                self.prompt_overlaps.append(
+                    f"'{first_line}' opened while the progress window '{dialog.message}' was on screen")
+            elif dialog.shown and dialog.progressValue < dialog.maximumValue:
+                self.prompt_overlaps.append(
+                    f"'{first_line}' opened after the progress window '{dialog.shown[-1]}' was hidden part-way "
+                    f"({dialog.progressValue} of {dialog.maximumValue})")
 
     def texts(self):
         return [text for text, _, _ in self.messages]
@@ -671,6 +762,7 @@ class Application:
         self._active_product = None
         self.logs = []
         self._custom_events = {}
+        self.duplicate_custom_event = "none"  # or "raise"; see registerCustomEvent
         self._queue = queue.Queue()
 
     @property
@@ -705,8 +797,17 @@ class Application:
     # -- custom events ---------------------------------------------------------
 
     def registerCustomEvent(self, event_id):  # noqa: N802
+        """Autodesk: "Returns the registered CustomEvent or null in the case of
+        failure, which would typically be because the provided eventId is not
+        unique." Whether Fusion's Python API returns None or raises for an id
+        that is taken hasn't been observed, so tests choose with
+        ``duplicate_custom_event`` ("none", the documented result, or "raise")
+        and the add-in has to cope with both.
+        """
         _on_main_thread("registerCustomEvent")
         if event_id in self._custom_events:
+            if self.duplicate_custom_event == "none":
+                return None
             raise RuntimeError(f"custom event '{event_id}' is already registered")
         event = CustomEvent(event_id)
         self._custom_events[event_id] = event
@@ -831,3 +932,24 @@ def press_cancel(command):
     if command.isTerminated:
         raise AssertionError("the dialog has closed")
     _terminate(command)
+
+
+def preempt(command):
+    """The user starts another Fusion command while this one's dialog is open.
+
+    Autodesk, on ``Command.isExecutedWhenPreEmpted``: "If true (the default),
+    and all of the current inputs are valid, the command will be executed
+    just the same as if the user clicked the OK button. If false, the command
+    is terminated." The dialog is gone afterwards in every case; that this
+    also holds when the execute handler sets ``executeFailed`` is the
+    stand-in's assumption (the other command is starting). Returns the
+    execute event's args, or None when execute wasn't fired.
+    """
+    if command.isTerminated:
+        raise AssertionError("the dialog has closed")
+    args = None
+    if command.isExecutedWhenPreEmpted and ok_enabled(command):
+        args = CommandEventArgs(command)
+        command.execute.fire(args)
+    _terminate(command)
+    return args

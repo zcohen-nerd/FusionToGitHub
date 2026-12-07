@@ -6,7 +6,7 @@ This free add-in for Autodesk Fusion adds a **Push to GitHub** button. Each time
 
 No programming or Git knowledge is needed.
 
-**Status:** version **`0.9.2`** (1.0.0 release candidate 3) is in verification and not yet released. The current release is
+**Status:** version **`0.9.5`** (1.0.0 release candidate 6) is in verification and not yet released. The current release is
 [0.4.0](https://github.com/zcohen-nerd/FusionToGitHub/releases/latest). Windows is supported; macOS is experimental (see [Platform support](#platform-support)).
 
 ---
@@ -54,7 +54,7 @@ Updating, going back to an earlier version and uninstalling are in the **[instal
 1. On GitHub, [create a new repository](https://github.com/new) (choose **Private**), and copy its address from the browser, for example `https://github.com/you/my-designs`.
 2. In Fusion, open the design and click **Push to GitHub**.
 3. The Repository list shows **Set up a new GitHub repository…**. Paste the address into **GitHub address**. Leave the suggested local folder as it is.
-   *Not sure everything is installed? Click **Check My Setup…** first: it checks Git, your GitHub sign-in and the repository, and says what to fix.*
+   *Not sure everything is installed? Click **Check My Setup…** (under **Manage repository**) first: it checks Git, your GitHub sign-in and the repository, and says what to fix.*
 4. Type a short note in **What changed?**, for example *first version*.
 5. Click **Back up now**. (It stays greyed out until everything it needs is filled in; the line under the files says what's missing.)
 
@@ -105,7 +105,7 @@ The **[backup and restore guide](docs/RESTORE.md)** walks through each step, inc
 
 ## Help
 
-- **Check My Setup…** in the dialog finds most problems and says what to do.
+- **Check My Setup…** in the dialog (under **Manage repository**) finds most problems and says what to do.
 - The **[troubleshooting guide](docs/TROUBLESHOOTING.md)** lists every message the add-in shows, with the fix.
 - The log file: **Help & Privacy → Open Log File…** in the dialog.
 - Questions and bug reports: see **[SUPPORT.md](SUPPORT.md)**. Security problems: **[SECURITY.md](SECURITY.md)** (please don't open a public issue).

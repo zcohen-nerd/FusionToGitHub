@@ -167,7 +167,11 @@ CMD_TOOLTIP = "Back up the open design to a GitHub repository, with its history.
 RESOURCE_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "resources")
 PANEL_ID = "SolidUtilitiesAddinsPanel"
 FALLBACK_PANEL_ID = "SolidScriptsAddinsPanel"
-CONTROL_ID = CMD_ID + "_Control"
+# Fusion gives a toolbar button the id of its command definition
+# (ToolbarControls.addCommand takes no id of its own). Until 0.9.3 this was
+# CMD_ID + "_Control", an id no button ever had, so leftover buttons were
+# looked for under the wrong id and never found.
+CONTROL_ID = CMD_ID
 
 # -----------------------------
 # Globals
@@ -304,7 +308,9 @@ class GitCommandCreatedEventHandler(adsk.core.CommandCreatedEventHandler):
             else:
                 print(traceback.format_exc())
             if local_ui_ref:
-                local_ui_ref.messageBox(
+                # Through the bridge when there is one, so the message closes
+                # the progress window of a backup that is running (DEF-002).
+                (bridge.ui if bridge is not None else local_ui_ref).messageBox(
                     error_catalog.unexpected_error("opening the Push to GitHub dialog", exc), CMD_NAME
                 )
 
@@ -422,13 +428,17 @@ def run(context):
 
         _delete_all_controls(CONTROL_ID)
         try:
-            git_push_control = target_panel.controls.addCommand(push_cmd_def, CONTROL_ID)
+            git_push_control = target_panel.controls.addCommand(push_cmd_def)
         except Exception as e_add:
             if logger:
                 logger.warning("addCommand failed; attempting to reuse existing control. %s", str(e_add))
             git_push_control, _ = _find_control_anywhere(CONTROL_ID)
             if not (git_push_control and git_push_control.isValid):
                 raise
+        if not git_push_control:
+            # Autodesk documents a null result, not an exception, when a
+            # control can't be added; an existing button is reused then too.
+            git_push_control, _ = _find_control_anywhere(CONTROL_ID)
 
         if git_push_control and git_push_control.isValid:
             # Shown on the toolbar by default, but the user's own choice to
