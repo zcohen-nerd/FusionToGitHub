@@ -1,9 +1,9 @@
 # 0.9.6 implementation report: 1.0.0 release candidate 7
 
-**Date:** 2026-12-06
+**Date:** 2026-12-07 (begun 2026-12-06)
 **Branch:** `release/0.9.3-audit-corrections`. Pull request #29, which carried
 this branch up to 0.9.5, was merged into `main` by the maintainer on
-2026-12-06, so 0.9.6 is in a new draft pull request from the same branch.
+2026-12-06 (2026-12-07, 01:18 UTC), so 0.9.6 is in a new draft pull request from the same branch.
 **Basis:** the maintainer's assignment "0.9.6 Stabilization and Autodesk
 Marketplace Readiness" of 2026-12-06; the maintainer's verification of
 DEF-002 to DEF-004 in 0.9.5 (commits `70c523a` and `bdece54`); the
@@ -440,20 +440,43 @@ that. CI's result for the head of the branch is on the pull request.
 
 | Check | Result |
 |---|---|
-| Unit tests, Python 3.14 | @UNIT314@ |
-| Unit tests, Python 3.12 | @UNIT312@ |
-| Integration tests (`tests/test_runner.py`), Python 3.14 and 3.12 | @RUNNER@ |
-| Both suites on Python 3.12 with `GIT_CONFIG_GLOBAL=tests/hostile.gitconfig`, with the temporary-folder guard | @HOSTILE@ |
+| Unit tests, Python 3.14 | 470 tests pass (3 skipped), Python 3.14.7 |
+| Unit tests, Python 3.12 | 470 tests pass (the same 3 skipped), Python 3.12.4 |
+| Integration tests (`tests/test_runner.py`), Python 3.14 and 3.12 | 35 of 35 pass on each |
+| Both suites on Python 3.12 with `GIT_CONFIG_GLOBAL=tests/hostile.gitconfig`, with the temporary-folder guard | 35 of 35 and 470 pass (3 skipped); the guard found nothing left behind |
 | The DEF-005 tests, and the same tests on the 0.9.5 source | §3.5 |
 | The regression tests of the earlier corrections (IA-01 to IA-04, R-30, DEF-001 to DEF-004) | Unchanged and part of the runs above |
-| The stand-ins' contract tests (`test_fake_contract.py`) | @CONTRACT@ |
+| The stand-ins' contract tests (`test_fake_contract.py`) | 9 tests pass, part of the unit runs above |
 | Lint (ruff), documentation links and guards | Pass |
 | Acceptance matrix check | Pass: 125 criteria (110 mandatory), rendered files current, all *Not Run* |
 | Release consistency (`check_release.py`) | Pass for 0.9.6 |
-| The coverage gate's "every test asserts" rule | @ASSERTS@ |
+| The coverage gate's "every test asserts" rule | Pass: no test without an assertion |
 | Package build and validation, release ZIP and submission package | Pass (§7) |
 
-**Skipped tests:** @SKIPS@
+**Skipped tests:** three, on every run and for the same reasons as in 0.9.5: one test that
+writes to the real Windows Credential Manager (it runs only with
+`FTG_REAL_VAULT_TESTS=1`, which only CI sets) and two tests of POSIX file
+permissions, which do not apply on Windows.
+
+**What the full runs found.** The suites were run in full three times. The
+figures above are from the third run, on commit `b7e87d0`, which has the
+final `src/` and `tests/`.
+
+1. The first run failed one existing DEF-002 test on each Python: it hands
+   the bridge a made-up question, and the bridge now asks only questions
+   that are still wanted. The test was corrected (§3.5). In the same run,
+   under the hostile configuration, three tests of that class timed out
+   after 60 seconds in their set-up push while Git was very slow. That did
+   not happen again in either later run and its cause was not found.
+2. The second run passed every test, and the temporary-folder guard
+   failed: one folder was left behind. The cause was in a new test, not in
+   the add-in. The test captured the log with `assertLogs`, which sets a
+   logger's own handlers aside and puts them back afterwards; the add-in
+   was stopped inside the capture, so its log file was never closed and
+   Windows could not remove the folder. The capture now stands beside the
+   add-in's handlers. In the add-in itself `stop()` closes the log file as
+   before; nothing in `src/` changed for this.
+3. The third run passed everything, with nothing left behind.
 
 **Not run locally,** as before: the coverage gate's thresholds (its
 Credential Manager tests run only in CI), Python 3.10 and 3.11, Ubuntu,
@@ -503,7 +526,7 @@ work turned up:
 
 **One deviation from the assignment.** It asked for 0.9.6 to be delivered by
 updating draft pull request #29 and leaving it unmerged. The maintainer
-merged #29 into `main` on 2026-12-06 (it then held 0.9.5), and a merged pull
+merged #29 into `main` on 2026-12-06 (2026-12-07, 01:18 UTC; it then held 0.9.5), and a merged pull
 request cannot take new commits. 0.9.6 was pushed to the same branch and is
 offered in a new draft pull request, which is not merged.
 

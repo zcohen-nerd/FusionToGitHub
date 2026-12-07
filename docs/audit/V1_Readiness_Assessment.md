@@ -254,6 +254,6 @@ DEF-005 corrected ([implementation report](RC7_Implementation_Report.md)).
   the decisions that could still change the product, then formal release
   qualification, then submission, in the order of the
   [qualification plan](../marketplace/QUALIFICATION_PLAN.md). The
-  maintainer merged pull request #29 (0.9.5) into `main` on 2026-12-06;
+  maintainer merged pull request #29 (0.9.5) into `main` on 2026-12-06 (2026-12-07, 01:18 UTC);
   0.9.6 is in a new draft pull request and is not merged. Nothing is
   tagged, published or submitted.
