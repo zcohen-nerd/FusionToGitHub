@@ -6,14 +6,14 @@ Every problem found while testing a release candidate in real Fusion, kept by th
 maintainer's assistant from the tester's reports ([how it works](live/DEFECT_WORKFLOW.md)).
 The record is [`acceptance/defects.csv`](acceptance/defects.csv).
 
-**5 recorded, 4 open, 4 open that block a candidate or 1.0.**
+**5 recorded, 1 open, 1 open that block a candidate or 1.0.**
 
 | ID | Title | Severity | Impact | Status | Criteria | Fixed in |
 |---|---|---|---|---|---|---|
 | [DEF-001](#def-001-the-add-in-doesnt-start-in-fusion-must-be-loaded-by-fusion-as-a-package) | The add-in doesn't start in Fusion: "must be loaded by Fusion as a package" | Critical | Blocker | Verified | W1 K1 K3 K4 K5 K9 P3 | 0.9.2 |
-| [DEF-002](#def-002-a-progress-window-lies-over-the-linked-components-question-whose-buttons-cant-be-reached) | A progress window lies over the linked-components question, whose buttons can't be reached | Major | Blocker | Fixed | J1 I5 C5 | 0.9.5 |
-| [DEF-003](#def-003-the-progress-window-has-no-background-its-text-and-button-float-over-the-model) | The progress window has no background: its text and button float over the model | Minor | Fix before 1.0 | Fixed | C5 I1 | 0.9.5 |
-| [DEF-004](#def-004-the-dialog-is-cramped-labels-cut-off-little-room-for-values-repository-buttons-in-the-way) | The dialog is cramped: labels cut off, little room for values, repository buttons in the way | Minor | Fix before 1.0 | Fixed | H18 H20 | 0.9.5 |
+| [DEF-002](#def-002-a-progress-window-lies-over-the-linked-components-question-whose-buttons-cant-be-reached) | A progress window lies over the linked-components question, whose buttons can't be reached | Major | Blocker | Verified | J1 I5 C5 | 0.9.5 |
+| [DEF-003](#def-003-the-progress-window-has-no-background-its-text-and-button-float-over-the-model) | The progress window has no background: its text and button float over the model | Minor | Fix before 1.0 | Verified | C5 I1 | 0.9.5 |
+| [DEF-004](#def-004-the-dialog-is-cramped-labels-cut-off-little-room-for-values-repository-buttons-in-the-way) | The dialog is cramped: labels cut off, little room for values, repository buttons in the way | Minor | Fix before 1.0 | Verified | H18 H20 | 0.9.5 |
 | [DEF-005](#def-005-the-log-says-a-finished-backups-result-couldnt-be-passed-to-fusion-although-it-was) | The log says a finished backup's result couldn't be passed to Fusion, although it was | Minor | Fix before 1.0 | Confirmed | C5 I5 | — |
 
 ## DEF-001 The add-in doesn't start in Fusion: "must be loaded by Fusion as a package"
@@ -56,13 +56,13 @@ The record is [`acceptance/defects.csv`](acceptance/defects.csv).
 - **Category:** Defect
 - **Requirements:** R-04; R-06; R-28; R-18 (stand-in assumption 9)
 - **Criteria:** J1 I5 C5
-- **Status:** Fixed
+- **Status:** Verified
 - **Cause:** Confirmed in the code: the export's progress window was hidden part-way (hide() at 0 of 2) and kept, and the linked-components question, the publication notice and the name and email questions came next. The same pattern ran during a background backup (hide, message box, show the same window again); an error during the export was reported with the window still showing; and a message from the dialog could open while a running backup's window was showing. Hypothesis, not confirmed: Fusion puts a progress dialog that was hidden unfinished back on screen when a message box opens. The stand-in assumed that hiding it first was enough (assumption 9, unverified).
 - **Fix:** 0.9.5: the add-in has one progress window (fusion_bridge.ProgressWindow). Every message box, question, input box and folder dialog closes it first, nothing can show it while one is open, and it returns afterwards only if a backup is still running. Closing finishes the bar, hides the window and releases Fusion's object; each showing is a new ProgressDialog.
 - **Regression test:** tests/unit/test_prompt_sequencing.py: LinkedComponentQuestionTests, ConsentQuestionTests, PromptsDuringABackupTests, ProgressWindowTests. The test harness also fails any test in which a prompt opens with a progress window showing or hidden part-way. They fail on the 0.9.4 source.
 - **Fixed in:** 0.9.5
-- **Retest:** —
-- **Notes:** Not verified. The tests show the order of the add-in's calls, not what Fusion draws. Retest in Fusion: tests/live/RETEST_0_9_5.md, steps 5 and 6.
+- **Retest:** 2026-12-06, focused live retest of 0.9.5: the maintainer reported that the corrections all worked and explicitly authorized closing DEF-002 through DEF-004.
+- **Notes:** Verified by the maintainer's reported focused live retest (steps 5 and 6). The proposed host-rendering mechanism remains a hypothesis. No formal acceptance criterion was marked Pass; separate retest diagnostics were not inspected.
 
 ## DEF-003 The progress window has no background: its text and button float over the model
 
@@ -80,13 +80,13 @@ The record is [`acceptance/defects.csv`](acceptance/defects.csv).
 - **Category:** Defect
 - **Requirements:** R-04; audit BUG-09; audit IA-09
 - **Criteria:** C5 I1
-- **Status:** Fixed
+- **Status:** Verified
 - **Cause:** The add-in asked for it: isBackgroundTranslucent = True on both progress windows. Autodesk documents the property as 'Gets and sets if the dialog background is translucent. This is false by default', and Autodesk's progress dialog sample sets False. Confirmed in the code and the documentation. That it accounts for everything that was seen, and whether the overlap of DEF-002 made it look worse, can only be confirmed in Fusion.
 - **Fix:** 0.9.5: the window is opaque (isBackgroundTranslucent = False, Fusion's default). No other drawing property is set, and the backup still runs in the background.
 - **Regression test:** tests/unit/test_prompt_sequencing.py: EveryWindowTests.test_no_window_is_translucent_shown_twice_or_left_part_way and ProgressWindowTests.test_showing_then_closing. They show what the add-in asks Fusion for, not what Fusion draws.
 - **Fixed in:** 0.9.5
-- **Retest:** —
-- **Notes:** Not resolved until it has been seen in Fusion: tests/live/RETEST_0_9_5.md, step 7. Raise the impact to Blocker if the window still can't be read or used.
+- **Retest:** 2026-12-06, focused live retest of 0.9.5: the maintainer reported that the corrections all worked and explicitly authorized closing DEF-002 through DEF-004.
+- **Notes:** Verified by the maintainer's reported focused live retest (step 7). No separate progress-window screenshot or retest diagnostics were inspected. Formal acceptance criteria remain Not Run.
 
 ## DEF-004 The dialog is cramped: labels cut off, little room for values, repository buttons in the way
 
@@ -104,13 +104,13 @@ The record is [`acceptance/defects.csv`](acceptance/defects.csv).
 - **Category:** Usability
 - **Requirements:** S3 review (H18); audit UX-02; audit UX-07
 - **Criteria:** H18 H20
-- **Status:** Fixed
+- **Status:** Verified
 - **Cause:** Inferred from the code, not measured in Fusion: the add-in never set the dialog's size, and Fusion's default is narrow for labels such as 'Separate branch per backup' beside a repository address; three wide buttons and several empty status lines added length.
 - **Fix:** 0.9.5, with documented API only: Command.setDialogInitialSize(540, 600) and setDialogMinimumSize(440, 320); a 'Manage repository' group, closed for a saved repository, holds Check My Setup, Edit Repository and Remove Repository; status lines with nothing to say are hidden; the first-backup steps are one to a line, above the fields. Labels, validation and every action are unchanged.
 - **Regression test:** tests/unit/test_dialog_ux.py: DialogLayoutTests. They check what the add-in asks Fusion for, not how the dialog looks.
 - **Fixed in:** 0.9.5
-- **Retest:** —
-- **Notes:** Whether every label fits at this size, and at which Windows display scaling, is a live check: tests/live/RETEST_0_9_5.md, step 3.
+- **Retest:** 2026-12-06, focused live retest of 0.9.5: the maintainer shared a screenshot of the wider dialog, said 'Soooo much better!', and explicitly authorized closing DEF-002 through DEF-004.
+- **Notes:** Verified by the maintainer's report and screenshot in chat (step 3); labels and repository controls are readable in the shown configuration. Other display scaling and formal acceptance remain unverified.
 
 ## DEF-005 The log says a finished backup's result couldn't be passed to Fusion, although it was
 
