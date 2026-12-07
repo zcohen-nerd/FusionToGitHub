@@ -1,6 +1,6 @@
 # v1.0 readiness assessment
 
-**Current candidate:** 0.9.5 — 1.0.0 release candidate 6, feature-frozen, unpublished, pending a focused live retest and the formal campaign (§10). This document was written for 0.9.1; §7 to §10 record what changed since.
+**Current candidate:** 0.9.6 — 1.0.0 release candidate 7, feature-frozen, unpublished, pending a focused live retest and the formal campaign (§11). This document was written for 0.9.1; §7 to §11 record what changed since.
 
 **Candidate at the time of writing:** 0.9.1 — 1.0.0 release candidate 2, feature-frozen, unpublished. 0.9.0 was approved as release candidate 1 by the maintainer on 2026-11-28; 0.9.1 adds only the maintainer's pre-testing changes (§6).
 **Date:** 2026-11-28
@@ -60,7 +60,7 @@ Nothing in this assessment, or in the code, has been verified in real Fusion. Si
 | | CHANGELOG Keep-a-Changelog with credits incl. DiegoV71 | Done |
 | | CONTRIBUTING, SUPPORT, issue forms, PR template, Code of Conduct; community profile 100 % | Done (profile 100 %) |
 | Distribution | Community Store: install action, icon, screenshots; upgrade from 0.3.x tested; trusted source | Trusted source done; icon via `community-store.json`; **screenshots and Store live checks pending** |
-| | Autodesk track | Deferred (decision Q7/Q8) |
+| | Autodesk track | Deferred (decision Q7/Q8) at the time of writing; **reinstated for 1.0 on 2026-12-06** (§11) |
 
 ## 2. Automated verification (S7, local Windows; CI on the pull request)
 
@@ -217,3 +217,43 @@ were found and are corrected in 0.9.5
   ([`tests/live/RETEST_0_9_5.md`](../../tests/live/RETEST_0_9_5.md)). If it
   succeeds, formal release qualification follows (report §13.7), not another
   development sprint. The pull request stays a draft and unmerged.
+
+## 11. Release candidate 7 (0.9.6)
+
+After 0.9.5 the maintainer retested it in Fusion and recorded DEF-002,
+DEF-003 and DEF-004 as verified. On the same day the maintainer decided that
+1.0 is to be published on the Autodesk Design and Make Marketplace, and had
+DEF-005 corrected ([implementation report](RC7_Implementation_Report.md)).
+
+- **The verdict is unchanged:** not release-ready. No formal criterion has
+  been run.
+- **DEF-005 is corrected in 0.9.6, live retest pending.** It is *Fixed*, not
+  *Verified*. With it, no known software defect is open. Why Fusion reported
+  a delivered message as not sent is still not known, so the retest may not
+  meet the situation at all
+  ([`tests/live/RETEST_0_9_6.md`](../../tests/live/RETEST_0_9_6.md)).
+- **DEF-001 to DEF-004** stay verified, by exploratory and focused retests.
+  Their formal criteria are still to run.
+- **The Definition of Done gains the Autodesk track** (§1, Distribution).
+  R-11 is open and is a requirement of 1.0. Autodesk's published
+  requirements were read and recorded with their sources in the
+  [compliance matrix](../marketplace/COMPLIANCE_MATRIX.md). The submission
+  is prepared, not made.
+- **New obstacles to 1.0 that the Autodesk track brings:**
+  1. Autodesk's start-up target (under 0.005 seconds) is probably not met.
+     It has to be measured Autodesk's way before anything is decided.
+  2. The Publisher Agreement, which outranks the published guidelines, could
+     not be read.
+  3. The installer is Autodesk's and does not exist yet; installing,
+     upgrading and uninstalling through it are untested.
+- **§4:** the acceptance matrix has 125 criteria, 110 of them mandatory (I8,
+  P5 and P6 added; P3 amended; Z1 to Z5 added as *if available*, for the
+  package Autodesk builds). All are *Not Run*.
+- **R-21 and R-29 stay open.** Nothing was accepted or closed.
+- **Next:** the focused retest of 0.9.6 with the start-up measurement, then
+  the decisions that could still change the product, then formal release
+  qualification, then submission, in the order of the
+  [qualification plan](../marketplace/QUALIFICATION_PLAN.md). The
+  maintainer merged pull request #29 (0.9.5) into `main` on 2026-12-06 (2026-12-07, 01:18 UTC);
+  0.9.6 is in a new draft pull request and is not merged. Nothing is
+  tagged, published or submitted.

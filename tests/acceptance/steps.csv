@@ -19,3 +19,4 @@
 17,Community Store and macOS,Only where available. macOS is Experimental; record the Fusion build.
 18,Usability sessions (separate),"Three or more people who have never used Git, one at a time, following [`docs/USABILITY_TEST.md`](../docs/USABILITY_TEST.md). Record each session's sheet as the evidence."
 19,The final release package,With the release candidate's ZIP from the Release workflow.
+20,"Autodesk's installer (after Autodesk's review, before Marketplace publication)","Only once Autodesk has reviewed the submission and sent the package it built. These checks decide Marketplace publication; they are not part of the gate for the GitHub release, which doesn't wait for Autodesk ([qualification plan](../docs/marketplace/QUALIFICATION_PLAN.md)). On a Windows account with Git installed; note the Fusion build and the installer's file name and SHA-256."

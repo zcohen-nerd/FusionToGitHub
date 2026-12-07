@@ -256,8 +256,13 @@ class PromptsDuringABackupTests(PromptWatch, BridgeTestCase):
             with self.subTest(answer=expected):
                 self.prompts.clear()
                 self.answer(scripted)
-                with mock.patch.object(bridge.worker, "answer") as answered:
+                # The question is made up here, so the worker isn't waiting
+                # for it. Since 0.9.6 the bridge asks only a question that
+                # is still wanted (DEF-005): say that this one is.
+                with mock.patch.object(bridge.worker, "answer") as answered, \
+                        mock.patch.object(bridge.worker, "question_shown", return_value=True) as shown:
                     self.send(bridge, type="confirm", id=7, text="Add this export to the branch?")
+                shown.assert_called_once_with(7)
                 answered.assert_called_once_with(7, expected)
                 question = self.prompt("Add this export to the branch?")
                 self.assertEqual((question.showing, question.unfinished), ([], []))

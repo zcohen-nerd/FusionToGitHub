@@ -88,9 +88,18 @@ facts.
     In tests, `app.process_events(timeout, until=...)` plays Fusion's message
     loop; nothing is delivered inside `fireCustomEvent`. **Observed once in
     Fusion, 2026-12-06 (DEF-005):** `fireCustomEvent` gave a false result
-    for an event that Fusion then delivered. The stand-in still returns
-    True for every queued event, as documented; it is recorded, not
-    changed, until the maintainer decides DEF-005.
+    for an event that Fusion then delivered. It was the `done` message of
+    one backup. Nothing is known about other messages, so applying the
+    observation to questions and warnings in tests is an extrapolation. By
+    default the stand-in still returns True for every queued event, as
+    documented. **Since 0.9.6** a test can set `app.custom_event_fault`, a
+    callable `(event_id, text)` that returns `None` or one of
+    `FIRE_FALSE_BUT_QUEUED` (false, and delivered all the same: what was
+    observed), `FIRE_FALSE_NOT_QUEUED` (false, and lost: what the
+    documentation's false means; not observed) and `FIRE_RAISES` (not
+    documented, not observed). The add-in no longer takes the result as
+    proof either way (`tests/unit/test_event_delivery.py`). Why Fusion gave
+    that result is not known.
 17. `ProgressDialog.show(title, message, minimumValue, maximumValue, delay)`
     takes integers; the last is a delay in seconds before the dialog appears.
     The dialog has **no Cancel button unless `isCancelButtonShown` is set to
@@ -267,7 +276,7 @@ found where a stand-in and Fusion disagreed.
 | 12, 25 | `exportManager.execute` returns true on success, false on failure | Documented. That it can raise, and what `.f3d` leaves out: unverified |
 | 14 | Events hold handlers weakly | Autodesk's guidance for Python add-ins (not re-read in this review) |
 | 15, 34 | The API is for Fusion's main thread only | Autodesk's guidance ("Working in a Separate Thread"), from memory: not re-read in this review, and not stated in the API definitions |
-| 16 | Custom events are queued and handled on the main thread when Fusion is idle; `fireCustomEvent` returns true if queued | Documented; a false result for a delivered event was observed once (DEF-005). A taken id: documented as null, raise unverified. False for an unknown id, and queued events being dropped on unregistering: unverified |
+| 16 | Custom events are queued and handled on the main thread when Fusion is idle; `fireCustomEvent` returns true if queued | Documented; a false result for a delivered event was observed once, for a `done` message (DEF-005), and since 0.9.6 the add-in doesn't rely on the result. A taken id: documented as null, raise unverified. False for an unknown id, and queued events being dropped on unregistering: unverified |
 | 17 | No Cancel button unless `isCancelButtonShown` is True; "Cancel" label; `delay` in seconds; integer values | Documented. Responsiveness while a push runs: unverified (live checks) |
 | 18 | When a command ends; `destroy`; `validateInputs` timing; pre-emption | Unverified (timing documented as "indeterminate"). `isAutoExecute` and `isExecutedWhenPreEmpted` defaults, and what pre-emption does with the property on and off: documented. That Fusion does so, and that a pre-empted command ends when `executeFailed` is set: unverified (live H19) |
 | 19 | Value types of inputs | Documented (signatures) |
@@ -293,7 +302,8 @@ own, so nothing depended on them.
 Not Fusion API, only helpers for tests: `press_cancel`, `preempt`, `process_events`,
 `prompt_opened`, `prompt_overlaps`, `dialogInitialSize`, `dialogMinimumSize`,
 `open_command`, `texts`, `reset`, `thread_violations`,
-`registered_custom_events`, `duplicate_custom_event`, `duplicate_command`,
+`registered_custom_events`, `duplicate_custom_event`, `custom_event_fault`
+(with `FIRE_FALSE_BUT_QUEUED`, `FIRE_FALSE_NOT_QUEUED`, `FIRE_RAISES`), `duplicate_command`,
 `add_occurrence`,
 `fusion.Collection`, `fusion.LegacySTLExportOptions`, and the `format` and
 `applicationProtocol` attributes of the simulated export options.

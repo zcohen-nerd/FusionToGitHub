@@ -18,6 +18,7 @@ run the add-in or its tests (`coverage` is optional, for the coverage gate).
 | Docs links | `node .github/scripts/check-docs.mjs` |
 | Release consistency | `python scripts/check_release.py` |
 | Build the add-in ZIP | `python scripts/package.py build` (writes `dist/`) |
+| Build the package for Autodesk's submission form | `python scripts/package.py stage-marketplace` (the same add-in files plus the quick start; not for installing) |
 
 CI runs all of these on every pull request and uploads the built ZIP as a
 `Push_To_GitHub-test-build` artifact you can install in Fusion.
@@ -144,10 +145,20 @@ release candidates use a numeric version and are marked *pre-release* if they
 are ever published. The Store shows the repository description on its card,
 the release notes (up to 16,000 characters), and the README at the tag.
 
+**Autodesk Marketplace.** Publication on the Autodesk Design and Make
+Marketplace is the goal of 1.0 (maintainer decision, 2026-12-06). It is a
+second channel for the same files: the submission package is built from the
+release commit with `python scripts/package.py stage-marketplace`, and
+Autodesk builds the installer. Submitting, and approving what Autodesk
+builds, are the maintainer's steps. The order of work and what is checked
+when are in the
+[qualification plan](docs/marketplace/QUALIFICATION_PLAN.md); everything else
+is in [`docs/marketplace/`](docs/marketplace/README.md).
+
 **Release candidates for 1.0** (maintainer decision, 2026-11-28):
 - 0.9.0 is 1.0.0 release candidate 1.
 - Each defect-resolution candidate increments the patch version: 0.9.1 is
-  candidate 2, 0.9.2 is candidate 3, 0.9.3 is candidate 4, 0.9.4 is candidate 5, 0.9.5 is candidate 6, and so on.
+  candidate 2, 0.9.2 is candidate 3, 0.9.3 is candidate 4, 0.9.4 is candidate 5, 0.9.5 is candidate 6, 0.9.6 is candidate 7, and so on.
 - Features are frozen: a candidate contains only fixes for defects found in
   verification. Enhancement requests are recorded as *Deferred* in the
   [defect register](tests/DEFECT_REGISTER.md).

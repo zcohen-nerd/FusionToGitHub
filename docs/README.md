@@ -33,6 +33,7 @@ Each topic is covered in exactly one place.
 | [Branding](../branding/README.md) | The icon: provenance, colours, sizes, regenerating |
 | [Screenshots](SCREENSHOTS.md) | The screenshots the documentation needs, and their status |
 | [Risk register](RISK_REGISTER.md) | Known risks, mitigations and maintainer decisions |
+| [Autodesk Marketplace preparation](marketplace/README.md) | Autodesk's requirements and their status, packaging, start-up time, privacy review, listing drafts, the qualification plan, maintainer actions |
 | [Audit record](audit/README.md) | The v1.0 readiness audit, sprint reports and workpapers |
 | [Code of Conduct](../CODE_OF_CONDUCT.md) | How we treat each other |
 
