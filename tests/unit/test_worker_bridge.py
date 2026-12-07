@@ -267,6 +267,8 @@ class CancelTests(BridgeTestCase):
     def test_a_push_whose_result_was_lost_no_longer_blocks_new_pushes(self):
         # Found in the S4 review: if the last message can't reach Fusion,
         # every later push used to be refused until the add-in restarted.
+        # Since 0.9.6 the job isn't dropped: its result is reported when the
+        # bridge is next asked (DEF-005; test_event_delivery.py).
         command = self.open_dialog()
         real_post = addin.bridge.post
 
@@ -277,7 +279,9 @@ class CancelTests(BridgeTestCase):
             self.press_ok(command)
             push_worker.shutdown_active(30)
         self.assertIs(addin.bridge.worker.terminal_delivered, False)
-        self.assertFalse(addin.bridge.busy)  # the lost job is dropped
+        shown = len(self.ui.messages)
+        self.assertFalse(addin.bridge.busy)  # the lost result is reported, and the job is over
+        self.assertGreater(len(self.ui.messages), shown)
         self.assertFalse(self.push(self.open_dialog()).executeFailed, self.ui.texts())
         self.assertIn("Backed up \"Bracket\" to GitHub.", self.last_message())
 

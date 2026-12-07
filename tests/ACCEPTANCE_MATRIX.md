@@ -8,7 +8,7 @@ order to run them in is [`MANUAL_CHECKLIST.md`](MANUAL_CHECKLIST.md). A criterio
 only *Pass* when it was seen in real Fusion (or on GitHub) and the evidence is recorded:
 simulated tests never count.
 
-**Status:** 117 criteria (107 mandatory) — Not Run: 117, Pass: 0, Fail: 0, Blocked: 0.
+**Status:** 125 criteria (110 mandatory) — Not Run: 125, Pass: 0, Fail: 0, Blocked: 0.
 
 | Workflow | Criteria | Mandatory | Pass | Fail | Blocked | Not Run |
 |---|---|---|---|---|---|---|
@@ -21,7 +21,7 @@ simulated tests never count.
 | [07. CAD export formats](#07-cad-export-formats) | 5 | 4 | 0 | 0 | 0 | 5 |
 | [08. Linked-component recovery](#08-linked-component-recovery) | 3 | 3 | 0 | 0 | 0 | 3 |
 | [09. STL units and per-body exports](#09-stl-units-and-per-body-exports) | 3 | 3 | 0 | 0 | 0 | 3 |
-| [10. Background execution, cancellation and responsiveness](#10-background-execution-cancellation-and-responsiveness) | 10 | 10 | 0 | 0 | 0 | 10 |
+| [10. Background execution, cancellation and responsiveness](#10-background-execution-cancellation-and-responsiveness) | 11 | 11 | 0 | 0 | 0 | 11 |
 | [11. Data integrity and failure recovery](#11-data-integrity-and-failure-recovery) | 6 | 6 | 0 | 0 | 0 | 6 |
 | [12. Credential security and privacy](#12-credential-security-and-privacy) | 13 | 13 | 0 | 0 | 0 | 13 |
 | [13. Restoring an earlier design version](#13-restoring-an-earlier-design-version) | 2 | 2 | 0 | 0 | 0 | 2 |
@@ -31,7 +31,8 @@ simulated tests never count.
 | [17. Community Store compatibility](#17-community-store-compatibility) | 2 | 0 | 0 | 0 | 0 | 2 |
 | [18. macOS](#18-macos) | 4 | 0 | 0 | 0 | 0 | 4 |
 | [19. Usability with people new to Git](#19-usability-with-people-new-to-git) | 4 | 4 | 0 | 0 | 0 | 4 |
-| [20. Final release packaging and documentation accuracy](#20-final-release-packaging-and-documentation-accuracy) | 5 | 5 | 0 | 0 | 0 | 5 |
+| [20. Final release packaging and documentation accuracy](#20-final-release-packaging-and-documentation-accuracy) | 7 | 7 | 0 | 0 | 0 | 7 |
+| [21. Autodesk Marketplace package (after Autodesk's review)](#21-autodesk-marketplace-package-after-autodesks-review) | 5 | 0 | 0 | 0 | 0 | 5 |
 
 <a id="01"></a>
 
@@ -59,10 +60,10 @@ simulated tests never count.
 
 ### P3 — Not Run
 
-- **Requirement / risk:** COMP-10 (load time)
+- **Requirement / risk:** COMP-10 (load time); R-11; Marketplace MP-07
 - **Prerequisites:** — (run in campaign step 16)
-- **Procedure:** Set APPLOG_FOR_PERFORMANCE=yes, start Fusion, and read the add-in's load time from Fusion's log.
-- **Expected:** Recorded (Autodesk-track target under 5 ms; informative for 1.0).
+- **Procedure:** Follow docs/marketplace/STARTUP_PERFORMANCE.md: set APPLOG_FOR_PERFORMANCE=yes, start Fusion three times, and read the add-in's times from the "ran script" lines of Fusion's log.
+- **Expected:** The three measurements are recorded with the Fusion build and compared with Autodesk's stated target (under 0.005 s). A result above the target is recorded as a finding for the maintainer's decision before submission to Autodesk; measuring is what this criterion requires.
 - **Actual:** —
 - **Evidence:** —
 - **Defect:** —
@@ -588,6 +589,16 @@ simulated tests never count.
 - **Prerequisites:** — (run in campaign step 9)
 - **Procedure:** With separate branches, use Use this branch instead with an existing branch.
 - **Expected:** The question appears on top, with no progress window on screen while it is open; the progress window returns and the backup continues after the answer.
+- **Actual:** —
+- **Evidence:** —
+- **Defect:** —
+
+### I8 — Not Run
+
+- **Requirement / risk:** DEF-005; assumption 16
+- **Prerequisites:** — (run in campaign step 9)
+- **Procedure:** After the backups of this step, open the log (Help & Privacy → Open Log File…) and search it for "reported as not sent", "couldn't be passed to Fusion" and "No sign that".
+- **Expected:** No ERROR line for a backup whose summary appeared. Each summary appeared once and each question was asked once. If "reported as not sent" is there, record the lines: they say what Fusion reported and what became of the message.
 - **Actual:** —
 - **Evidence:** —
 - **Defect:** —
@@ -1298,6 +1309,81 @@ simulated tests never count.
 - **Prerequisites:** — (run in campaign step 19)
 - **Procedure:** Read the draft release notes and the README at the tag.
 - **Expected:** They describe the candidate accurately: version, what changed, known limitations (linked components, macOS Experimental).
+- **Actual:** —
+- **Evidence:** —
+- **Defect:** —
+
+### P5 — Not Run
+
+- **Requirement / risk:** R-11; Marketplace MP-12
+- **Prerequisites:** — (run in campaign step 19)
+- **Procedure:** From the commit of the candidate ZIP, run `python scripts/package.py stage-marketplace --expect-version <version>`; compare the add-in files in it with the candidate ZIP's.
+- **Expected:** The archive validates. Its Push_To_GitHub folder is the candidate ZIP's, byte for byte, with one help file beside it. Its SHA-256 is recorded.
+- **Actual:** —
+- **Evidence:** —
+- **Defect:** —
+
+### P6 — Not Run
+
+- **Requirement / risk:** R-11; Marketplace MP-14, MP-16, MP-19
+- **Prerequisites:** — (run in campaign step 19)
+- **Procedure:** Read docs/marketplace/LISTING.md against the candidate and this campaign's results: version, requirements, platforms, known limitations, quick start, the privacy and support links, and the screenshots chosen for the listing.
+- **Expected:** Everything the listing says is true of the candidate; every screenshot is of this candidate in real Fusion with a test design and a test repository; nothing suggests that Autodesk or GitHub endorses the add-in.
+- **Actual:** —
+- **Evidence:** —
+- **Defect:** —
+
+
+<a id="21"></a>
+
+## 21. Autodesk Marketplace package (after Autodesk's review)
+
+### Z1 *(if available)* — Not Run
+
+- **Requirement / risk:** R-11; Marketplace MP-03, MP-12
+- **Prerequisites:** The package Autodesk built from the submission (run in campaign step 20)
+- **Procedure:** On an account with no copy of the add-in, install Autodesk's package and start Fusion.
+- **Expected:** The add-in starts by itself; one Push to GitHub button in the ADD-INS panel; the log's "Loaded and running" line shows the submitted version; a backup to a test repository works. Record where the installer put the files.
+- **Actual:** —
+- **Evidence:** —
+- **Defect:** —
+
+### Z2 *(if available)* — Not Run
+
+- **Requirement / risk:** R-11; R-15; Marketplace MP-13
+- **Prerequisites:** The package Autodesk built from the submission; a copy installed by hand in the AddIns folder (run in campaign step 20)
+- **Procedure:** With a hand-installed copy also present, start Fusion.
+- **Expected:** One button; a warning names both folders. After removing the hand-installed copy and restarting, no warning and one button.
+- **Actual:** —
+- **Evidence:** —
+- **Defect:** —
+
+### Z3 *(if available)* — Not Run
+
+- **Requirement / risk:** R-11; upgrade; Marketplace MP-13
+- **Prerequisites:** The package Autodesk built from the submission; settings and a stored token from a hand-installed copy (run in campaign step 20)
+- **Procedure:** Replace a hand-installed copy by Autodesk's package (uninstall the first as docs/INSTALL.md says, then install the package). Open the dialog and back up.
+- **Expected:** Saved repositories, settings and the stored token are still there; the backup goes to the same repository as before.
+- **Actual:** —
+- **Evidence:** —
+- **Defect:** —
+
+### Z4 *(if available)* — Not Run
+
+- **Requirement / risk:** R-11; Marketplace MP-03
+- **Prerequisites:** The package Autodesk built from the submission (run in campaign step 20)
+- **Procedure:** Uninstall Autodesk's package the way its help page says. Start Fusion.
+- **Expected:** The add-in and its button are gone. The settings file, the log folder, the local repository folders and everything on GitHub are untouched (docs/INSTALL.md → Uninstall lists them).
+- **Actual:** —
+- **Evidence:** —
+- **Defect:** —
+
+### Z5 *(if available)* — Not Run
+
+- **Requirement / risk:** R-11; Marketplace MP-14, MP-15, MP-19
+- **Prerequisites:** The package Autodesk built from the submission (run in campaign step 20)
+- **Procedure:** Read the help page that comes with Autodesk's package and the listing's preview page. In the add-in, click Help & Privacy → Privacy Policy….
+- **Expected:** The help page's steps work as written with this package; the listing links to the privacy policy and says how to get support; the add-in's Privacy Policy… opens the same policy.
 - **Actual:** —
 - **Evidence:** —
 - **Defect:** —

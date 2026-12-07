@@ -9,6 +9,69 @@ by kind of change, with contributors credited. Versions follow
 file must match it; `scripts/check_release.py` and the `T_VERSION` test enforce
 this, and the release workflow refuses a tag that differs.
 
+## 0.9.6 — Unreleased (1.0.0 release candidate 7)
+
+One correction, for the last known defect from the session in Fusion of
+2026-12-06, and the preparation for publishing 1.0 on the Autodesk Design and
+Make Marketplace. Not published. Features remain frozen. Everything in 0.9.5,
+0.9.4 and 0.9.3 below is part of this candidate. The maintainer retested
+0.9.5 in Fusion and recorded DEF-002, DEF-003 and DEF-004 as verified. The
+correction below is covered by automated tests and has not been seen in
+Fusion yet. Details:
+[`docs/audit/RC7_Implementation_Report.md`](docs/audit/RC7_Implementation_Report.md).
+
+### Fixed
+
+- **A backup's result and its questions reach you even when Fusion says they
+  weren't sent** (DEF-005). The add-in hands every message from the
+  background backup to Fusion, and Fusion answers whether it took the
+  message. Once, in Fusion, it answered no for a result that it then
+  delivered. The add-in believed the answer: it logged an error for a backup
+  whose summary was on screen, and it would have treated a question the same
+  way, as answered **No**, and dropped a result that really was lost. Now:
+  - the answer is no longer taken as proof either way. A question or a
+    result is sent again until Fusion's side has it, for at most 30 seconds;
+  - each question and each result is shown once, however many copies arrive;
+  - a question that can't be shown counts as **No**, as before: nothing is
+    backed up without your answer, and a late copy can't be answered;
+  - a result that never arrives is kept, and is shown the next time you open
+    the dialog or start a backup or **Check My Setup…**, instead of being
+    lost;
+  - a warning that didn't arrive is shown with the summary;
+  - the log notes a send that was reported as not sent as information or a
+    warning, and reports an error only for a result that showed no sign of
+    arriving.
+
+  Why Fusion gave that answer is not known; it was seen once.
+
+### Added
+
+- **Preparation for the Autodesk Marketplace**
+  ([`docs/marketplace/`](docs/marketplace/README.md)): Autodesk's published
+  requirements with their sources and what remains for each; the packaging
+  approach; the procedure for measuring start-up time; a review of the
+  privacy policy; draft listing text, a screenshot plan and a quick start;
+  the qualification plan; and the list of what only the maintainer can do.
+  Nothing has been submitted to Autodesk, and no price, license or platform
+  was decided.
+- `python scripts/package.py stage-marketplace` builds the package for
+  Autodesk's submission form: the release ZIP's add-in files, byte for byte,
+  with the quick start beside them. The add-in itself is the same on both
+  channels; no installer was written, because Autodesk builds its own.
+- Acceptance criteria: I8 (the log after a backup, for DEF-005), P5 (the
+  submission package), P6 (the listing is true of the candidate) and Z1 to Z5
+  (Autodesk's package, after Autodesk's review). P3 now measures start-up
+  time the way Autodesk describes. All are *Not Run*.
+
+### Known
+
+- Autodesk asks for a load time under 0.005 seconds. It has not been
+  measured Autodesk's way; the add-in's own log suggests it is longer.
+  Nothing was changed for a target that hasn't been measured
+  ([startup performance](docs/marketplace/STARTUP_PERFORMANCE.md)).
+- If Fusion truly never delivers a backup's result, the progress window
+  stays until you open the dialog again.
+
 ## 0.9.5 — Unreleased (1.0.0 release candidate 6)
 
 Corrections for three things found when 0.9.4 was tried in Fusion on

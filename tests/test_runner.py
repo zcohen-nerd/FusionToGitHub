@@ -1455,6 +1455,36 @@ class TestRunner:
             if not any("does not match" in e for e in package.validate(first, expect_version="9.9.9")):
                 problems.append("wrong expected version accepted")
 
+            # The proposed upload for Autodesk's submission form: the same
+            # add-in files, byte for byte, with one help file beside them.
+            staged = package.stage_marketplace("HEAD", Path(out) / "m1")
+            if staged.read_bytes() != package.stage_marketplace("HEAD", Path(out) / "m2").read_bytes():
+                problems.append("two staging builds of the same commit differ")
+            errors = package.validate_marketplace(staged, expect_version=manifest["version"])
+            if errors:
+                problems.append(f"staging archive invalid: {errors}")
+            if package.same_addin_files(first, staged):
+                problems.append(f"staging archive's add-in differs: {package.same_addin_files(first, staged)}")
+            with zipfile.ZipFile(staged) as z:
+                staged_entries = {info.filename: z.read(info) for info in z.infolist()}
+            if set(staged_entries) - set(entries) != {package.MARKETPLACE_HELP_NAME}:
+                problems.append(f"staging archive adds {sorted(set(staged_entries) - set(entries))}")
+            if package.validate(staged) == []:
+                problems.append("the staging archive passes as an installable package")
+            broken_staging = {
+                "no help file": entries,
+                "empty help file": {**staged_entries, package.MARKETPLACE_HELP_NAME: b"  \n"},
+                "extra file beside the add-in": {**staged_entries, "setup.exe": b"MZ"},
+                "changed add-in file": {**staged_entries, f"{prefix}fusion_git_core.py": b"def broken(:\n"},
+            }
+            for label, files in broken_staging.items():
+                path = Path(out) / f"staging-{label.replace(' ', '-')}.zip"
+                with zipfile.ZipFile(path, "w") as z:
+                    for name, data in files.items():
+                        z.writestr(name, data)
+                if not package.validate_marketplace(path):
+                    problems.append(f"broken staging archive accepted: {label}")
+
             self.record_result("T_PACKAGE", "package build and validation", not problems, "; ".join(problems))
         except Exception as e:
             self.record_result("T_PACKAGE", "package build and validation", False, str(e))
