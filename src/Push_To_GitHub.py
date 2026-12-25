@@ -183,6 +183,9 @@ handlers = []
 # Handlers that only live as long as one command dialog. Kept separate so
 # each dialog replaces the previous one's instead of accumulating forever.
 dialog_handlers = []
+# What was typed in a dialog that a refused backup closed, for the dialog
+# that reopens (DEF-006; see push_dialog.PushDialog.restore_carry).
+dialog_carry = {}
 push_cmd_def = None
 git_push_control = None
 is_initialized = False  # guard against double run()
@@ -281,6 +284,12 @@ def _delete_all_controls(control_id: str):
 # -----------------------------
 # UI: CommandCreated
 # -----------------------------
+def _reopen_dialog():
+    """Start the command again, as a click on the toolbar button does (DEF-006)."""
+    if push_cmd_def and push_cmd_def.isValid:
+        push_cmd_def.execute()
+
+
 class GitCommandCreatedEventHandler(adsk.core.CommandCreatedEventHandler):
     def notify(self, args):
         local_ui_ref = ui or adsk.core.Application.get().userInterface
@@ -299,6 +308,8 @@ class GitCommandCreatedEventHandler(adsk.core.CommandCreatedEventHandler):
                 logger=logger,
                 handlers=dialog_handlers,
                 bridge=bridge,
+                reopen=_reopen_dialog,
+                carry=dialog_carry,
             )
             push_dialog.open_dialog(ctx, args.command)
         except Exception as exc:

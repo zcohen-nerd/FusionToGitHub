@@ -193,6 +193,19 @@ class StlTests(ExportCase):
         self.assertEqual(design.exportManager.executed[0].unitType, adsk.fusion.DistanceUnits.MillimeterDistanceUnits)
         self.assertNotIn(fe.STL_UNITS_WARNING, result.warnings)
 
+    def test_a_design_in_inches_is_exported_in_millimetres(self):
+        # DEF-008, found in Fusion 2707.1.38: reading unitType on a design
+        # in inches raises until it has been set, and hasattr() let that
+        # through, so the STL export "couldn't be prepared".
+        design = self.design()
+        design.exportManager.document_units = adsk.fusion.DistanceUnits.InchDistanceUnits
+        with self.assertRaises(RuntimeError):  # the stand-in is as unkind as Fusion
+            design.exportManager.createSTLExportOptions(design.rootComponent, "probe.stl").unitType
+        result = self.export(design, ["stl"])
+        self.assertTrue(result.ok, result.failures)
+        self.assertEqual(design.exportManager.executed[0].unitType, adsk.fusion.DistanceUnits.MillimeterDistanceUnits)
+        self.assertNotIn(fe.STL_UNITS_WARNING, result.warnings)
+
     def test_older_fusion_without_unit_type_gets_a_warning_once(self):
         design = self.design(bodies=("A", "B"))
         design.exportManager.stl_unit_type_supported = False

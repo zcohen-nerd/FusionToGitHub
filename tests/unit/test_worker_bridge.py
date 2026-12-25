@@ -141,13 +141,15 @@ class QuestionTests(BridgeTestCase):
         self.assertEqual(len(large), 1)  # asked on the main thread, not again by the worker
         self.assertIn("Backed up \"Bracket\" to GitHub.", self.last_message())
 
-    def test_declining_large_files_keeps_the_dialog_open(self):
+    def test_declining_large_files_brings_the_dialog_back(self):
         with mock.patch.object(core, "SIZE_WARN_BYTES", 1):
             command = self.open_dialog()
             self.answer(NO)
             args = self.press_ok(command)
         self.assertTrue(args.executeFailed)
-        self.assertFalse(command.isTerminated)
+        self.assertTrue(command.isTerminated)  # Fusion closes it (DEF-006)
+        self.assertFalse(args.reopened.isTerminated)  # and the add-in opens it again
+        self.assertEqual(args.reopened.commandInputs.itemById("commitMsgPush").value, "Test backup")
         self.assertEqual(self.last_message(), fusion_bridge.NOTHING_PUSHED)
         self.assertFalse(push_worker.is_busy())
         self.assertEqual(self.remote_branches(), [])
@@ -220,7 +222,7 @@ class CancelTests(BridgeTestCase):
         second = self.open_dialog()
         args = self.press_ok(second)
         self.assertTrue(args.executeFailed)
-        self.assertFalse(second.isTerminated)  # the dialog stays open
+        self.assertFalse(args.reopened.isTerminated)  # the dialog comes back (DEF-006)
         self.assertEqual(self.last_message(), fusion_bridge.BUSY_TEXT)
         self.press_progress_cancel()
         self.wait_for_push(timeout=30)
