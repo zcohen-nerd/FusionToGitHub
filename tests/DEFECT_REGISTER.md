@@ -6,7 +6,7 @@ Every problem found while testing a release candidate in real Fusion, kept by th
 maintainer's assistant from the tester's reports ([how it works](live/DEFECT_WORKFLOW.md)).
 The record is [`acceptance/defects.csv`](acceptance/defects.csv).
 
-**5 recorded, 1 open, 1 open that block a candidate or 1.0.**
+**13 recorded, 9 open, 9 open that block a candidate or 1.0.**
 
 | ID | Title | Severity | Impact | Status | Criteria | Fixed in |
 |---|---|---|---|---|---|---|
@@ -15,6 +15,14 @@ The record is [`acceptance/defects.csv`](acceptance/defects.csv).
 | [DEF-003](#def-003-the-progress-window-has-no-background-its-text-and-button-float-over-the-model) | The progress window has no background: its text and button float over the model | Minor | Fix before 1.0 | Verified | C5 I1 | 0.9.5 |
 | [DEF-004](#def-004-the-dialog-is-cramped-labels-cut-off-little-room-for-values-repository-buttons-in-the-way) | The dialog is cramped: labels cut off, little room for values, repository buttons in the way | Minor | Fix before 1.0 | Verified | H18 H20 | 0.9.5 |
 | [DEF-005](#def-005-a-false-result-from-firecustomevent-is-taken-as-proof-that-a-message-wasnt-delivered) | A false result from fireCustomEvent is taken as proof that a message wasn't delivered | Minor | Fix before 1.0 | Fixed | C5 I5 I8 | 0.9.6 |
+| [DEF-006](#def-006-the-dialog-and-the-typed-note-are-lost-when-a-backup-doesnt-start) | The dialog and the typed note are lost when a backup doesn't start | Minor | Fix before 1.0 | Fixed | F1 H6 J6 | 0.9.7 |
+| [DEF-007](#def-007-nothing-is-shown-while-the-design-is-exported) | Nothing is shown while the design is exported | Minor | Fix before 1.0 | Fixed | — | 0.9.7 |
+| [DEF-008](#def-008-stl-export-fails-for-a-design-in-inches) | STL export fails for a design in inches | Minor | Fix before 1.0 | Fixed | J3 | 0.9.7 |
+| [DEF-009](#def-009-the-saves-to-line-can-name-a-folder-or-branch-the-backup-doesnt-go-to) | The Saves to line can name a folder or branch the backup doesn't go to | Minor | Fix before 1.0 | Confirmed | U7 C2 C3 | — |
+| [DEF-010](#def-010-fusion-cant-be-used-while-the-backup-is-sent-the-progress-window-is-modal-and-the-guides-say-otherwise) | Fusion can't be used while the backup is sent: the progress window is modal, and the guides say otherwise | Minor | Fix before 1.0 | Confirmed | I1 I4 I6 I7 W3 | — |
+| [DEF-011](#def-011-cancel-during-the-push-can-say-nothing-was-pushed-when-the-backup-did-reach-github) | Cancel during the push can say 'nothing was pushed' when the backup did reach GitHub | Critical | Fix before 1.0 | Confirmed | I3 I2 H14 | — |
+| [DEF-012](#def-012-set-up-a-new-github-repository-starts-with-the-address-and-folder-of-the-repository-selected-before) | 'Set up a new GitHub repository…' starts with the address and folder of the repository selected before | Minor | Fix before 1.0 | Confirmed | B1 | — |
+| [DEF-013](#def-013-after-remove-repository-the-dialog-stays-open-on-the-first-saved-repository-with-the-note-kept-and-back-up-now-enabled) | After Remove Repository the dialog stays open on the first saved repository, with the note kept and Back up now enabled | Minor | Fix before 1.0 | Confirmed | E4 | — |
 
 ## DEF-001 The add-in doesn't start in Fusion: "must be loaded by Fusion as a package"
 
@@ -135,6 +143,198 @@ The record is [`acceptance/defects.csv`](acceptance/defects.csv).
 - **Fixed in:** 0.9.6
 - **Retest:** —
 - **Notes:** Fixed, awaiting the focused live retest (tests/live/RETEST_0_9_6.md); not Verified. The maintainer classified it P1, to be corrected before 1.0 (assignment for 0.9.6, 2026-12-06). Remaining after the fix: if Fusion truly never delivers a result, the progress window stays until the dialog is next opened or a backup or setup check is started, and the result is reported then (not seen in Fusion; only the delivered case was). Whether the correction behaves in Fusion as in the simulation can only be seen there. An independent review of the change found no critical or high-severity problem; its low-severity points were applied.
+
+## DEF-006 The dialog and the typed note are lost when a backup doesn't start
+
+- **Reported:** 2026-12-25
+- **Stage:** Exploratory
+- **Candidate:** 0.9.6
+- **Environment:** Windows 11; Fusion 2707.1.38
+- **What the tester saw:** After No at the notice, No at the linked-components question, and a failed export, the dialog was gone after OK, with the typed note (3 of 3).
+- **Evidence:** Pull request #32 (description and commit 1f34383)
+- **Steps to reproduce:** Open a design with a linked component, type a note, click Back up now, answer No to the linked-components question, and click OK.
+- **Expected:** The dialog is there with the note, so the backup can be tried again.
+- **Actual:** The dialog closed and the note was lost.
+- **Severity:** Minor
+- **Release impact:** Fix before 1.0
+- **Category:** Defect
+- **Requirements:** R-18 (stand-in assumption 6)
+- **Criteria:** F1 H6 J6
+- **Status:** Fixed
+- **Cause:** Fusion closes the dialog after the execute event even when executeFailed is set. Stand-in assumption 6 said the opposite and was unverified.
+- **Fix:** 0.9.7: after a backup that didn't start, the command is started again, and the note and branch override are carried to the new dialog, once. A dialog opened later still starts empty.
+- **Regression test:** tests/unit/test_prompt_sequencing.py and tests/unit/test_worker_bridge.py; the stand-in now ends the command whether or not executeFailed is set.
+- **Fixed in:** 0.9.7
+- **Retest:** 2026-12-25, exploratory: No at the linked-components question, then OK: the dialog came back with the note and Back up now enabled. Opened again afterwards, the note was empty.
+- **Notes:** Fixed, not Verified: the retest was exploratory, on a local build labelled 0.9.7 before the version bump was committed. Severity and impact were proposed by the assistant; the maintainer hasn't confirmed them.
+
+## DEF-007 Nothing is shown while the design is exported
+
+- **Reported:** 2026-12-25
+- **Stage:** Exploratory
+- **Candidate:** 0.9.6
+- **Environment:** Windows 11; Fusion 2707.1.38
+- **What the tester saw:** No 'Exporting the design' window appeared during a 12.5 s export (twice).
+- **Evidence:** Pull request #32 (description and commit 1f34383)
+- **Steps to reproduce:** Back up a design whose export takes several seconds and watch the screen during the export.
+- **Expected:** The progress window is on screen during the export.
+- **Actual:** Nothing was shown until the export had finished.
+- **Severity:** Minor
+- **Release impact:** Fix before 1.0
+- **Category:** Defect
+- **Requirements:** R-04
+- **Criteria:** —
+- **Status:** Fixed
+- **Cause:** The export blocks Fusion's main thread before the progress window has been drawn.
+- **Fix:** 0.9.7: adsk.doEvents() is called after the window is shown.
+- **Regression test:** The unit tests changed with the correction (pull request #32) run this path in the simulated Fusion; whether the window is drawn can only be seen in Fusion.
+- **Fixed in:** 0.9.7
+- **Retest:** 2026-12-25, exploratory: the window was on screen 3 s and 7 s into the export.
+- **Notes:** Fixed, not Verified: the retest was exploratory, on a local build labelled 0.9.7 before the version bump was committed. Severity and impact were proposed by the assistant; the maintainer hasn't confirmed them.
+
+## DEF-008 STL export fails for a design in inches
+
+- **Reported:** 2026-12-25
+- **Stage:** Exploratory
+- **Candidate:** 0.9.6
+- **Environment:** Windows 11; Fusion 2707.1.38
+- **What the tester saw:** 'The STL export couldn't be prepared: 3 : unexpected document units' for a design in inches.
+- **Evidence:** Pull request #32 (description and commit 1f34383)
+- **Steps to reproduce:** Open a design whose units are inches, select STL, and click Back up now.
+- **Expected:** The STL is exported in millimetres and backed up.
+- **Actual:** The export failed and nothing was sent.
+- **Severity:** Minor
+- **Release impact:** Fix before 1.0
+- **Category:** Defect
+- **Requirements:** R-18 (stand-in assumption 24)
+- **Criteria:** J3
+- **Status:** Fixed
+- **Cause:** hasattr(options, 'unitType') reads the property, and its getter raises RuntimeError for an inch design until a value is set.
+- **Fix:** 0.9.7: the property is never read; whether it exists is asked of the class.
+- **Regression test:** tests/unit/test_fusion_export.py; the stand-in's unitType now raises for an inch design until it is set.
+- **Fixed in:** 0.9.7
+- **Retest:** 2026-12-25, exploratory: an inch test cube was backed up with STL; the pushed STL measures 10.0 x 10.0 x 10.0 mm (ftg-live-20261128-a, commit cd7f68a).
+- **Notes:** Fixed, not Verified: the retest was exploratory, on a local build labelled 0.9.7 before the version bump was committed. Severity and impact were proposed by the assistant; the maintainer hasn't confirmed them. The test design's units were set through the API; a check with a design switched to inches in Fusion's own interface is still owed.
+
+## DEF-009 The Saves to line can name a folder or branch the backup doesn't go to
+
+- **Reported:** 2026-12-25
+- **Stage:** Acceptance
+- **Candidate:** 0.9.7
+- **Environment:** Windows 11 (build 26300); Fusion 2707.1.38; Git 2.51.0; 0.9.7 installed from Push_To_GitHub-0.9.7.zip (sha256 07d76d2c…263119)
+- **What the tester saw:** The dialog's Saves to line is built from the design's current name and the mode. It showed designs/FTG H11 renamed/ for a renamed design that was saved to designs/FTG H11/, designs/Bracket/ for a second design called Bracket that was saved to designs/Bracket (2)/, and 'a new branch for each backup' while Use this branch instead named fusion-backups, where the backup went.
+- **Evidence:** Formal run 0.9.7, shots 0927, 0929, 0942, 0951; commits https://github.com/zcohen-nerd/ftg-live-20261128-b/commit/6592992, https://github.com/zcohen-nerd/ftg-live-20261128-b/commit/bdb7cfb, https://github.com/zcohen-nerd/ftg-live-20261128-b/commit/ec80902
+- **Steps to reproduce:** 1. Back up a saved design. 2. Rename it in Fusion and open the dialog: read Saves to, then back up and read the summary. (Or: back up a second design with the same name; or tick Separate branch per backup and fill in Use this branch instead.)
+- **Expected:** Saves to names the folder and branch the summary will name.
+- **Actual:** Saves to names a folder from the current design name (or 'a new branch for each backup'); the summary and GitHub show the real destination.
+- **Severity:** Minor
+- **Release impact:** Fix before 1.0
+- **Category:** Defect
+- **Requirements:** UX-01; R-20; Q11; R-24
+- **Criteria:** U7 C2 C3
+- **Status:** Confirmed
+- **Cause:** push_dialog.update_destination uses design_identity(design)[0] and never asks settings_store.design_folder for the folder already recorded for this design, nor reads Use this branch instead. A folder moved on GitHub's side (U14) can't be known before the push.
+- **Fix:** Proposed: take the folder from the profile's design mapping when there is one, show the branch typed in Use this branch instead, and say 'usually' or drop the folder when it can't be known.
+- **Regression test:** —
+- **Fixed in:** —
+- **Retest:** —
+- **Notes:** Severity and impact are proposed by the assistant; the maintainer hasn't confirmed them.
+
+## DEF-010 Fusion can't be used while the backup is sent: the progress window is modal, and the guides say otherwise
+
+- **Reported:** 2026-12-25
+- **Stage:** Acceptance
+- **Candidate:** 0.9.7
+- **Environment:** Windows 11 (build 26300); Fusion 2707.1.38; Git 2.51.0; 0.9.7 installed from Push_To_GitHub-0.9.7.zip (sha256 07d76d2c…263119)
+- **What the tester saw:** While the push's progress window is shown, Fusion's main window takes no clicks (menu, toolbar, view). README, USER_GUIDE and TROUBLESHOOTING say Fusion stays usable while the backup is sent. Criteria I1, I4, I6 and I7 assume it.
+- **Evidence:** Formal run 0.9.7, shots 0939–0940; probe script 09:40 (IsWindowEnabled of Fusion's main window: True, False while a ui.createProgressDialog() window is shown, True after hide); log 09:38–09:40 (no second 'Execute handler')
+- **Steps to reproduce:** 1. Choose all five file types and back up a large design. 2. While 'Pushing to GitHub…' shows, click a toolbar menu, orbit the view, or click Push to GitHub again.
+- **Expected:** Per the guides and I1: Fusion stays usable; per I4: a second backup is refused with an explanation.
+- **Actual:** Nothing responds until the progress window closes; only its Cancel button works. A second backup can't be started at all. The export before it (27 s for five types of the test vase) also holds Fusion.
+- **Severity:** Minor
+- **Release impact:** Fix before 1.0
+- **Category:** Documentation
+- **Requirements:** Q6; R-04; DOC-10
+- **Criteria:** I1 I4 I6 I7 W3
+- **Status:** Confirmed
+- **Cause:** adsk.core.ProgressDialog is a modal window in Fusion 2707.1.38: it disables the main window while shown. The background thread keeps Fusion responsive (it repaints, Cancel works), which isn't the same as usable.
+- **Fix:** Maintainer's choice. Either say what is true (README.md:71, docs/USER_GUIDE.md:116 and 233, docs/TROUBLESHOOTING.md:162–163: 'Fusion keeps responding and you can cancel') and reword I1, I4, I6, I7; or show progress without a modal window (a palette or the status bar), which is a larger change.
+- **Regression test:** —
+- **Fixed in:** —
+- **Retest:** —
+- **Notes:** Severity and impact are proposed by the assistant; the maintainer hasn't confirmed them. Category is Documentation on the assumption that the wording changes; it is a Defect if the requirement stands.
+
+## DEF-011 Cancel during the push can say 'nothing was pushed' when the backup did reach GitHub
+
+- **Reported:** 2026-12-25
+- **Stage:** Acceptance
+- **Candidate:** 0.9.7
+- **Environment:** Windows 11 (build 26300); Fusion 2707.1.38; Git 2.51.0; 0.9.7 installed from Push_To_GitHub-0.9.7.zip (sha256 07d76d2c…263119)
+- **What the tester saw:** Cancel was pressed 0.5 s after 'Pushing to GitHub…'. The add-in said 'Push cancelled — nothing was pushed.' The branch on GitHub then held that backup.
+- **Evidence:** Formal run 0.9.7, H14 run: log 09:44:27.500 'Pushing to GitHub…', 09:44:28.013 'Push cancelled by the user', 09:44:30.103 'Push finished: Push cancelled — nothing was pushed.'; shots 0944; branch fusion-backups ec80902 -> https://github.com/zcohen-nerd/ftg-live-20261128-b/commit/52a1e16 ('Claude Vase: H14 formal: cancel after a question')
+- **Steps to reproduce:** 1. Back up a design of some tens of MB over a fast connection (test: Claude Vase, five file types, about 31 MB of changed files, to an existing branch). 2. Press Cancel on the progress window within about a second of 'Pushing to GitHub…'. 3. Read the message, then look at the branch on GitHub a few seconds later. Seen once in three cancels; it depends on timing.
+- **Expected:** The message says truthfully whether the backup reached GitHub (I3: 'it did reach GitHub', naming the branch), or that it couldn't be confirmed.
+- **Actual:** 'Push cancelled — nothing was pushed.', and the commit is on GitHub.
+- **Severity:** Critical
+- **Release impact:** Fix before 1.0
+- **Category:** Defect
+- **Requirements:** I4 truthful results; IA-01; IA-04
+- **Criteria:** I3 I2 H14
+- **Status:** Confirmed
+- **Cause:** Analysis, not yet proven by a test: _cancelled_result asks GitHub for the branch tip once, straight after the Git process tree is stopped. If the pack has already been sent, GitHub is still processing it: the tip is the old one at that moment and moves a second or two later. 'Not published' is concluded from one early look.
+- **Fix:** Proposed: after a cancel (or timeout, or error) in the pushing phase, look again for a short while (for example every second for 10 s, ending early when the tip is the new commit) before saying nothing was pushed; if that time can't be afforded, say the outcome couldn't be confirmed and name the branch to check. Same for the first commit of an empty repository.
+- **Regression test:** —
+- **Fixed in:** —
+- **Retest:** —
+- **Notes:** Severity and impact are proposed by the assistant; the maintainer hasn't confirmed them. Critical by the register's definition (something published that the user chose not to publish, with a message that says it wasn't). The I2 run of the same campaign (cancel at 09:37:51) was truthful: nothing arrived.
+
+## DEF-012 'Set up a new GitHub repository…' starts with the address and folder of the repository selected before
+
+- **Reported:** 2026-12-25
+- **Stage:** Acceptance
+- **Candidate:** 0.9.7
+- **Environment:** Windows 11 (build 26300); Fusion 2707.1.38; Git 2.51.0; 0.9.7 installed from Push_To_GitHub-0.9.7.zip (sha256 07d76d2c…263119)
+- **What the tester saw:** Choosing Set up a new GitHub repository… after ftg-live-20261128-a had been selected showed that repository's address and its local folder already filled in, with 'Repository path looks good.'
+- **Evidence:** Formal run 0.9.7, shot 0947; also seen in the 0.9.6 exploratory run (address only)
+- **Steps to reproduce:** 1. Open the dialog with a saved repository selected. 2. Choose Set up a new GitHub repository… in the Repository list.
+- **Expected:** An empty form, or one that says it copied the values.
+- **Actual:** GitHub address and Local folder hold the previous repository's values. Typing only a new name would make a second entry on the same folder.
+- **Severity:** Minor
+- **Release impact:** Fix before 1.0
+- **Category:** Usability
+- **Requirements:** UX-02
+- **Criteria:** B1
+- **Status:** Confirmed
+- **Cause:** Not analysed. The new-repository fields seem to keep what the last selected profile put in them.
+- **Fix:** Proposed: clear the three fields when Set up a new GitHub repository… is chosen.
+- **Regression test:** —
+- **Fixed in:** —
+- **Retest:** —
+- **Notes:** Severity and impact are proposed by the assistant; the maintainer hasn't confirmed them. The requirement id is the assistant's guess.
+
+## DEF-013 After Remove Repository the dialog stays open on the first saved repository, with the note kept and Back up now enabled
+
+- **Reported:** 2026-12-25
+- **Stage:** Acceptance
+- **Candidate:** 0.9.7
+- **Environment:** Windows 11 (build 26300); Fusion 2707.1.38; Git 2.51.0; 0.9.7 installed from Push_To_GitHub-0.9.7.zip (sha256 07d76d2c…263119)
+- **What the tester saw:** Removing the selected entry left the dialog open with the first entry in the list selected (here the maintainer's real repository FusionToGitHub), the note typed for the removed entry still there and Back up now enabled.
+- **Evidence:** Formal run 0.9.7, shots 0950
+- **Steps to reproduce:** 1. With at least two saved repositories, select one that isn't first in the list and type a note. 2. Manage repository → Remove Repository… → Yes → OK.
+- **Expected:** Nothing is selected for backup without the user choosing it: for example the note is cleared, or the dialog asks for a repository.
+- **Actual:** Another repository is selected silently; one click on Back up now would send the design there.
+- **Severity:** Minor
+- **Release impact:** Fix before 1.0
+- **Category:** Usability
+- **Requirements:** R-20; UX-01
+- **Criteria:** E4
+- **Status:** Confirmed
+- **Cause:** Not analysed. The list falls back to its first item after the removal.
+- **Fix:** Proposed: after a removal clear the note (so Back up now is off) and say which repository is now selected, or select none.
+- **Regression test:** —
+- **Fixed in:** —
+- **Retest:** —
+- **Notes:** Severity and impact are proposed by the assistant; the maintainer hasn't confirmed them.
 
 ## Classification
 
