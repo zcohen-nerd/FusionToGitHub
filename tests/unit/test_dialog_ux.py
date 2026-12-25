@@ -4,6 +4,7 @@ What real Fusion shows (layout, OK button state, icons) is checked by the
 consolidated acceptance matrix; see tests/fakes/README.md assumptions 27-32.
 """
 
+import os
 import unittest
 from unittest import mock
 
@@ -270,6 +271,84 @@ class DesignFolderOwnershipTests(Base):
         store.load()
         store.meta.update(meta or {})
         store.save()
+
+
+class LiveRunOf097Tests(Base):
+    """Found in the formal run of 0.9.7 in real Fusion (DEF-009, DEF-012, DEF-013)."""
+
+    def backed_up_once(self, **profile):
+        self.seed({"Designs": self.single_profile(**profile)}, meta={"lastSelectedRepo": "Designs"})
+        self.design("Bracket", "urn:adsk:first-bracket")
+        self.assertFalse(self.push(self.open_dialog()).executeFailed, self.ui.texts())
+
+    def test_saves_to_names_the_folder_a_renamed_design_keeps(self):
+        self.backed_up_once()
+        self.design("Clamp", "urn:adsk:first-bracket")  # renamed in Fusion
+        command = self.open_dialog()
+        shown = item(command, "destinationText").text
+        self.assertIn("the repository's main branch › designs/Bracket/", shown)
+        self.assertNotIn("Clamp", shown)
+        self.assertFalse(self.push(command).executeFailed, self.ui.texts())
+        self.assertIn("Saved to: main › designs/Bracket/", self.last_message())
+
+    def test_saves_to_names_the_numbered_folder_of_another_design_with_the_same_name(self):
+        self.backed_up_once()
+        self.design("Bracket", "urn:adsk:second-bracket")
+        command = self.open_dialog()
+        self.assertIn("the repository's main branch › designs/Bracket (2)/", item(command, "destinationText").text)
+        # Saying where it will go records nothing.
+        self.assertNotIn("urn:adsk:second-bracket", self.profile("Designs")["designs"])
+        self.assertFalse(self.push(command).executeFailed, self.ui.texts())
+        self.assertIn("Saved to: main › designs/Bracket (2)/", self.last_message())
+
+    def test_saves_to_follows_the_selected_repository(self):
+        self.backed_up_once()
+        self.seed({"Other": self.single_profile()})
+        self.design("Clamp", "urn:adsk:first-bracket")
+        command = self.open_dialog()
+        self.assertIn("designs/Bracket/", item(command, "destinationText").text)
+        select_item(command, "repoSelector", "Other")  # never backed up there: named as it is now
+        self.assertIn("designs/Clamp/", item(command, "destinationText").text)
+
+    def test_saves_to_names_the_branch_typed_in_use_this_branch_instead(self):
+        self.seed({"Designs": self.work_profile(publicationNoticeAccepted=True)}, meta={"lastSelectedRepo": "Designs"})
+        self.design()
+        command = self.open_dialog()
+        self.assertIn("a new branch for each backup › ", item(command, "destinationText").text)
+        change_input(command, "branchPreview", value="fusion-backups")
+        shown = item(command, "destinationText").text
+        self.assertIn("fusion-backups › ", shown)
+        self.assertNotIn("a new branch for each backup", shown)
+        change_input(command, "branchPreview", value="")
+        self.assertIn("a new branch for each backup › ", item(command, "destinationText").text)
+
+    def test_a_new_repository_starts_with_empty_address_name_and_its_own_folder(self):
+        self.seed({"Designs": self.single_profile()}, meta={"lastSelectedRepo": "Designs"})
+        self.design()
+        command = self.open_dialog()
+        self.assertEqual(item(command, "repoPath").value, self.work)  # the saved repository's, for Edit
+        select_item(command, "repoSelector", push_dialog.ADD_NEW_OPTION)
+        self.assertEqual(item(command, "gitUrl").value, "")
+        self.assertEqual(item(command, "newRepoName").value, "")
+        self.assertNotEqual(os.path.normcase(item(command, "repoPath").value), os.path.normcase(self.work))
+        self.describe(command)
+        self.assertFalse(ok_enabled(command))  # nothing to back up to yet
+
+    def test_after_removing_a_repository_nothing_is_ready_to_go_to_another_one(self):
+        self.seed({"Designs": self.single_profile(), "Zebra": self.single_profile()},
+                  meta={"lastSelectedRepo": "Zebra"})
+        self.design()
+        command = self.open_dialog()
+        self.describe(command, "A note written for Zebra")
+        self.assertTrue(ok_enabled(command))
+        self.answer(YES)
+        click(command, "removeRepo")
+        self.assertIsNone(self.profile("Zebra"))
+        self.assertEqual([i.name for i in item(command, "repoSelector").listItems if i.isSelected], ["Designs"])
+        self.assertEqual(item(command, "commitMsgPush").value, "")
+        self.assertFalse(ok_enabled(command))
+        self.assertIn("'Zebra' was removed from the add-in.", self.last_message())
+        self.assertIn("'Designs' is now selected.", self.last_message())
 
 
 class DialogLayoutTests(Base):

@@ -17,6 +17,7 @@ IA-04  After a push that didn't end cleanly, the message says what is on
 import os
 import subprocess
 import threading
+import time
 import unittest
 from unittest import mock
 
@@ -505,6 +506,7 @@ class Faults:
         if is_push(args) and same_folder(repo, self.test.work) and self.left and self.branch in args[-1]:
             self.left -= 1
             self.faulted = True
+            self.push = (repo, args, kwargs)  # so a test can let it arrive later
             if self.applied:
                 done = self.real(repo, *args, **kwargs)
                 self.test.assertEqual(done.returncode, 0, done.stderr)
@@ -784,6 +786,102 @@ class PushOutcomeTests(Sandbox):
         result, ui = self.run_with(faults, cancel=cancel)
         self.assertTrue(result["cancelled"])
         self.assertFalse(result["published"] or result["uncertain"], result)
+
+    # -- GitHub applies a push a moment after it was stopped (DEF-011) ---------
+
+    def arrives_during_the_wait(self, faults):
+        """A stand-in for the pause between two looks: GitHub applies the stopped push meanwhile."""
+        def pause(_seconds):
+            if faults.left == 0 and not getattr(faults, "arrived", False):
+                faults.arrived = True
+                repo, args, kwargs = faults.push
+                done = faults.real(repo, *args, **kwargs)
+                self.assertEqual(done.returncode, 0, done.stderr)
+        return pause
+
+    def test_a_cancelled_push_that_github_applies_a_moment_later_is_reported_as_received(self):
+        # Live run of 0.9.7: Cancel 0.5 s after "Pushing to GitHub…" gave
+        # "nothing was pushed"; the branch on GitHub had the backup seconds
+        # later. One look straight after stopping Git saw the old tip.
+        first = self.start()
+        cancel = threading.Event()
+        faults = Faults(self, applied=False, then=cancel.set, raises=core.GitCancelled("stopped"))
+        with mock.patch.dict(core.TIMEOUTS, {"settle": 30}), \
+                mock.patch.object(core, "_settle_pause", side_effect=self.arrives_during_the_wait(faults)):
+            result, ui = self.run_with(faults, cancel=cancel)
+        self.assertEqual(ui.errors, [])
+        self.assertTrue(result["cancelled"])
+        self.assertTrue(result["published"], result)
+        self.assertNotEqual(self.tip(), first["commit"])
+        self.assertEqual(self.tip(), result["commit"])
+        self.assertEqual(faults.checks, 2)  # where it was, then there
+        self.assertIn("GitHub had already received this export", fusion_bridge.cancelled_text(result))
+
+    def test_a_cancelled_push_that_never_arrives_is_looked_for_more_than_once(self):
+        first = self.start()
+        cancel = threading.Event()
+        faults = Faults(self, applied=False, then=cancel.set, raises=core.GitCancelled("stopped"))
+        # A clock that only the pauses move, so the number of looks doesn't
+        # depend on how long Git takes on the machine running the test.
+        clock = {"now": 1000.0}
+
+        def pause(seconds):
+            clock["now"] += seconds
+
+        with mock.patch.dict(core.TIMEOUTS, {"settle": 3}), \
+                mock.patch.object(core, "SETTLE_INTERVAL_SECONDS", 1.5), \
+                mock.patch.object(core, "_settle_pause", side_effect=pause), \
+                mock.patch.object(core.time, "monotonic", side_effect=lambda: clock["now"]):
+            result, ui = self.run_with(faults, cancel=cancel)
+        self.assertTrue(result["cancelled"])
+        self.assertFalse(result["published"] or result["uncertain"], result)
+        self.assertEqual(self.tip(), first["commit"])
+        self.assertEqual(faults.checks, 3)  # at once, after 1.5 s, and at the end of the 3 s
+        self.assertEqual(fusion_bridge.cancelled_text(result), fusion_bridge.NOTHING_PUSHED)
+
+    def test_a_failed_push_that_github_applies_a_moment_later_is_a_success(self):
+        self.start()
+        faults = Faults(self, applied=False)
+        with mock.patch.dict(core.TIMEOUTS, {"settle": 30}), \
+                mock.patch.object(core, "_settle_pause", side_effect=self.arrives_during_the_wait(faults)):
+            result, ui = self.run_with(faults)
+        self.assertTrue(result and not result.get("cancelled"), ui.errors)
+        self.assertEqual(ui.errors, [])
+        self.assertEqual(self.tip(), result["commit"])
+        self.assertEqual(faults.left, 0)  # and it was not sent a second time
+
+    def test_the_wait_ends_at_once_when_the_branch_moved_to_something_else(self):
+        self.start()
+        cancel = threading.Event()
+
+        def someone_else_pushes():
+            real, other = faults.real, os.path.join(self.base, "other-clone")
+            real(self.base, "clone", self.origin, other)
+            real(other, "-c", "user.name=B", "-c", "user.email=b@example.invalid", "commit",
+                 "--allow-empty", "-m", "someone else")
+            real(other, "push", "origin", "HEAD:refs/heads/main")
+            # Last: once Cancel is pressed, git_run stops any command of this
+            # thread that takes longer than its poll (seen on Windows in CI).
+            cancel.set()
+
+        faults = Faults(self, applied=False, then=someone_else_pushes, raises=core.GitCancelled("stopped"))
+        pauses = []
+        with mock.patch.dict(core.TIMEOUTS, {"settle": 30}), \
+                mock.patch.object(core, "_settle_pause", side_effect=pauses.append):
+            result, ui = self.run_with(faults, cancel=cancel)
+        self.assertTrue(result["uncertain"], result)
+        self.assertEqual(pauses, [])  # nothing to wait for: it can't be told either way
+
+    def test_the_pause_between_two_looks_ends_when_cancel_is_pressed(self):
+        token = threading.Event()
+        with core.cancel_scope(token):
+            started = time.monotonic()
+            core._settle_pause(0.3)  # not cancelled: just waits
+            self.assertGreaterEqual(time.monotonic() - started, 0.15)
+            token.set()
+            with self.assertRaises(core.GitCancelled):
+                core._settle_pause(30)
+        core._settle_pause(0)  # no cancel request in force: returns
 
     def test_a_timeout_that_reached_github_is_a_success_and_one_that_did_not_says_so(self):
         first = self.start()

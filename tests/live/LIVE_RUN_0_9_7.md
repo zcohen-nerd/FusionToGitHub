@@ -53,16 +53,32 @@ During *Pushing to GitHub…* clicks on a toolbar menu and on **Push to GitHub**
 
 | | |
 |---|---|
-| DEF-006 | After a declined notice, a declined linked-components question, a failed export and a refused destination, the dialog reopened with the repository and the note kept. H6 and J6 still say *stays open*: reword them |
+| DEF-006 | After a declined notice, a declined linked-components question, a failed export and a refused destination, the dialog was back with the repository and the note kept. H6 and J6 keep the words *stays open* (maintainer, 2026-12-25): that is what the user sees |
 | DEF-007 | *Exporting the design…* was on screen 2–3 s after **Back up now** in every backup looked at, for up to 27 s |
 | DEF-008 | Inch design: STL on GitHub measures 10.0 × 10.0 × 10.0 mm (`2ed99ec`). The design's units were set through the API; a design switched to inches in Fusion's own settings is still owed |
 | DEF-005 | 23 backups, 23 results delivered once; no ERROR for a delivered result. Every push still logs one WARNING (*reported as not sent*) before the INFO line that says it arrived |
+
+## After the run (2026-12-25)
+
+The maintainer's decisions: DEF-011 is Critical and not a blocker (fix before 1.0); DEF-010 is settled by rewording the guides and the criteria; H6 and J6 keep *stays open*.
+
+Corrected for the next candidate (0.9.8), with automated tests on the simulated Fusion; none of it has been seen in Fusion yet:
+
+| | |
+|---|---|
+| DEF-011 | After an interrupted push GitHub is asked repeatedly, for up to 15 s, before *nothing was pushed* is said; meanwhile a window says *Cancelling… checking what reached GitHub.* |
+| DEF-010 | README, USER_GUIDE and TROUBLESHOOTING say what is true; I1, I4, I6 and I7 are reworded and are Not Run again |
+| DEF-009 | *Saves to* uses the folder recorded for the design and the branch typed in *Use this branch instead* |
+| DEF-012 | A new repository's form starts empty |
+| DEF-013 | After a removal the note is emptied and the message names the repository now selected |
+| Also | *1 hidden body was not exported as an STL file.*; the per-push line *reported as not sent* is logged at INFO |
+
+I3 stays Fail until it is retested on that candidate.
 
 ## Observations, not registered as defects
 
 - After a rename, or a change from one STL to one per body, the files written under the old names stay in the design's folder (`designs/FTG H11/` holds `FTG H11.f3d` and `FTG H11 renamed.f3d`; `designs/Claude Vase/` holds both STL forms).
 - A design that was never saved goes to `designs/(Unsaved)/`. That folder stays behind after the first save, and two different unsaved designs would share it.
-- *1 hidden bodies were not exported as STL files.*
 - The Design line's third row (*…until you save*) is cut off in its two-row box.
 - The publication notice says *shown once per repository*; it is shown once per saved entry (a second entry for the same repository showed it again).
 - An export that fails as intended (empty design, STL) is logged at ERROR with a traceback.

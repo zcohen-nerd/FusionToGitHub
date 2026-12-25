@@ -506,7 +506,9 @@ def export_design(
                     result.failures.append("The STL export found no visible bodies to export one file per body")
                     continue
                 if hidden:
-                    result.warnings.append(f"{hidden} hidden bodies were not exported as STL files.")
+                    result.warnings.append(
+                        "1 hidden body was not exported as an STL file." if hidden == 1
+                        else f"{hidden} hidden bodies were not exported as STL files.")
                 for (_, body), name in zip(bodies, per_body_file_names(base, bodies)):
                     path = os.path.join(temp_dir, name)
                     options = _stl_options(em, body, path, fmt_settings, result)

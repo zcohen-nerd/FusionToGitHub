@@ -456,6 +456,17 @@ def design_folder(profile: Dict[str, Any], design_id: str, design_name: str) -> 
     return folder
 
 
+def planned_design_folder(profile: Dict[str, Any], design_id: str, design_name: str) -> str:
+    """The folder design_folder would give this design now, without recording anything.
+
+    For saying where a backup will go before it is made (the dialog's "Saves
+    to" line): *profile* is left as it is.
+    """
+    designs = profile.get("designs")
+    return design_folder({"designs": copy.deepcopy(designs) if isinstance(designs, dict) else {}},
+                         design_id, design_name)
+
+
 def history_mode(profile: Dict[str, Any]) -> str:
     """The profile's history mode; profiles from before 0.7.0 keep snapshot branches."""
     mode = profile.get("historyMode")
@@ -473,6 +484,7 @@ __all__ = [
     "design_folder",
     "history_mode",
     "migrate",
+    "planned_design_folder",
     "safe_folder_name",
     "validate_profile",
 ]

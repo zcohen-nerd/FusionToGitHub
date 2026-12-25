@@ -316,10 +316,29 @@ class PromptsDuringABackupTests(PromptWatch, BridgeTestCase):
         bridge.progress.press_cancel()  # no tick has been handled since
         self.send(bridge, type="warn", text="A note from the backup")
         self.assertTrue(bridge.worker.cancel_requested)
-        self.assertEqual(bridge.progress.shown, ["Cancelling…"])  # the new window says so
+        self.assertEqual(bridge.progress.shown, [fusion_bridge.CANCELLING_TEXT])  # the new window says so
         self.wait_for_push(timeout=30)
         self.assertEqual(self.last_message(), fusion_bridge.NOTHING_PUSHED)
         self.assert_every_prompt_had_the_screen()
+        self.assert_nothing_left_on_screen()
+
+    def test_after_cancel_a_window_without_a_cancel_button_says_what_is_happening(self):
+        # Fusion's own window goes when Cancel is pressed, and stopping can
+        # take a while: GitHub is asked whether the backup arrived (DEF-011).
+        bridge = self.held_push()
+        first = bridge.progress
+        self.press_progress_cancel()
+        self.assertFalse(first.isShowing)
+        self.send(bridge, type="tick")
+        now = bridge.progress
+        self.assertIsNot(now, first)
+        self.assertTrue(now.isShowing)
+        self.assertEqual(now.message, fusion_bridge.CANCELLING_TEXT)
+        self.assertFalse(now.isCancelButtonShown)
+        self.send(bridge, type="step", text="Pushing to GitHub…")  # a step that was on its way
+        self.assertEqual(now.message, fusion_bridge.CANCELLING_TEXT)
+        self.wait_for_push(timeout=30)
+        self.assertEqual(self.last_message(), fusion_bridge.NOTHING_PUSHED)
         self.assert_nothing_left_on_screen()
 
     def test_a_message_from_the_dialog_during_a_backup(self):

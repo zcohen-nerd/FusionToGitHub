@@ -107,10 +107,15 @@ def cancel_scope(token: Optional[threading.Event]):
 # Upper bounds, in seconds, for one git call. Network calls get longer because
 # they include Git Credential Manager's browser sign-in. A stalled transfer is
 # also cut off by http.lowSpeedLimit/lowSpeedTime (see git_run).
-TIMEOUTS: Dict[str, int] = {"local": 60, "network": 600, "verify": 60}
+TIMEOUTS: Dict[str, int] = {"local": 60, "network": 600, "verify": 60, "settle": 15}
 # "verify": asking GitHub what a branch points to after a push that didn't
 # end cleanly (an error, a timeout, a cancel). The sign-in was accepted
 # moments earlier, so this needs no sign-in window and gets a short limit.
+# "settle": how long that question is repeated while the branch is still
+# where it was. A push that was stopped after its data had been sent can be
+# applied by GitHub a second or two later, so one look straight away isn't
+# proof that nothing arrived (DEF-011).
+SETTLE_INTERVAL_SECONDS = 1.5
 
 # GitHub warns about files over 50 MB and rejects files over 100 MB.
 SIZE_WARN_BYTES = 50 * 1024 * 1024
@@ -1306,6 +1311,15 @@ def export_size_check(files: Sequence[Tuple[str, str]]) -> Tuple[Optional[str], 
     )
 
 
+def _settle_pause(seconds: float) -> None:
+    """Wait between two looks at GitHub; a cancel request ends the wait (GitCancelled)."""
+    cancel = getattr(_CANCEL_SCOPE, "token", None)
+    if cancel is None:
+        time.sleep(max(0.0, seconds))
+    elif cancel.wait(max(0.0, seconds)):
+        raise GitCancelled("The check of what reached GitHub was stopped because you cancelled.")
+
+
 def _cancelled_result(
     repo_path: str, state: Dict[str, Any], auth: Optional["GitAuth"], logger: Optional[logging.Logger]
 ) -> Dict[str, Any]:
@@ -1319,6 +1333,10 @@ def _cancelled_result(
     arrived); or ``uncertain`` (the check failed, or the branch moved to
     something else). A cancel request during the check itself is passed on
     (GitCancelled), and the caller then checks once more without it.
+
+    "Not published" is only said after the branch stayed where it was for
+    TIMEOUTS["settle"] seconds: GitHub can apply a push whose data had all
+    arrived a moment after the client was stopped (DEF-011).
     """
     # An empty repository set up earlier in this push stays set up whatever
     # happens to the export itself.
@@ -1329,13 +1347,22 @@ def _cancelled_result(
     if phase not in ("pushing", "bootstrapping") or not state.get("commit"):
         return result
     try:
-        listing = git_output(
-            repo_path, "ls-remote", "origin", f"refs/heads/{state['branch']}", auth=auth, network=True,
-            timeout=TIMEOUTS["verify"],
-        )
-        tip = listing.split("\t", 1)[0].strip() if listing else ""
-        reached = tip == state["commit"]
         base = (state.get("base") or "") if phase == "pushing" else ""  # an empty repository has none
+        deadline = time.monotonic() + TIMEOUTS["settle"]
+        while True:
+            listing = git_output(
+                repo_path, "ls-remote", "origin", f"refs/heads/{state['branch']}", auth=auth, network=True,
+                timeout=TIMEOUTS["verify"],
+            )
+            tip = listing.split("\t", 1)[0].strip() if listing else ""
+            reached = tip == state["commit"]
+            # Where it was: the tip it had, or still no such branch.
+            unchanged = not tip or tip == base
+            if reached or not unchanged or time.monotonic() >= deadline:
+                break
+            # GitHub may still be applying what it had received when the
+            # push was stopped: look again shortly.
+            _settle_pause(min(SETTLE_INTERVAL_SECONDS, max(0.0, deadline - time.monotonic())))
         if tip and not reached and tip != base:
             # The branch moved to something else: perhaps someone pushed on
             # top of this commit, perhaps not. Don't claim either way.
