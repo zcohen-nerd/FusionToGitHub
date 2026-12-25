@@ -6,7 +6,7 @@ Every problem found while testing a release candidate in real Fusion, kept by th
 maintainer's assistant from the tester's reports ([how it works](live/DEFECT_WORKFLOW.md)).
 The record is [`acceptance/defects.csv`](acceptance/defects.csv).
 
-**5 recorded, 1 open, 1 open that block a candidate or 1.0.**
+**8 recorded, 4 open, 4 open that block a candidate or 1.0.**
 
 | ID | Title | Severity | Impact | Status | Criteria | Fixed in |
 |---|---|---|---|---|---|---|
@@ -15,6 +15,9 @@ The record is [`acceptance/defects.csv`](acceptance/defects.csv).
 | [DEF-003](#def-003-the-progress-window-has-no-background-its-text-and-button-float-over-the-model) | The progress window has no background: its text and button float over the model | Minor | Fix before 1.0 | Verified | C5 I1 | 0.9.5 |
 | [DEF-004](#def-004-the-dialog-is-cramped-labels-cut-off-little-room-for-values-repository-buttons-in-the-way) | The dialog is cramped: labels cut off, little room for values, repository buttons in the way | Minor | Fix before 1.0 | Verified | H18 H20 | 0.9.5 |
 | [DEF-005](#def-005-a-false-result-from-firecustomevent-is-taken-as-proof-that-a-message-wasnt-delivered) | A false result from fireCustomEvent is taken as proof that a message wasn't delivered | Minor | Fix before 1.0 | Fixed | C5 I5 I8 | 0.9.6 |
+| [DEF-006](#def-006-the-dialog-and-the-typed-note-are-lost-when-a-backup-doesnt-start) | The dialog and the typed note are lost when a backup doesn't start | Minor | Fix before 1.0 | Fixed | F1 H6 J6 | 0.9.7 |
+| [DEF-007](#def-007-nothing-is-shown-while-the-design-is-exported) | Nothing is shown while the design is exported | Minor | Fix before 1.0 | Fixed | — | 0.9.7 |
+| [DEF-008](#def-008-stl-export-fails-for-a-design-in-inches) | STL export fails for a design in inches | Minor | Fix before 1.0 | Fixed | J3 | 0.9.7 |
 
 ## DEF-001 The add-in doesn't start in Fusion: "must be loaded by Fusion as a package"
 
@@ -135,6 +138,78 @@ The record is [`acceptance/defects.csv`](acceptance/defects.csv).
 - **Fixed in:** 0.9.6
 - **Retest:** —
 - **Notes:** Fixed, awaiting the focused live retest (tests/live/RETEST_0_9_6.md); not Verified. The maintainer classified it P1, to be corrected before 1.0 (assignment for 0.9.6, 2026-12-06). Remaining after the fix: if Fusion truly never delivers a result, the progress window stays until the dialog is next opened or a backup or setup check is started, and the result is reported then (not seen in Fusion; only the delivered case was). Whether the correction behaves in Fusion as in the simulation can only be seen there. An independent review of the change found no critical or high-severity problem; its low-severity points were applied.
+
+## DEF-006 The dialog and the typed note are lost when a backup doesn't start
+
+- **Reported:** 2026-12-25
+- **Stage:** Exploratory
+- **Candidate:** 0.9.6
+- **Environment:** Windows 11; Fusion 2707.1.38
+- **What the tester saw:** After No at the notice, No at the linked-components question, and a failed export, the dialog was gone after OK, with the typed note (3 of 3).
+- **Evidence:** Pull request #32 (description and commit 1f34383)
+- **Steps to reproduce:** Open a design with a linked component, type a note, click Back up now, answer No to the linked-components question, and click OK.
+- **Expected:** The dialog is there with the note, so the backup can be tried again.
+- **Actual:** The dialog closed and the note was lost.
+- **Severity:** Minor
+- **Release impact:** Fix before 1.0
+- **Category:** Defect
+- **Requirements:** R-18 (stand-in assumption 6)
+- **Criteria:** F1 H6 J6
+- **Status:** Fixed
+- **Cause:** Fusion closes the dialog after the execute event even when executeFailed is set. Stand-in assumption 6 said the opposite and was unverified.
+- **Fix:** 0.9.7: after a backup that didn't start, the command is started again, and the note and branch override are carried to the new dialog, once. A dialog opened later still starts empty.
+- **Regression test:** tests/unit/test_prompt_sequencing.py and tests/unit/test_worker_bridge.py; the stand-in now ends the command whether or not executeFailed is set.
+- **Fixed in:** 0.9.7
+- **Retest:** 2026-12-25, exploratory: No at the linked-components question, then OK: the dialog came back with the note and Back up now enabled. Opened again afterwards, the note was empty.
+- **Notes:** Fixed, not Verified: the retest was exploratory, on a local build labelled 0.9.7 before the version bump was committed. Severity and impact were proposed by the assistant; the maintainer hasn't confirmed them.
+
+## DEF-007 Nothing is shown while the design is exported
+
+- **Reported:** 2026-12-25
+- **Stage:** Exploratory
+- **Candidate:** 0.9.6
+- **Environment:** Windows 11; Fusion 2707.1.38
+- **What the tester saw:** No 'Exporting the design' window appeared during a 12.5 s export (twice).
+- **Evidence:** Pull request #32 (description and commit 1f34383)
+- **Steps to reproduce:** Back up a design whose export takes several seconds and watch the screen during the export.
+- **Expected:** The progress window is on screen during the export.
+- **Actual:** Nothing was shown until the export had finished.
+- **Severity:** Minor
+- **Release impact:** Fix before 1.0
+- **Category:** Defect
+- **Requirements:** R-04
+- **Criteria:** —
+- **Status:** Fixed
+- **Cause:** The export blocks Fusion's main thread before the progress window has been drawn.
+- **Fix:** 0.9.7: adsk.doEvents() is called after the window is shown.
+- **Regression test:** The unit tests changed with the correction (pull request #32) run this path in the simulated Fusion; whether the window is drawn can only be seen in Fusion.
+- **Fixed in:** 0.9.7
+- **Retest:** 2026-12-25, exploratory: the window was on screen 3 s and 7 s into the export.
+- **Notes:** Fixed, not Verified: the retest was exploratory, on a local build labelled 0.9.7 before the version bump was committed. Severity and impact were proposed by the assistant; the maintainer hasn't confirmed them.
+
+## DEF-008 STL export fails for a design in inches
+
+- **Reported:** 2026-12-25
+- **Stage:** Exploratory
+- **Candidate:** 0.9.6
+- **Environment:** Windows 11; Fusion 2707.1.38
+- **What the tester saw:** 'The STL export couldn't be prepared: 3 : unexpected document units' for a design in inches.
+- **Evidence:** Pull request #32 (description and commit 1f34383)
+- **Steps to reproduce:** Open a design whose units are inches, select STL, and click Back up now.
+- **Expected:** The STL is exported in millimetres and backed up.
+- **Actual:** The export failed and nothing was sent.
+- **Severity:** Minor
+- **Release impact:** Fix before 1.0
+- **Category:** Defect
+- **Requirements:** R-18 (stand-in assumption 24)
+- **Criteria:** J3
+- **Status:** Fixed
+- **Cause:** hasattr(options, 'unitType') reads the property, and its getter raises RuntimeError for an inch design until a value is set.
+- **Fix:** 0.9.7: the property is never read; whether it exists is asked of the class.
+- **Regression test:** tests/unit/test_fusion_export.py; the stand-in's unitType now raises for an inch design until it is set.
+- **Fixed in:** 0.9.7
+- **Retest:** 2026-12-25, exploratory: an inch test cube was backed up with STL; the pushed STL measures 10.0 x 10.0 x 10.0 mm (ftg-live-20261128-a, commit cd7f68a).
+- **Notes:** Fixed, not Verified: the retest was exploratory, on a local build labelled 0.9.7 before the version bump was committed. Severity and impact were proposed by the assistant; the maintainer hasn't confirmed them. The test design's units were set through the API; a check with a design switched to inches in Fusion's own interface is still owed.
 
 ## Classification
 

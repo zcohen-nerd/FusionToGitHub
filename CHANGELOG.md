@@ -9,6 +9,25 @@ by kind of change, with contributors credited. Versions follow
 file must match it; `scripts/check_release.py` and the `T_VERSION` test enforce
 this, and the release workflow refuses a tag that differs.
 
+## 0.9.7 — Unreleased (1.0.0 release candidate 8)
+
+Corrections for three things found when 0.9.6 was run in Fusion on
+2026-12-25. Not published. Features remain frozen. Everything in 0.9.6 and
+the candidates below is part of this one. The corrections were tried in
+Fusion the same day, as an exploratory retest, not formal acceptance.
+
+### Fixed
+
+- **A backup that doesn't start no longer loses your note** (DEF-006). After
+  you answered **No** to a question, or an export failed, Fusion closed the
+  dialog and the note was gone. The dialog now opens again with your note
+  and branch choice in it. A dialog you open later still starts empty.
+- **"Exporting the design…" is shown during the export** (DEF-007). The
+  export kept Fusion busy before the window had been drawn, so a long export
+  showed nothing.
+- **STL export works for designs in inches** (DEF-008). It stopped with
+  "The STL export couldn't be prepared: 3 : unexpected document units".
+
 ## 0.9.6 — Unreleased (1.0.0 release candidate 7)
 
 One correction, for the last known defect from the session in Fusion of
