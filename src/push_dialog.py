@@ -29,8 +29,9 @@ import contextlib
 import logging
 import os
 import re
+import time
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 import adsk.core
 import adsk.fusion  # noqa: F401  (Design type checks happen in fusion_export)
@@ -89,6 +90,10 @@ from .push_controller import (
 from .settings_store import SettingsError, SettingsStore, history_mode
 
 ADD_NEW_OPTION = "Set up a new GitHub repository…"
+# How long what was typed is kept for the dialog that reopens after a
+# refused backup (DEF-006). The reopening follows at once; the limit only
+# keeps a note from turning up in a dialog the user opens later.
+CARRY_SECONDS = 10.0
 DIALOG_TITLE_CONFIG_ERROR = "Settings problem"
 DIALOG_TITLE_GIT_NOT_FOUND = "Git not found"
 OK_BUTTON_TEXT = "Back up now"
@@ -123,6 +128,12 @@ class DialogContext:
     handlers: List[Any] = field(default_factory=list)
     # fusion_bridge.WorkerBridge that runs pushes in the background.
     bridge: Any = None
+    # Fusion closes the dialog when a backup is declined or refused, whatever
+    # executeFailed says (DEF-006). ``reopen`` starts the command again;
+    # ``carry`` is kept by the add-in between dialogs and takes what the user
+    # had typed to the dialog that reopens (see PushDialog.restore_carry).
+    reopen: Optional[Callable[[], Any]] = None
+    carry: Dict[str, Any] = field(default_factory=dict)
 
 
 class FusionCommandGitUI:
@@ -154,6 +165,15 @@ class FusionCommandGitUI:
             return False
         result = self._ui.messageBox(message, self._title, adsk.core.MessageBoxButtonTypes.YesNoButtonType)
         return result == adsk.core.DialogResults.DialogYes
+
+
+def _let_fusion_draw(logger=None) -> None:
+    """Give Fusion a moment to paint what was just shown, before main-thread work that blocks it."""
+    try:
+        adsk.doEvents()
+    except Exception:
+        if logger:
+            logger.debug("adsk.doEvents() failed", exc_info=True)
 
 
 def check_git_available(target_ui_ref, logger: Optional[logging.Logger] = None) -> bool:
@@ -1190,6 +1210,7 @@ class PushDialog:
             result = self._execute(execute_args)
             if result is False:
                 execute_args.executeFailed = True
+                self._reopen_with_what_was_typed()
         except Exception as exc:
             # The traceback goes to the log only, never into a dialog (UX-04).
             if self.logger:
@@ -1200,6 +1221,49 @@ class PushDialog:
                 execute_args.executeFailed = True
             except Exception:
                 pass
+            self._reopen_with_what_was_typed()
+
+    def _reopen_with_what_was_typed(self) -> None:
+        """A backup didn't start: bring the dialog back, with the note still in it (DEF-006).
+
+        In Fusion (2707.1.38) the dialog closes after the execute event even
+        when ``executeFailed`` is set, so "the dialog stays open" has to be
+        done by the add-in: the command is started again and the new dialog
+        takes the note and the branch from ``ctx.carry``, once. Never raises.
+        """
+        if self.ctx.reopen is None:
+            return
+        try:
+            self.ctx.carry.clear()
+            self.ctx.carry.update({
+                "at": time.monotonic(),
+                "note": self.value("commitMsgPush", ""),
+                "branch": self.value("branchPreview", ""),
+            })
+            self.ctx.reopen()
+        except Exception:
+            self.ctx.carry.clear()
+            if self.logger:
+                self.logger.exception("Couldn't reopen the dialog after a backup that didn't start")
+
+    def restore_carry(self) -> None:
+        """Fill in what was typed in the dialog that a refused backup closed (see above).
+
+        Used once and only straight after that refusal: a dialog the user
+        opens later starts with an empty "What changed?" as always (UX-10).
+        """
+        carry = dict(self.ctx.carry)
+        self.ctx.carry.clear()
+        if not carry or time.monotonic() - carry.get("at", 0.0) > CARRY_SECONDS:
+            return
+        note = carry.get("note") or ""
+        if note:
+            self.commit_input.value = note
+        branch = carry.get("branch") or ""
+        branch_input = self.inputs.itemById("branchPreview")
+        if branch and branch_input is not None and self.current_mode() == MODE_SNAPSHOT:
+            branch_input.value = branch
+        self.update_validation()
 
     def _fail(self, text: str) -> bool:
         self.message(text)
@@ -1407,6 +1471,10 @@ class PushDialog:
             # 0.9.4 a progress window lay over the question that followed
             # and the question couldn't be answered (DEF-002).
             self.progress.show("Exporting the design…")
+            # The export blocks Fusion's main thread from here on, and Fusion
+            # had not drawn the window yet: for the whole export the user saw
+            # only the unchanged dialog (DEF-007). Let Fusion draw it first.
+            _let_fusion_draw(self.logger)
             try:
                 valid_formats, warnings = determine_valid_export_formats(design, formats)
                 export_warnings.extend(warnings)
@@ -1555,6 +1623,7 @@ def open_dialog(ctx: DialogContext, command) -> PushDialog:
     on_execute = ExecuteHandler(dialog)
     command.execute.add(on_execute)
     ctx.handlers.extend([on_input_changed, on_validate, on_execute])
+    dialog.restore_carry()
     dialog.show_load_messages()
     dialog.show_first_run_checks()
     return dialog

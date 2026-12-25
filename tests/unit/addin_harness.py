@@ -58,6 +58,7 @@ class AddinTestCase(GitSandbox):
             ("logger", None),
             ("bridge", None),
             ("owns_command", False),
+            ("dialog_carry", {}),
         ]:
             patcher = mock.patch.object(addin, target, value)
             patcher.start()

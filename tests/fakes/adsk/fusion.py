@@ -150,14 +150,33 @@ class STEPExportOptions(ExportOptions):
 
 
 class STLExportOptions(ExportOptions):
-    """``unitType`` exists in newer Fusion builds only (see LegacySTLExportOptions)."""
+    """``unitType`` exists in newer Fusion builds only (see LegacySTLExportOptions).
 
-    def __init__(self, path, geometry=None):
+    A property of the class, as in Fusion. For a design whose display units
+    are inches, reading it before it has been set raises RuntimeError, as
+    Fusion 2707.1.38 did on 2026-12-25 (DEF-008; assumption 24). Setting it
+    works for every unit, and it can be read afterwards.
+    """
+
+    def __init__(self, path, geometry=None, document_units=DistanceUnits.MillimeterDistanceUnits):
         super().__init__("stl", path, geometry)
         self.meshRefinement = MeshRefinementSettings.MeshRefinementHigh
         self.isBinaryFormat = True
         self.isOneFilePerBody = False
-        self.unitType = DistanceUnits.CentimeterDistanceUnits  # Fusion's internal unit
+        self._document_units = document_units
+        self._unit_type = None
+
+    @property
+    def unitType(self):  # noqa: N802 - Fusion's name
+        if self._unit_type is not None:
+            return self._unit_type
+        if self._document_units == DistanceUnits.InchDistanceUnits:
+            raise RuntimeError("3 : unexpected document units")
+        return DistanceUnits.CentimeterDistanceUnits  # Fusion's internal unit
+
+    @unitType.setter
+    def unitType(self, value):  # noqa: N802
+        self._unit_type = value
 
 
 class LegacySTLExportOptions(ExportOptions):
@@ -197,6 +216,7 @@ class ExportManager:
         self.failures = {}
         self.executed = []
         self.stl_unit_type_supported = True  # False: simulate an older Fusion
+        self.document_units = DistanceUnits.MillimeterDistanceUnits  # the design's display units
         # How an archive requested with an .f3z name is written (assumption 33):
         # "append_f3d" (Name.f3z.f3d, as reported for Fusion), "exact", or "fail".
         self.f3z_behaviour = "append_f3d"
@@ -214,8 +234,9 @@ class ExportManager:
         return ExportOptions("sat", path, geometry)
 
     def createSTLExportOptions(self, geometry, path):  # noqa: N802
-        cls = STLExportOptions if self.stl_unit_type_supported else LegacySTLExportOptions
-        return cls(path, geometry)
+        if not self.stl_unit_type_supported:
+            return LegacySTLExportOptions(path, geometry)
+        return STLExportOptions(path, geometry, self.document_units)
 
     def execute(self, options):
         _on_main_thread("exportManager.execute")  # exports run on Fusion's main thread only

@@ -438,6 +438,17 @@ class CommandDefinition:
         self._collection.items.pop(self.id, None)
         return True
 
+    def execute(self, input=None):  # noqa: A002 - Fusion's name
+        """Start the command, as a click on its button does.
+
+        Not at once: the command starts when the code that asked has
+        returned (assumption 37). ``start_pending_commands`` plays that.
+        """
+        if not self.isValid:
+            raise RuntimeError("the command definition has been deleted")
+        _PENDING_COMMANDS.append(self)
+        return True
+
 
 class CommandDefinitions:
     def __init__(self):
@@ -789,6 +800,7 @@ class Application:
 
     @classmethod
     def reset(cls):
+        _PENDING_COMMANDS.clear()
         cls._instance = cls()
         return cls._instance
 
@@ -926,6 +938,22 @@ def click(command, input_id):
     return change_input(command, input_id, value=True)
 
 
+_PENDING_COMMANDS = []  # definitions whose execute() was called and that haven't started yet
+
+
+def start_pending_commands():
+    """Start the commands asked for with ``CommandDefinition.execute()``; returns the new commands."""
+    started = []
+    while _PENDING_COMMANDS:
+        definition = _PENDING_COMMANDS.pop(0)
+        if not definition.isValid:
+            continue
+        command = Command(definition)
+        definition.commandCreated.fire(CommandCreatedEventArgs(command))
+        started.append(command)
+    return started
+
+
 def _terminate(command):
     command.isTerminated = True
     command.destroy.fire(CommandEventArgs(command))
@@ -939,7 +967,13 @@ def ok_enabled(command):
 
 
 def press_ok(command):
-    """Click OK: fire execute; unless executeFailed was set, the command ends (destroy).
+    """Click OK: fire execute, then the command ends (destroy) and the dialog closes.
+
+    It closes when ``executeFailed`` is set as well: seen in Fusion
+    2707.1.38 on 2026-12-25, three times out of three (DEF-006; assumption
+    6, which said the opposite until then). A command the execute handler
+    asked for with ``CommandDefinition.execute()`` starts afterwards; it is
+    returned as ``args.reopened`` (None if there was none).
 
     A user can't click a disabled OK button, so this fails the test when
     validateInputs says the inputs aren't valid. Returns the event args
@@ -951,8 +985,9 @@ def press_ok(command):
         raise AssertionError("OK is disabled: validateInputs says the inputs aren't valid")
     args = CommandEventArgs(command)
     command.execute.fire(args)
-    if not args.executeFailed:
-        _terminate(command)
+    _terminate(command)
+    started = start_pending_commands()
+    args.reopened = started[-1] if started else None
     return args
 
 

@@ -27,7 +27,11 @@ facts.
 4. Changing an input's value from code does **not** fire `inputChanged`; only
    user actions do. The dialog refreshes itself after programmatic changes.
 5. `StringValueCommandInput.isPassword = True` masks the field (dots).
-6. Setting `executeFailed = True` in the execute handler keeps the dialog open.
+6. **Contradicted in Fusion (DEF-006).** The dialog closes after the execute
+   event whether or not the handler sets `executeFailed = True`: seen three
+   times out of three in Fusion 2707.1.38 on 2026-12-25. `press_ok` ends the
+   command in both cases. The add-in starts the command again itself and
+   carries the typed note over (assumption 37).
 7. `messageBox(text, title, YesNoButtonType)` returns `DialogResults.DialogYes`
    or `DialogNo`; `YesNoCancelButtonType` can also return `DialogCancel`.
 8. `inputBox(prompt, title, default)` returns `(value, cancelled)`.
@@ -246,6 +250,13 @@ Assumptions about Fusion, to confirm in Fusion itself:
     Still unconfirmed: the module's exact `__name__`, which the add-in doesn't
     depend on, and what Run and Stop do to the module (live checks K1–K5).
 
+37. **Observed, not assumed.** `CommandDefinition.execute()` called inside an
+    execute handler doesn't start the command at once: it starts when that
+    handler has returned and its own command has ended. Seen in Fusion
+    2707.1.38 on 2026-12-25 with the correction for DEF-006: the dialog that
+    a declined backup closed came back, with the note. `press_ok` returns the
+    command started this way as `args.reopened`.
+
 ## Where each assumption comes from
 
 Reviewed for 0.9.3 against the API definitions installed with Fusion (build
@@ -268,7 +279,7 @@ found where a stand-in and Fusion disagreed.
 | 3 | Drop-down selection rules | Documented (`ListItem.isSelected`) |
 | 4 | Changing a value from code fires no `inputChanged` | Unverified |
 | 5 | `isPassword` shows dots; False for a new input | Documented |
-| 6 | `executeFailed = True` keeps the dialog open | Unverified (documented only as aborting the command's transaction) |
+| 6 | The dialog closes after execute even with `executeFailed = True` | Observed in Fusion 2707.1.38, 2026-12-25 (DEF-006); the earlier assumption said the opposite. Documented only as aborting the command's transaction |
 | 7, 8 | `messageBox` returns the button pressed; `inputBox` returns `(value, cancelled)` | Documented |
 | 9 | A progress dialog can be hidden and shown again around a message box | Contradicted in Fusion (DEF-002); not relied on since 0.9.5. The harness rule that replaces it is the add-in's own, from that observation |
 | 10 | A button has its command definition's id; `addCommand` has no id argument | Documented. An unknown `positionID` is tolerated: observed indirectly (0.3-0.9.2 passed one). A second button for the same definition in one panel: documented only as "null in the case of failure"; whether Fusion returns null or raises is unverified, the stand-in can do either (`duplicate_command`) and the add-in is tested with both |
@@ -283,7 +294,7 @@ found where a stand-in and Fusion disagreed.
 | 20 | Another add-in's definitions and controls are visible through `itemById` | Unverified |
 | 21, 22 | `allOccurrences`, `isReferencedComponent`, `fullPathName`, body proxies, `isVisible` | Documented. That reading a broken reference raises, and that children of a linked occurrence are linked: unverified |
 | 23 | One STL per body, placed as in the assembly | Per-body export: documented. Placement: reported (community), unverified |
-| 24 | `STLExportOptions.unitType` | Documented for the installed build; older builds unverified |
+| 24 | `STLExportOptions.unitType` | Documented for the installed build; older builds unverified. Observed in Fusion 2707.1.38, 2026-12-25 (DEF-008): for a design in inches the getter raises `RuntimeError` ("3 : unexpected document units") until a value is set; setting it works, and the STL is then in the unit set (10 mm cube measured 10.0 with millimetres, 0.3937 with inches) |
 | 26 | Events can be delivered while a message box is open | Unverified (both cases are tested) |
 | 27, 28 | `areInputsValid = False` disables OK; `okButtonText` | Documented |
 | 29 | A text box's text can change while the dialog is open | Unverified |
@@ -293,6 +304,7 @@ found where a stand-in and Fusion disagreed.
 | 33 | `.f3z` export written as `Name.f3z.f3d` | Reported (community add-in), unverified: live check J2 |
 | 35 | How Fusion loads the add-in | Observed (DEF-001) |
 | 36 | `Command.setDialogInitialSize` and `setDialogMinimumSize` take a width and a height in pixels | Documented. What size Fusion then gives the dialog, and whether it keeps a size the user chose earlier: unverified (live check H20) |
+| 37 | `CommandDefinition.execute()` in an execute handler starts the command after that handler's command has ended | Observed in Fusion 2707.1.38, 2026-12-25 (DEF-006 correction) |
 
 Table defaults (`maximumVisibleRows` 4, `columnSpacing` 1, `rowSpacing` 1) and
 `isBackgroundTranslucent` (False) are documented and held by the contract

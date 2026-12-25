@@ -106,20 +106,55 @@ class LinkedComponentQuestionTests(PromptWatch, AddinTestCase):
     def test_no_backs_up_nothing_and_the_dialog_works_again(self):
         command = self.open_dialog()
         self.answer(NO)
-        args = self.press_ok(command)
+        args = self.press_ok(command, message="holes widened")
         self.assertTrue(args.executeFailed)
-        self.assertFalse(command.isTerminated)  # the dialog stays open
+        # Fusion closes the dialog all the same (DEF-006); the add-in brings
+        # it back with the note that was typed.
+        self.assertTrue(command.isTerminated)
+        again = args.reopened
+        self.assertIsNotNone(again)
+        self.assertFalse(again.isTerminated)
+        self.assertEqual(again.commandInputs.itemById("commitMsgPush").value, "holes widened")
+        self.assertTrue(adsk.core.ok_enabled(again))
         self.assertEqual(self.last_message(), fusion_bridge.NOTHING_PUSHED)
         self.assertEqual(self.remote_branches(), [])
         self.assertFalse(addin.bridge.busy)
         self.assertEqual(self.windows("Pushing to GitHub…"), [])  # no backup was started
         self.assert_every_prompt_had_the_screen()
         self.assert_nothing_left_on_screen()
-        # The same dialog, answered Yes this time.
+        # The dialog that came back, answered Yes this time.
         self.answer(YES, YES)
-        self.assertFalse(self.push(command).executeFailed, self.ui.texts())
+        self.assertFalse(self.push(again).executeFailed, self.ui.texts())
         self.assertIn("Backed up \"Bracket\" to GitHub.", self.last_message())
         self.assert_every_prompt_had_the_screen()
+
+    def test_the_note_is_carried_once_and_only_to_the_dialog_that_reopens(self):
+        # DEF-006: "What changed?" is empty whenever the user opens the dialog (UX-10).
+        self.answer(NO)
+        args = self.press_ok(self.open_dialog(), message="first try")
+        adsk.core.press_cancel(args.reopened)
+        self.assertEqual(self.open_dialog().commandInputs.itemById("commitMsgPush").value, "")
+        # A note that the reopening never used doesn't turn up later either.
+        addin.dialog_carry.update({"at": 0.0, "note": "stale"})
+        with mock.patch.object(push_dialog.time, "monotonic", return_value=push_dialog.CARRY_SECONDS + 1):
+            later = self.open_dialog()
+        self.assertEqual(later.commandInputs.itemById("commitMsgPush").value, "")
+        self.assertEqual(addin.dialog_carry, {})
+
+    def test_the_export_window_is_given_time_to_be_drawn_before_the_export(self):
+        # DEF-007: the export blocks Fusion's main thread, and the window
+        # shown just before it had not been drawn yet.
+        seen = []
+
+        def do_events():
+            seen.append(([d.message for d in self.ui.progress_dialogs if d.isShowing],
+                         len(adsk.core.Application.get().activeProduct.exportManager.executed)))
+
+        command = self.open_dialog()
+        self.answer(NO)
+        with mock.patch.object(adsk, "doEvents", side_effect=do_events):
+            self.press_ok(command)
+        self.assertEqual(seen, [(["Exporting the design…"], 0)])
 
     def test_an_error_while_the_question_is_open_leaves_nothing_on_screen(self):
         command = self.open_dialog()
@@ -142,9 +177,9 @@ class LinkedComponentQuestionTests(PromptWatch, AddinTestCase):
         self.assertFalse(addin.bridge.window.prompt_open)  # the failed prompt didn't leave the window barred
         self.assert_every_prompt_had_the_screen()
         self.assert_nothing_left_on_screen()
-        # A backup afterwards has its progress window and arrives.
+        # A backup afterwards, from the dialog that came back, has its progress window and arrives.
         self.answer(YES, YES)
-        self.assertFalse(self.push(command).executeFailed, self.ui.texts())
+        self.assertFalse(self.push(args.reopened).executeFailed, self.ui.texts())
         self.assertTrue(self.windows("Pushing to GitHub…"))
         self.assertIn("Backed up \"Bracket\" to GitHub.", self.last_message())
 

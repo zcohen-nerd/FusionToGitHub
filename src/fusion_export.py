@@ -344,9 +344,17 @@ def _mesh_refinement(settings: Dict[str, str]):
 
 
 def _set_stl_millimetres(options) -> bool:
-    """Ask Fusion for millimetres; False when this Fusion version can't do it."""
+    """Ask Fusion for millimetres; False when this Fusion version can't do it.
+
+    ``unitType`` is never read here. In Fusion 2707.1.38 reading it on a
+    design whose display units are inches raises RuntimeError ("3 :
+    unexpected document units") until a value has been set, and ``hasattr``
+    lets that through: no STL could be exported from such a design
+    (DEF-008). Whether the property exists is asked of the class, which
+    doesn't call the getter; setting it works for every unit.
+    """
     units = getattr(getattr(adsk.fusion, "DistanceUnits", None), "MillimeterDistanceUnits", None)
-    if units is None or not hasattr(options, "unitType"):
+    if units is None or not hasattr(type(options), "unitType"):
         return False
     try:
         options.unitType = units
