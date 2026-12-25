@@ -1,6 +1,6 @@
 # Live run of 0.9.7, 2026-12-25 (assistant's pass)
 
-Formal run of the installed candidate in real Fusion, driven by the assistant on the maintainer's PC. The parts that need the maintainer's hands were skipped at his request and are in [MANUAL_ONLY_0_9_7.md](MANUAL_ONLY_0_9_7.md). The record is `tests/acceptance/criteria.csv`; this page is the summary.
+Formal run of the installed candidate in real Fusion, driven by the assistant on the maintainer's PC. The parts that need the maintainer's hands were skipped at his request and are in [MANUAL_ONLY.md](MANUAL_ONLY.md). The record is `tests/acceptance/criteria.csv`; this page is the summary.
 
 | | |
 |---|---|
