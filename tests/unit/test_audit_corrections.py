@@ -821,13 +821,22 @@ class PushOutcomeTests(Sandbox):
         first = self.start()
         cancel = threading.Event()
         faults = Faults(self, applied=False, then=cancel.set, raises=core.GitCancelled("stopped"))
-        with mock.patch.dict(core.TIMEOUTS, {"settle": 0.4}), \
-                mock.patch.object(core, "SETTLE_INTERVAL_SECONDS", 0.1):
+        # A clock that only the pauses move, so the number of looks doesn't
+        # depend on how long Git takes on the machine running the test.
+        clock = {"now": 1000.0}
+
+        def pause(seconds):
+            clock["now"] += seconds
+
+        with mock.patch.dict(core.TIMEOUTS, {"settle": 3}), \
+                mock.patch.object(core, "SETTLE_INTERVAL_SECONDS", 1.5), \
+                mock.patch.object(core, "_settle_pause", side_effect=pause), \
+                mock.patch.object(core.time, "monotonic", side_effect=lambda: clock["now"]):
             result, ui = self.run_with(faults, cancel=cancel)
         self.assertTrue(result["cancelled"])
         self.assertFalse(result["published"] or result["uncertain"], result)
         self.assertEqual(self.tip(), first["commit"])
-        self.assertGreater(faults.checks, 1)
+        self.assertEqual(faults.checks, 3)  # at once, after 1.5 s, and at the end of the 3 s
         self.assertEqual(fusion_bridge.cancelled_text(result), fusion_bridge.NOTHING_PUSHED)
 
     def test_a_failed_push_that_github_applies_a_moment_later_is_a_success(self):
@@ -846,12 +855,14 @@ class PushOutcomeTests(Sandbox):
         cancel = threading.Event()
 
         def someone_else_pushes():
-            cancel.set()
             real, other = faults.real, os.path.join(self.base, "other-clone")
             real(self.base, "clone", self.origin, other)
             real(other, "-c", "user.name=B", "-c", "user.email=b@example.invalid", "commit",
                  "--allow-empty", "-m", "someone else")
             real(other, "push", "origin", "HEAD:refs/heads/main")
+            # Last: once Cancel is pressed, git_run stops any command of this
+            # thread that takes longer than its poll (seen on Windows in CI).
+            cancel.set()
 
         faults = Faults(self, applied=False, then=someone_else_pushes, raises=core.GitCancelled("stopped"))
         pauses = []
@@ -865,8 +876,8 @@ class PushOutcomeTests(Sandbox):
         token = threading.Event()
         with core.cancel_scope(token):
             started = time.monotonic()
-            core._settle_pause(0.05)  # not cancelled: just waits
-            self.assertGreaterEqual(time.monotonic() - started, 0.04)
+            core._settle_pause(0.3)  # not cancelled: just waits
+            self.assertGreaterEqual(time.monotonic() - started, 0.15)
             token.set()
             with self.assertRaises(core.GitCancelled):
                 core._settle_pause(30)
