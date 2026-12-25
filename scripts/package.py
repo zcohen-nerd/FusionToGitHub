@@ -3,6 +3,7 @@
 
     python scripts/package.py build [--ref HEAD] [--out dist] [--expect-version X.Y.Z]
     python scripts/package.py validate PATH.zip [--expect-version X.Y.Z]
+    python scripts/package.py stage-marketplace [--ref HEAD] [--out dist] [--expect-version X.Y.Z]
 
 The ZIP is built from the *committed* tree at --ref, never from the working
 tree, with fixed timestamps, permissions and ordering. Building the same
@@ -12,6 +13,12 @@ such as zlib-ng, compresses the same files differently; the contents match).
 Users unzip it into Fusion's AddIns folder, which gives
 ``AddIns/Push_To_GitHub/Push_To_GitHub.manifest``. The same file is the
 GitHub release asset the Community Store installs.
+
+``stage-marketplace`` builds the proposed upload for Autodesk's submission
+form (docs/marketplace/PACKAGING.md): the same add-in folder, byte for byte,
+with a help file beside it. Autodesk builds the installer that Marketplace
+customers download; this archive is what Autodesk would be given to build
+it from, and is not itself installable from the Marketplace.
 
 Standard library only; no third-party packages.
 """
@@ -86,12 +93,22 @@ FILE_MODE = 0o100644
 DIR_MODE = 0o040755
 
 
+# The Marketplace staging archive: Autodesk's submission form asks for the
+# application and a help file (txt, doc, html or pdf) in one ZIP.
+MARKETPLACE_HELP_SOURCE = "docs/marketplace/QUICK_START.md"
+MARKETPLACE_HELP_NAME = "Push_To_GitHub-QuickStart.txt"
+
+
 class PackageError(RuntimeError):
     """The package can't be built (for example, a listed file isn't committed)."""
 
 
 def asset_name(version: str) -> str:
     return f"{ADDIN_NAME}-{version}.zip"
+
+
+def marketplace_asset_name(version: str) -> str:
+    return f"{ADDIN_NAME}-{version}-marketplace-staging.zip"
 
 
 def _git(*args: str) -> bytes:
@@ -107,8 +124,8 @@ def _zip_time(epoch_seconds: int):
     return (t.tm_year, t.tm_mon, t.tm_mday, t.tm_hour, t.tm_min, t.tm_sec)
 
 
-def build(ref: str = "HEAD", out_dir: Path = ROOT / "dist") -> Path:
-    """Build the ZIP from commit *ref* and write it plus a .sha256 file to *out_dir*."""
+def _committed(ref: str):
+    """(commit, ZIP timestamp, add-in files, version) of the committed tree at *ref*."""
     sha = _git("rev-parse", "--verify", f"{ref}^{{commit}}").decode().strip()
     commit_time = int(_git("show", "-s", "--format=%ct", sha).decode().strip())
     date_time = _zip_time(commit_time)
@@ -118,27 +135,87 @@ def build(ref: str = "HEAD", out_dir: Path = ROOT / "dist") -> Path:
     version = str(manifest.get("version", ""))
     if not VERSION_RE.match(version):
         raise PackageError(f"Manifest version {version!r} is not X.Y.Z")
+    return sha, date_time, contents, version
 
-    out_dir.mkdir(parents=True, exist_ok=True)
-    zip_path = out_dir / asset_name(version)
+
+def _write_zip(zip_path: Path, comment: str, date_time, contents: Dict[str, bytes],
+               beside: Optional[Dict[str, bytes]] = None) -> Path:
+    """Write the add-in folder (and any files *beside* it), then the .sha256 file."""
+    zip_path.parent.mkdir(parents=True, exist_ok=True)
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
-        archive.comment = f"{ADDIN_NAME} {version} {sha}".encode("ascii")
+        archive.comment = comment.encode("ascii")
         folder = zipfile.ZipInfo(f"{ADDIN_NAME}/", date_time)
         folder.create_system = 3
         folder.external_attr = (DIR_MODE << 16) | 0x10
         archive.writestr(folder, b"")
-        for arc in sorted(contents):
-            info = zipfile.ZipInfo(f"{ADDIN_NAME}/{arc}", date_time)
+        members = {f"{ADDIN_NAME}/{arc}": data for arc, data in contents.items()}
+        members.update(beside or {})
+        for name in sorted(members):
+            info = zipfile.ZipInfo(name, date_time)
             info.create_system = 3  # same header on every OS
             info.external_attr = FILE_MODE << 16
             info.compress_type = zipfile.ZIP_DEFLATED
-            archive.writestr(info, contents[arc], compresslevel=9)
+            archive.writestr(info, members[name], compresslevel=9)
     zip_path.write_bytes(buffer.getvalue())
 
     digest = hashlib.sha256(zip_path.read_bytes()).hexdigest()
-    (out_dir / f"{zip_path.name}.sha256").write_text(f"{digest}  {zip_path.name}\n", encoding="ascii")
+    (zip_path.parent / f"{zip_path.name}.sha256").write_text(f"{digest}  {zip_path.name}\n", encoding="ascii")
     return zip_path
+
+
+def build(ref: str = "HEAD", out_dir: Path = ROOT / "dist") -> Path:
+    """Build the ZIP from commit *ref* and write it plus a .sha256 file to *out_dir*."""
+    sha, date_time, contents, version = _committed(ref)
+    return _write_zip(out_dir / asset_name(version), f"{ADDIN_NAME} {version} {sha}", date_time, contents)
+
+
+def stage_marketplace(ref: str = "HEAD", out_dir: Path = ROOT / "dist") -> Path:
+    """Build the proposed upload for Autodesk's submission form from commit *ref*.
+
+    The add-in folder is the release ZIP's, byte for byte; the help file
+    (the committed quick start) sits beside it. Nothing here is specific
+    to Autodesk's installer: Autodesk builds that from what it is given.
+    """
+    sha, date_time, contents, version = _committed(ref)
+    help_text = _git("cat-file", "blob", f"{sha}:{MARKETPLACE_HELP_SOURCE}")
+    return _write_zip(out_dir / marketplace_asset_name(version),
+                      f"{ADDIN_NAME} {version} {sha} marketplace staging", date_time, contents,
+                      beside={MARKETPLACE_HELP_NAME: help_text})
+
+
+def validate_marketplace(zip_path: Path, expect_version: Optional[str] = None) -> List[str]:
+    """Problems with a staging archive: the add-in folder must be a valid package, plus the help file."""
+    try:
+        archive = zipfile.ZipFile(zip_path)
+    except (OSError, zipfile.BadZipFile) as exc:
+        return [f"not a readable ZIP: {exc}"]
+    errors: List[str] = []
+    inner = io.BytesIO()
+    with archive, zipfile.ZipFile(inner, "w") as addin_only:
+        names = archive.namelist()
+        if len(names) != len(set(names)):
+            errors.append("duplicate entries")
+        outside = sorted(set(n for n in names if not n.startswith(f"{ADDIN_NAME}/")))
+        if outside != [MARKETPLACE_HELP_NAME]:
+            errors.append(f"expected exactly {MARKETPLACE_HELP_NAME} beside the add-in folder, found {outside}")
+        elif not archive.read(MARKETPLACE_HELP_NAME).strip():
+            errors.append("the help file is empty")
+        for info in archive.infolist():
+            if info.filename.startswith(f"{ADDIN_NAME}/") and info.filename not in addin_only.namelist():
+                addin_only.writestr(info, archive.read(info))
+    inner.seek(0)
+    return errors + validate(inner, expect_version)  # type: ignore[arg-type]
+
+
+def same_addin_files(first: Path, second: Path) -> List[str]:
+    """Add-in files that differ between two archives (empty: the same application, byte for byte)."""
+    def addin(path: Path) -> Dict[str, bytes]:
+        with zipfile.ZipFile(path) as archive:
+            return {n: archive.read(n) for n in archive.namelist() if n.startswith(f"{ADDIN_NAME}/")}
+
+    a, b = addin(first), addin(second)
+    return sorted(name for name in set(a) | set(b) if a.get(name) != b.get(name))
 
 
 def _stdlib_modules() -> set:
@@ -282,8 +359,29 @@ def _main(argv: Optional[List[str]] = None) -> int:
     v = sub.add_parser("validate", help="validate an existing ZIP")
     v.add_argument("zip", help="path to the ZIP")
     v.add_argument("--expect-version", help="fail unless the manifest has this version")
+    m = sub.add_parser("stage-marketplace",
+                       help="build the proposed upload for Autodesk's submission form, then validate it")
+    m.add_argument("--ref", default="HEAD", help="commit to package (default: HEAD)")
+    m.add_argument("--out", default=str(ROOT / "dist"), help="output folder (default: dist)")
+    m.add_argument("--expect-version", help="fail unless the manifest has this version")
     args = parser.parse_args(argv)
 
+    if args.command == "stage-marketplace":
+        try:
+            zip_path = stage_marketplace(args.ref, Path(args.out))
+        except PackageError as exc:
+            print(f"Build failed: {exc}", file=sys.stderr)
+            return 1
+        problems = validate_marketplace(zip_path, args.expect_version)
+        if problems:
+            print(f"{zip_path}: INVALID", file=sys.stderr)
+            for problem in problems:
+                print(f"  - {problem}", file=sys.stderr)
+            return 1
+        digest = hashlib.sha256(zip_path.read_bytes()).hexdigest()
+        print(f"{zip_path}: OK ({zip_path.stat().st_size} bytes, sha256 {digest}); for Autodesk's "
+              "submission form, not for installing")
+        return 0
     if args.command == "build":
         try:
             zip_path = build(args.ref, Path(args.out))

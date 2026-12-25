@@ -329,6 +329,10 @@ class WorkerBridge:
         self.worker: Optional[PushWorker] = None
         self.job: Optional[PushJob] = None
         self._cancel_shown = False
+        # ``seq`` of every message of the running job that has been handled.
+        # The worker sends a question or its result again when Fusion reports
+        # it as not queued, so the same message can arrive twice (DEF-005).
+        self._handled: set = set()
 
     @property
     def progress(self):
@@ -394,30 +398,47 @@ class WorkerBridge:
 
     @property
     def busy(self) -> bool:
-        """True from start() until the job's last message has been handled."""
-        self._drop_lost_job()
+        """True from start() until the job's last message has been handled.
+
+        Main thread only: asking can report a finished push whose result
+        no event brought (see collect_lost_result), which shows messages.
+        """
+        self.collect_lost_result()
         return self.job is not None
 
-    def _drop_lost_job(self) -> None:
-        """Forget a push whose last message couldn't be delivered, so it can't block later pushes."""
+    def collect_lost_result(self) -> None:
+        """Report a push whose last message no event has brought, so it is neither lost nor in the way.
+
+        Called whenever the add-in is about to do something for the user:
+        open the dialog, start a backup or a setup check.
+
+        The worker sets ``terminal_delivered`` to False when it has seen no
+        sign of its result reaching Fusion (DEF-005). The result itself is
+        still on the worker, and this is the main thread: it is reported
+        here, once. If the event turns up afterwards it finds no job and is
+        ignored. Until 0.9.5 the job was dropped and its result with it.
+        """
         worker = self.worker
         if self.job is None or worker is None or worker.terminal_delivered is not False:
             return
         if self.logger:
-            self.logger.warning("The previous push ended without reporting back; it no longer blocks new pushes.")
-        self.job = self.worker = None
-        self.window.close()
+            self.logger.warning("No event brought the previous push's result; it is reported now.")
+        worker.result_received()
+        # The worker sets ``terminal`` before it can set terminal_delivered
+        # to False, so there is always a result here.
+        self._finish(worker.terminal)
 
     def start(self, controller, plan, job: PushJob, on_finish: Optional[Callable[[], None]] = None) -> PushWorker:
         """Start a background push. Raises WorkerBusy if one is running (or RuntimeError)."""
         if not self.registered:
             raise RuntimeError("The add-in's background push isn't available. Restart the add-in and try again.")
-        self._drop_lost_job()
+        self.collect_lost_result()
         if self.job is not None:
             raise WorkerBusy(BUSY_TEXT)
         worker = PushWorker(controller, plan, self.post, self.logger, on_finish=on_finish)
         self.job, self.worker = job, worker
         self._cancel_shown = False
+        self._handled = set()
         self._show_progress()
         try:
             worker.start()
@@ -430,7 +451,11 @@ class WorkerBridge:
     # -- any thread -----------------------------------------------------------------
 
     def post(self, message: Dict[str, Any]) -> bool:
-        """The worker's ``post``: queue *message* for Fusion's main thread."""
+        """The worker's ``post``: queue *message* for Fusion's main thread.
+
+        Returns what Fusion returned, which the worker treats as advice:
+        Fusion has returned false for an event it then delivered (DEF-005).
+        """
         if not self.registered:
             return False
         return bool(self.app.fireCustomEvent(self.event_id, json.dumps(message)))
@@ -442,6 +467,11 @@ class WorkerBridge:
         worker = self.worker
         if worker is None or message.get("job") != worker.job:
             return  # from a push that was shut down; nothing to show
+        seq = message.get("seq")
+        if seq is not None:
+            if seq in self._handled:
+                return  # the same message again (DEF-005): handled once
+            self._handled.add(seq)
         kind = message.get("type")
         if kind == "tick":
             self._check_cancel()
@@ -449,6 +479,12 @@ class WorkerBridge:
             if not worker.cancel_requested:
                 self.window.set_message(message.get("text", ""))
         elif kind == "confirm":
+            # Not asked if the worker has stopped waiting for it (timed out,
+            # cancelled, withdrawn as undelivered): an answer would go nowhere.
+            if not worker.question_shown(message.get("id")):
+                if self.logger:
+                    self.logger.info("A question arrived after the push had stopped waiting for it; not asked.")
+                return
             # self.ui closes the progress window while the question is open
             # and _resume_progress shows it again afterwards (DEF-002).
             answer = self.ui.messageBox(
@@ -456,12 +492,16 @@ class WorkerBridge:
             )
             worker.answer(message.get("id"), answer == adsk.core.DialogResults.DialogYes)
         elif kind in ("warn", "error"):
-            text = message.get("text", "")
-            if kind == "error":
-                text = error_catalog.explain(text)
-            self.ui.messageBox(text, self.title)
+            self._show_notice(message)
         elif kind in ("done", "failed"):
+            worker.result_received()
             self._finish(message)
+
+    def _show_notice(self, message: Dict[str, Any]) -> None:
+        text = message.get("text", "")
+        if message.get("type") == "error":
+            text = error_catalog.explain(text)
+        self.ui.messageBox(text, self.title)
 
     def _check_cancel(self) -> None:
         """Pass a pressed Cancel on to the worker. Also runs before the window closes for a prompt,
@@ -492,10 +532,17 @@ class WorkerBridge:
 
     def _finish(self, message: Dict[str, Any]) -> None:
         job = self.job or PushJob(repo_name="")
+        worker = self.worker
         # No job from here on, so nothing shows the progress window again
         # behind the summary and the question about the link.
         self.job = self.worker = None
         self.window.close()
+        # A warning or an error that was reported as not sent and that
+        # never arrived is shown now, before the result that refers to it.
+        for missed in (worker.unconfirmed_messages() if worker is not None else []):
+            if missed.get("seq") not in self._handled:
+                self._handled.add(missed.get("seq"))
+                self._show_notice(missed)
         if job.kind == "setup_check":
             self._finish_setup_check(job, message)
             return

@@ -91,6 +91,12 @@ class Event:
             handler.notify(args)
 
 
+# What a test can make Application.fireCustomEvent do (see there).
+FIRE_FALSE_BUT_QUEUED = "false-but-queued"
+FIRE_FALSE_NOT_QUEUED = "false-not-queued"
+FIRE_RAISES = "raises"
+
+
 class CustomEvent(Event):
     def __init__(self, event_id):
         super().__init__()
@@ -763,6 +769,7 @@ class Application:
         self.logs = []
         self._custom_events = {}
         self.duplicate_custom_event = "none"  # or "raise"; see registerCustomEvent
+        self.custom_event_fault = None  # see fireCustomEvent
         self._queue = queue.Queue()
 
     @property
@@ -818,11 +825,33 @@ class Application:
         return self._custom_events.pop(event_id, None) is not None
 
     def fireCustomEvent(self, event_id, additional_info=""):  # noqa: N802
-        """Safe from any thread. Queued: handlers run later, in process_events()."""
+        """Safe from any thread. Queued: handlers run later, in process_events().
+
+        Autodesk: "Returns true if the event was successfully added to the
+        event queue." A test can make it misreport with
+        ``custom_event_fault``, a callable ``(event_id, additional_info)``
+        that returns None (as documented) or one of:
+
+        - ``FIRE_FALSE_BUT_QUEUED``: returns False and delivers the event all
+          the same. Seen in Fusion once, on 2026-12-06 (DEF-005), for the
+          ``done`` message of a backup; for any other message it is an
+          extrapolation.
+        - ``FIRE_FALSE_NOT_QUEUED``: returns False and the event is lost,
+          which is what the documentation's false means. Not seen in Fusion.
+        - ``FIRE_RAISES``: raises. Not documented and not seen; the add-in
+          has to survive it.
+
+        The callable runs on the calling thread, so keep it thread-safe.
+        """
         if event_id not in self._custom_events:
             return False
-        self._queue.put((event_id, additional_info))
-        return True
+        fault = self.custom_event_fault
+        mode = fault(event_id, additional_info) if fault is not None else None
+        if mode == FIRE_RAISES:
+            raise RuntimeError("fireCustomEvent failed (simulated)")
+        if mode != FIRE_FALSE_NOT_QUEUED:
+            self._queue.put((event_id, additional_info))
+        return mode not in (FIRE_FALSE_BUT_QUEUED, FIRE_FALSE_NOT_QUEUED)
 
     @property
     def registered_custom_events(self):

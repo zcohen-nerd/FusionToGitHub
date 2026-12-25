@@ -142,6 +142,7 @@ Use a large export (several formats, high STL refinement) or a slow network so a
 - [ ] **H14** Cancel after a question has hidden and re-shown the progress window. **Expected:** Cancel works (wasCancelled).
 - [ ] **I3** Cancel just after GitHub accepted the backup (large export). **Expected:** The message says it did reach GitHub, naming the branch.
 - [ ] **I5** With separate branches, use Use this branch instead with an existing branch. **Expected:** The question appears on top, with no progress window on screen while it is open; the progress window returns and the backup continues after the answer.
+- [ ] **I8** After the backups of this step, open the log (Help & Privacy → Open Log File…) and search it for "reported as not sent", "couldn't be passed to Fusion" and "No sign that". **Expected:** No ERROR line for a backup whose summary appeared. Each summary appeared once and each question was asked once. If "reported as not sent" is there, record the lines: they say what Fusion reported and what became of the message.
 - [ ] **H15** Watch questions and messages during background backups. **Expected:** They appear on top, not behind the progress window.
 - [ ] **H9** As H15. **Expected:** The progress window hides for questions and comes back.
 - [ ] **I6** Close the design's document during a backup. **Expected:** The backup finishes or fails cleanly; Fusion doesn't crash.
@@ -211,7 +212,7 @@ On a second Windows account (or after W4's uninstall), with no settings from ear
 - [ ] **W1** Follow docs/INSTALL.md word for word, without other help. **Expected:** The button appears; note any unclear or wrong step.
 - [ ] **N1** Open the dialog with no saved repository; click Check My Setup…. **Expected:** No unexpected messages at open; the report checks Git and the sign-in helper and says the connection test needs a repository.
 - [ ] **U15** *(if available)* On an account or computer without Git, open the dialog with no saved repository. **Expected:** "Git was not found" with a download link, before anything else.
-- [ ] **P3** Set APPLOG_FOR_PERFORMANCE=yes, start Fusion, and read the add-in's load time from Fusion's log. **Expected:** Recorded (Autodesk-track target under 5 ms; informative for 1.0).
+- [ ] **P3** Follow docs/marketplace/STARTUP_PERFORMANCE.md: set APPLOG_FOR_PERFORMANCE=yes, start Fusion three times, and read the add-in's times from the "ran script" lines of Fusion's log. **Expected:** The three measurements are recorded with the Fusion build and compared with Autodesk's stated target (under 0.005 s). A result above the target is recorded as a finding for the maintainer's decision before submission to Autodesk; measuring is what this criterion requires.
 - [ ] **W4** Uninstall following docs/INSTALL.md → Uninstall. **Expected:** The add-in disappears; only the files the table lists remain.
 
 ## 17. Community Store and macOS
@@ -241,3 +242,15 @@ With the release candidate's ZIP from the Release workflow.
 - [ ] **P1** Download the candidate ZIP and its .sha256 from the Release workflow; check the hash; run `python scripts/package.py validate <zip>`; check the release asset's GitHub digest. **Expected:** Hash matches; validation reports no problems; GitHub shows the SHA-256 digest; the attestation verifies (`gh attestation verify`).
 - [ ] **P2** Read the draft release notes and the README at the tag. **Expected:** They describe the candidate accurately: version, what changed, known limitations (linked components, macOS Experimental).
 - [ ] **P4** Install the candidate from the release ZIP exactly as a user would (Install guide), over 0.4.0. **Expected:** The same results as steps 2–3.
+- [ ] **P5** From the commit of the candidate ZIP, run `python scripts/package.py stage-marketplace --expect-version <version>`; compare the add-in files in it with the candidate ZIP's. **Expected:** The archive validates. Its Push_To_GitHub folder is the candidate ZIP's, byte for byte, with one help file beside it. Its SHA-256 is recorded.
+- [ ] **P6** Read docs/marketplace/LISTING.md against the candidate and this campaign's results: version, requirements, platforms, known limitations, quick start, the privacy and support links, and the screenshots chosen for the listing. **Expected:** Everything the listing says is true of the candidate; every screenshot is of this candidate in real Fusion with a test design and a test repository; nothing suggests that Autodesk or GitHub endorses the add-in.
+
+## 20. Autodesk's installer (after Autodesk's review, before Marketplace publication)
+
+Only once Autodesk has reviewed the submission and sent the package it built. These checks decide Marketplace publication; they are not part of the gate for the GitHub release, which doesn't wait for Autodesk ([qualification plan](../docs/marketplace/QUALIFICATION_PLAN.md)). On a Windows account with Git installed; note the Fusion build and the installer's file name and SHA-256.
+
+- [ ] **Z1** *(if available)* On an account with no copy of the add-in, install Autodesk's package and start Fusion. **Expected:** The add-in starts by itself; one Push to GitHub button in the ADD-INS panel; the log's "Loaded and running" line shows the submitted version; a backup to a test repository works. Record where the installer put the files.
+- [ ] **Z2** *(if available)* With a hand-installed copy also present, start Fusion. **Expected:** One button; a warning names both folders. After removing the hand-installed copy and restarting, no warning and one button.
+- [ ] **Z3** *(if available)* Replace a hand-installed copy by Autodesk's package (uninstall the first as docs/INSTALL.md says, then install the package). Open the dialog and back up. **Expected:** Saved repositories, settings and the stored token are still there; the backup goes to the same repository as before.
+- [ ] **Z4** *(if available)* Uninstall Autodesk's package the way its help page says. Start Fusion. **Expected:** The add-in and its button are gone. The settings file, the log folder, the local repository folders and everything on GitHub are untouched (docs/INSTALL.md → Uninstall lists them).
+- [ ] **Z5** *(if available)* Read the help page that comes with Autodesk's package and the listing's preview page. In the add-in, click Help & Privacy → Privacy Policy…. **Expected:** The help page's steps work as written with this package; the listing links to the privacy policy and says how to get support; the add-in's Privacy Policy… opens the same policy.

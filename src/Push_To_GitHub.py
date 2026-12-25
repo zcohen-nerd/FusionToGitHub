@@ -289,6 +289,10 @@ class GitCommandCreatedEventHandler(adsk.core.CommandCreatedEventHandler):
             # A new dialog supersedes any previous one, so its handlers can
             # be released now (they are also cleared in run()/stop()).
             dialog_handlers.clear()
+            if bridge is not None:
+                # The result of a backup that no event brought to this thread
+                # is reported before anything else (DEF-005).
+                bridge.collect_lost_result()
             ctx = push_dialog.DialogContext(
                 app=app or adsk.core.Application.get(),
                 ui=local_ui_ref,

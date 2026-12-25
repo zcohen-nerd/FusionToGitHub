@@ -149,13 +149,19 @@ Test files are in `tests/unit/` unless a path is given; `T_…` ids are in
 | FEAT-01 | Non-GitHub hosts untested | 0.8.0 | Done | README *Other Git servers* | — |
 | TEST-04 | Native Fusion + macOS evidence | — | Pending | The live campaign (acceptance matrix) | all |
 
-## Autodesk App Store track (after 1.0, decision Q7/Q8)
+## Autodesk App Store track (reinstated for 1.0 on 2026-12-06)
 
-| ID | Finding | Status |
-|---|---|---|
-| COMP-04 | Autodesk EUA | Deferred (Autodesk track) |
-| COMP-10 | Load-time measurement | Deferred for the store; measured in the campaign (P3) |
-| COMP-12 | Autodesk submission kit | Deferred (Autodesk track) |
+Decision Q7/Q8 left this track until after 1.0. The maintainer's decision of
+2026-12-06 makes publication on the Autodesk Marketplace the goal of 1.0 and
+supersedes it. Nothing has been submitted. The requirements, each with its
+source, are in the [compliance matrix](../marketplace/COMPLIANCE_MATRIX.md)
+(MP-01 to MP-27); risk R-11 is open.
+
+| ID | Finding | Status | Evidence | Live |
+|---|---|---|---|---|
+| COMP-04 | Autodesk EUA | Open: needs the Publisher Agreement, which could not be read (MP-01, MP-23). Maintainer | [Maintainer actions](../marketplace/MAINTAINER_ACTIONS.md) | — |
+| COMP-10 | Load-time measurement | Open: Autodesk's target is under 0.005 s (MP-07). Procedure prepared, not measured; no code changed | [Startup performance](../marketplace/STARTUP_PERFORMANCE.md) | P3 |
+| COMP-12 | Autodesk submission kit | Prepared in 0.9.6, not submitted | `docs/marketplace/` (listing, quick start, packaging, privacy review, qualification plan); `scripts/package.py stage-marketplace`; `T_PACKAGE` | P5, P6; Z1–Z5 after Autodesk's review |
 
 ## Maintainer decisions and risks
 
@@ -201,8 +207,10 @@ with a regression test that fails on 0.9.2; none has been confirmed in Fusion.
 | IA-18 | Two Git processes per exported file | P4 | Deferred (after 1.0) | — | — |
 
 Also deferred until after 1.0, by the maintainer's earlier decisions and
-confirmed on 2026-12-05: Git LFS (R-10), the Autodesk App Store track (R-11),
-and macOS support beyond *Experimental* (R-09).
+confirmed on 2026-12-05: Git LFS (R-10) and macOS support beyond
+*Experimental* (R-09). The Autodesk App Store track (R-11) was deferred with
+them until the maintainer reinstated it for 1.0 on 2026-12-06 (see the
+Autodesk section above).
 
 Found while correcting the stand-ins for 0.9.3 (not audit findings). The
 maintainer approved the first two on 2026-12-06 and had the third corrected
@@ -214,18 +222,21 @@ as 0.9.4:
 | A taken custom-event id reported as null (as documented) wasn't recovered from | Corrected in 0.9.3 | `WorkerBridge.register`; `test_worker_bridge.py` | K4 |
 | An open dialog is executed when the user starts another command, unless the command says otherwise (`isExecutedWhenPreEmpted`). Requirement: only **Back up now** starts a backup | Corrected in 0.9.4, live pending (risk R-30: mitigated, not verified, not accepted) | `PushDialog.build` sets `isExecutedWhenPreEmpted = False`; `PreEmptionTests` in `test_dialog.py` (two fail on 0.9.3); the stand-in's `preempt` and its contract test in `test_fake_contract.py` | H19; exploratory checklist, step 3 |
 
-## Found in Fusion with 0.9.4 (exploratory session, 2026-12-06), as of 0.9.5
+## Found in Fusion with 0.9.4 (exploratory session, 2026-12-06), as of 0.9.6
 
 The record of each is in the [defect register](../../tests/DEFECT_REGISTER.md).
-"Corrected" means implemented with regression tests that fail on the 0.9.4
-source. None has been seen in Fusion yet; the focused retest is
-[`tests/live/RETEST_0_9_5.md`](../../tests/live/RETEST_0_9_5.md).
+"Corrected" means implemented with regression tests that fail on the source
+of the version before. DEF-002 to DEF-004 were verified by the maintainer in
+the focused retest of 0.9.5 and recorded by the maintainer in the defect
+register; no formal criterion was marked by that. DEF-005 has not been seen
+in Fusion since its correction; its focused retest is
+[`tests/live/RETEST_0_9_6.md`](../../tests/live/RETEST_0_9_6.md).
 
 | ID | Finding | Priority (maintainer) | Status | Implementation / evidence | Live |
 |---|---|---|---|---|---|
-| DEF-002 | A progress window lies over the linked-components question | P1, release blocker | Corrected in 0.9.5, live retest pending | `fusion_bridge.ProgressWindow` and `PromptUI`; the export phase of `push_dialog`; `test_prompt_sequencing.py`; the harness rule in `addin_harness.py` | J1, I5, C5 |
-| DEF-003 | The progress window has no background | P2 (P1 if it prevents reliable use) | Corrected in 0.9.5 (the add-in no longer asks for a translucent window), live retest pending | `ProgressWindow.show`; `EveryWindowTests` | C5, I1 |
-| DEF-004 | The dialog is cramped (reported as "UX-01"; not the first audit's UX-01) | P2, before 1.0 | Corrected in 0.9.5, live retest pending | `PushDialog.build` (size, Manage repository group, status lines, first-backup steps); `DialogLayoutTests` | H18, H20 |
-| DEF-005 | The log reports a delivered result as not passed to Fusion | Not yet given (found by the assistant in the log) | Recorded; not changed; needs the maintainer's decision | — | C5, I5 |
+| DEF-002 | A progress window lies over the linked-components question | P1, release blocker | Corrected in 0.9.5; **Verified** in the maintainer's retest of 0.9.5; formal criteria not run | `fusion_bridge.ProgressWindow` and `PromptUI`; the export phase of `push_dialog`; `test_prompt_sequencing.py`; the harness rule in `addin_harness.py` | J1, I5, C5 |
+| DEF-003 | The progress window has no background | P2 (P1 if it prevents reliable use) | Corrected in 0.9.5 (the add-in no longer asks for a translucent window); **Verified** in the maintainer's retest of 0.9.5; formal criteria not run | `ProgressWindow.show`; `EveryWindowTests` | C5, I1 |
+| DEF-004 | The dialog is cramped (reported as "UX-01"; not the first audit's UX-01) | P2, before 1.0 | Corrected in 0.9.5; **Verified** in the maintainer's retest of 0.9.5; formal criteria not run | `PushDialog.build` (size, Manage repository group, status lines, first-backup steps); `DialogLayoutTests` | H18, H20 |
+| DEF-005 | A false result from `fireCustomEvent` is taken as proof that a message wasn't delivered | P1, before 1.0 (maintainer, assignment for 0.9.6) | Corrected in 0.9.6: **Fixed**, live retest pending, not Verified | `push_worker` (re-sending, acknowledgements, the kept result); `fusion_bridge` (each message handled once, `collect_lost_result`); `test_event_delivery.py`; [report](RC7_Implementation_Report.md) | C5, I5, I8; [`RETEST_0_9_6.md`](../../tests/live/RETEST_0_9_6.md) |
 | DEF-001 | The add-in doesn't start in Fusion | — | Verified by the exploratory start-up with 0.9.4; formal criteria not run | Defect register | W1, K1, K3, K4, K5, K9, P3 |
 | IA-09, IA-10 | Never run in Fusion; usability during a backup unverified | P0 / P1 (verification) | Exploratory observations made on 2026-12-06 (report §13.1); formal criteria not run | — | I1, K1, A2 |

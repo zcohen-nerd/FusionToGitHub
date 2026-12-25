@@ -3,8 +3,9 @@
 > **Run on 2026-12-06 with 0.9.4.** Steps 1 to 5 and 7 were reported as
 > working, with three problems of the user interface (DEF-002, DEF-003,
 > DEF-004) that 0.9.5 corrects. Step 6 was skipped; steps 8 and 9.1 to 9.2
-> weren't tried. **For 0.9.5, run [`RETEST_0_9_5.md`](RETEST_0_9_5.md)
-> first.** The steps not done here are covered by the formal campaign;
+> weren't tried. The retest of 0.9.5 ([`RETEST_0_9_5.md`](RETEST_0_9_5.md))
+> followed; **for 0.9.6, run [`RETEST_0_9_6.md`](RETEST_0_9_6.md).** The
+> steps not done here are covered by the formal campaign;
 > the text below is kept as it was used.
 
 For the maintainer. About 1.5 to 2 hours in real Fusion on Windows. This is

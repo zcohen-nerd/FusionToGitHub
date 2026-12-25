@@ -124,8 +124,9 @@ const GUARDS = [
     why: 'wrong install folder (the add-in folder is Push_To_GitHub)',
   },
   {
-    // The product is "Autodesk Fusion"; "Fusion 360" only inside the real AddIns path.
-    re: /Fusion 360(?![\\/]API)/,
+    // The product is "Autodesk Fusion"; "Fusion 360" only inside a real folder path
+    // (the AddIns folder, and Fusion's log folder in the Marketplace documents).
+    re: /Fusion 360(?![\\/](?:API|<ID>))/,
     why: '"Fusion 360" outside a file path (the product is Autodesk Fusion)',
   },
   {

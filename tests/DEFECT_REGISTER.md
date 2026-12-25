@@ -14,7 +14,7 @@ The record is [`acceptance/defects.csv`](acceptance/defects.csv).
 | [DEF-002](#def-002-a-progress-window-lies-over-the-linked-components-question-whose-buttons-cant-be-reached) | A progress window lies over the linked-components question, whose buttons can't be reached | Major | Blocker | Verified | J1 I5 C5 | 0.9.5 |
 | [DEF-003](#def-003-the-progress-window-has-no-background-its-text-and-button-float-over-the-model) | The progress window has no background: its text and button float over the model | Minor | Fix before 1.0 | Verified | C5 I1 | 0.9.5 |
 | [DEF-004](#def-004-the-dialog-is-cramped-labels-cut-off-little-room-for-values-repository-buttons-in-the-way) | The dialog is cramped: labels cut off, little room for values, repository buttons in the way | Minor | Fix before 1.0 | Verified | H18 H20 | 0.9.5 |
-| [DEF-005](#def-005-the-log-says-a-finished-backups-result-couldnt-be-passed-to-fusion-although-it-was) | The log says a finished backup's result couldn't be passed to Fusion, although it was | Minor | Fix before 1.0 | Confirmed | C5 I5 | — |
+| [DEF-005](#def-005-a-false-result-from-firecustomevent-is-taken-as-proof-that-a-message-wasnt-delivered) | A false result from fireCustomEvent is taken as proof that a message wasn't delivered | Minor | Fix before 1.0 | Fixed | C5 I5 I8 | 0.9.6 |
 
 ## DEF-001 The add-in doesn't start in Fusion: "must be loaded by Fusion as a package"
 
@@ -112,7 +112,7 @@ The record is [`acceptance/defects.csv`](acceptance/defects.csv).
 - **Retest:** 2026-12-06, focused live retest of 0.9.5: the maintainer shared a screenshot of the wider dialog, said 'Soooo much better!', and explicitly authorized closing DEF-002 through DEF-004.
 - **Notes:** Verified by the maintainer's report and screenshot in chat (step 3); labels and repository controls are readable in the shown configuration. Other display scaling and formal acceptance remain unverified.
 
-## DEF-005 The log says a finished backup's result couldn't be passed to Fusion, although it was
+## DEF-005 A false result from fireCustomEvent is taken as proof that a message wasn't delivered
 
 - **Reported:** 2026-12-06
 - **Stage:** Exploratory
@@ -120,21 +120,21 @@ The record is [`acceptance/defects.csv`](acceptance/defects.csv).
 - **Environment:** Windows 11 (build 26300); Git 2.51.0; 0.9.4 installed from the local candidate ZIP; the Fusion build wasn't recorded
 - **What the tester saw:** Not reported by the tester: found by the assistant in the log of the exploratory session. The backup succeeded and its summary was shown.
 - **Evidence:** Diagnostics snapshot 20261206-061013-exploratory-0-9-4 in %USERPROFILE%\FTG-Live-Evidence (PushToGitHub.log, settings.json, note.txt). PushToGitHub.log: 06:08:39,004 ERROR 'The push finished but its result couldn't be passed to Fusion: done', then 06:08:39,012 'Push finished: Backed up ...', written by the handler that received that same message.
-- **Steps to reproduce:** Not reproduced. One occurrence, in the only backup in the log. To look for it: back up in Fusion, then search the log for 'couldn't be passed to Fusion'.
-- **Expected:** No error is logged for a result that was delivered.
+- **Steps to reproduce:** Not reproduced in Fusion. One occurrence, in the only backup in the log of 2026-12-06. Simulated: tests/fakes/adsk/core.py can make fireCustomEvent return false for an event it delivers (custom_event_fault); on the 0.9.5 source, tests/unit/test_event_delivery.py then shows the false ERROR line, a summary dropped when the add-in asks whether a backup is running, and a question counted as No and afterwards put to the user with nobody waiting for the answer.
+- **Expected:** No error is logged for a result that was delivered. Whatever fireCustomEvent returns, a finished backup's result is reported once, a question is asked at most once and only its answer counts, and nothing is published without the answer it needs.
 - **Actual:** An ERROR line after a successful backup: Application.fireCustomEvent returned a false value for the last message, and Fusion delivered it 8 ms later.
 - **Severity:** Minor
 - **Release impact:** Fix before 1.0
 - **Category:** Defect
 - **Requirements:** R-04; R-18 (stand-in assumption 16)
-- **Criteria:** C5 I5
-- **Status:** Confirmed
-- **Cause:** The add-in treats a false result from fireCustomEvent as 'not delivered' (push_worker.post_message). Autodesk documents the result as true 'if the event was successfully added to the event queue'; here it was false for an event that was delivered. Why isn't known, nor whether it happens for other messages: only the last message's result is logged. In the code a false result also (a) marks the backup as lost, so asking whether a backup is running before the message arrives would drop its summary, and (b) makes a question from the background backup count as answered No although it may still be shown.
-- **Fix:** —
-- **Regression test:** —
-- **Fixed in:** —
+- **Criteria:** C5 I5 I8
+- **Status:** Fixed
+- **Cause:** Confirmed in the code: the add-in treated a false result from fireCustomEvent as 'not delivered' (push_worker.post_message and its callers). For the last message it logged an ERROR and marked the backup as lost, so that the bridge dropped the job and its summary if anything asked whether a backup was running before the event arrived. For a question it answered No at once, and showed the question all the same if the event then arrived. Confirmed by the evidence: only the ERROR line followed 8 ms later by the handler's 'Push finished'. Inferred from the code, not seen in Fusion: the dropped summary and the orphaned question. Not known: why Fusion returned false (Autodesk documents the result as true 'if the event was successfully added to the event queue'), how often it does, and for which messages.
+- **Fix:** 0.9.6: what fireCustomEvent returns is advice, not proof. A question and the last message are sent again, as the same message, about once a second for at most 30 seconds, until Fusion takes one or the main thread has it; the receiver handles each message once. An unshown question then counts as No and is withdrawn, so a late copy isn't asked; a question is never Yes without an answer, and the first answer stands. A result nobody collected is kept and reported the next time the dialog opens or a backup or setup check starts, instead of being dropped. A warning or error that was reported as not sent and never arrived is shown before the result. The log says what is known ('reported as not sent', then what became of it) and counts such reports once per backup. The background-thread design, the custom event and the progress window are unchanged. The 1 s and 30 s are bounds chosen for the add-in, not timings of Fusion.
+- **Regression test:** tests/unit/test_event_delivery.py (the worker alone, and the add-in through the simulated Fusion with fireCustomEvent returning false for an event it delivers, false for one it loses, or raising), with the updated tests in test_push_worker.py and test_worker_bridge.py. On the 0.9.5 source 13 of the 19 add-in-level tests fail and the 17 worker-level tests can't run (they need the new bounds). They show what the add-in does with each answer, not how Fusion behaves.
+- **Fixed in:** 0.9.6
 - **Retest:** —
-- **Notes:** Outside the approved scope of 0.9.5 (it concerns the background backup's messaging), so it was recorded and not changed. The classification is the assistant's proposal: it needs the maintainer's decision. Until then, an ERROR line of this kind after a backup whose summary appeared can be ignored.
+- **Notes:** Fixed, awaiting the focused live retest (tests/live/RETEST_0_9_6.md); not Verified. The maintainer classified it P1, to be corrected before 1.0 (assignment for 0.9.6, 2026-12-06). Remaining after the fix: if Fusion truly never delivers a result, the progress window stays until the dialog is next opened or a backup or setup check is started, and the result is reported then (not seen in Fusion; only the delivered case was). Whether the correction behaves in Fusion as in the simulation can only be seen there. An independent review of the change found no critical or high-severity problem; its low-severity points were applied.
 
 ## Classification
 

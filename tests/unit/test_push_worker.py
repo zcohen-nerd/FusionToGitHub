@@ -137,7 +137,10 @@ class MessageTests(WorkerTestCase):
         self.assertEqual(done["result"], {"answer": False})
         self.assertLess(time.monotonic() - started, 10)
 
-    def test_a_question_that_cannot_be_delivered_is_no_at_once(self):
+    def test_a_question_that_cannot_be_delivered_is_no_after_a_bounded_wait(self):
+        # Until 0.9.5 this was No at once. Fusion's "not queued" turned out
+        # not to be proof (DEF-005; test_event_delivery.py), so the question
+        # is given delivery_grace seconds to arrive. Still never Yes.
         def script(plan, ui, on_step, cancel):
             return {"answer": ui.confirm("Hello?")}
 
@@ -147,7 +150,8 @@ class MessageTests(WorkerTestCase):
             results.put(message)
             return message["type"] != "confirm"  # e.g. the custom event was unregistered
 
-        worker = push_worker.PushWorker(ScriptedController(script), "plan", post, confirm_timeout=60)
+        worker = push_worker.PushWorker(ScriptedController(script), "plan", post, confirm_timeout=60,
+                                        delivery_retry=0.05, delivery_grace=0.3)
         worker.start()
         deadline = time.monotonic() + WAIT
         while time.monotonic() < deadline:
@@ -189,12 +193,17 @@ class MessageTests(WorkerTestCase):
 
         logger = mock.Mock()
         worker = push_worker.PushWorker(ScriptedController(script), "plan",
-                                        lambda message: message["type"] not in ("done", "failed"), logger)
+                                        lambda message: message["type"] not in ("done", "failed"), logger,
+                                        delivery_retry=0.05, delivery_grace=0.3)
         worker.start()
-        self.assertTrue(worker.shutdown(WAIT) or not worker.is_alive())
+        deadline = time.monotonic() + WAIT
+        while worker.is_alive() and time.monotonic() < deadline:
+            time.sleep(0.02)
+        self.assertFalse(worker.is_alive())
         self.assertIs(worker.terminal_delivered, False)
+        self.assertEqual(worker.terminal["result"], {"ok": True})  # kept for the main thread (DEF-005)
         logger.error.assert_called_once()
-        self.assertIn("couldn't be passed to Fusion", logger.error.call_args[0][0])
+        self.assertIn("No sign that the push's result", logger.error.call_args[0][0])
 
     def test_a_failing_post_or_clean_up_never_stops_the_worker(self):
         def script(plan, ui, on_step, cancel):

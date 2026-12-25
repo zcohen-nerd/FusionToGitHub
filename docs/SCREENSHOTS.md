@@ -32,6 +32,13 @@ tests. Until they exist, the documentation describes each screen in words.
 | `addins-list.png` | Utilities → Add-Ins with Push to GitHub, Run and Run on Startup | Installation guide | Not yet |
 | `github-folder.png` | A design's folder on GitHub with HISTORY.md | Restore guide | Not yet (can be captured on github.com with a test repository) |
 | `github-history.png` | A file's History on GitHub | Restore guide | Not yet (github.com) |
+| `dialog-formats.png` | *Files to include* with several formats selected and the STL settings showing | Autodesk Marketplace listing | Not yet |
+| `restored-design.png` | A restored design open in Fusion after opening a downloaded `.f3d` | Autodesk Marketplace listing | Not yet |
+
+The Autodesk Marketplace listing uses up to ten of these. Which ones, in what
+order, and Autodesk's own limits are in the
+[listing's screenshot plan](marketplace/LISTING.md#screenshot-plan). An image
+that meets the limits above meets Autodesk's too.
 
 When the store screenshots exist, add up to six of them to
 `community-store.json` (`"screenshots": ["docs/images/….png", …]`); the

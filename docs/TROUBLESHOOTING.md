@@ -168,6 +168,12 @@ click says one is already running.
 If a GitHub sign-in window is waiting, it may be behind Fusion: check the
 taskbar.
 
+If a backup seems to be over but no summary appeared, and the progress
+window has stopped changing, click **Push to GitHub** again. From 0.9.6 on,
+a summary that couldn't be shown when the backup ended is shown when the
+dialog is next opened. Look at the repository on GitHub before backing up
+again, and please [report it](../SUPPORT.md): it shouldn't happen.
+
 ## After an update, the old version still runs
 
 Restart Fusion. Versions from 0.6.0 on are designed to update without a
