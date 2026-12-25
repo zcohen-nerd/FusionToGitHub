@@ -136,8 +136,8 @@ Use the second private test repository, or the first with a new local folder.
 
 Use a large export (several formats, high STL refinement) or a slow network so a push takes a while.
 
-- [ ] **I1** During a long backup, orbit the view and open a menu. **Expected:** Fusion stays usable; progress keeps changing.
-- [ ] **I4** Start a second backup while one runs. **Expected:** Refused with an explanation; the first completes.
+- [ ] **I1** During a long backup, watch the progress window, then try to orbit the view and open a menu. **Expected:** Progress keeps changing and Fusion keeps responding (it repaints; Cancel can be pressed). The view and the menus don't respond until the progress window closes: it is modal, as the guides say.
+- [ ] **I4** While a backup's progress window is showing, click Push to GitHub again. **Expected:** Nothing starts: Fusion takes no clicks behind the progress window, and the log shows no second 'Execute handler'. The first backup completes. (The guard's own message is covered by the unit tests.)
 - [ ] **I2** Press the progress window's Cancel button before the backup reaches GitHub. **Expected:** The Cancel button is there and responds; "nothing was pushed"; no new commit or branch on GitHub.
 - [ ] **H14** Cancel after a question has hidden and re-shown the progress window. **Expected:** Cancel works (wasCancelled).
 - [ ] **I3** Cancel just after GitHub accepted the backup (large export). **Expected:** The message says it did reach GitHub, naming the branch.
@@ -145,7 +145,7 @@ Use a large export (several formats, high STL refinement) or a slow network so a
 - [ ] **I8** After the backups of this step, open the log (Help & Privacy → Open Log File…) and search it for "reported as not sent", "couldn't be passed to Fusion" and "No sign that". **Expected:** No ERROR line for a backup whose summary appeared. Each summary appeared once and each question was asked once. If "reported as not sent" is there, record the lines: they say what Fusion reported and what became of the message.
 - [ ] **H15** Watch questions and messages during background backups. **Expected:** They appear on top, not behind the progress window.
 - [ ] **H9** As H15. **Expected:** The progress window hides for questions and comes back.
-- [ ] **I6** Close the design's document during a backup. **Expected:** The backup finishes or fails cleanly; Fusion doesn't crash.
+- [ ] **I6** Try to close the design's document during a backup (Ctrl+W, or the X on its tab). **Expected:** The document can't be closed while the progress window shows; the backup finishes; Fusion doesn't crash.
 
 ## 10. Stored token and credential security
 
@@ -173,7 +173,7 @@ Use a large export (several formats, high STL refinement) or a slow network so a
 
 ## 12. Lifecycle in one session
 
-- [ ] **I7** Start a backup and Stop the add-in during it. **Expected:** Fusion doesn't hang; Run again works and shows one button.
+- [ ] **I7** Try to open Scripts and Add-Ins (Shift+S) during a backup. When the backup has ended, Stop the add-in and Run it again. **Expected:** Scripts and Add-Ins doesn't open during the backup. Afterwards Stop and Run work, Fusion doesn't hang, and there is one button.
 - [ ] **K4** Stop and Run five times. **Expected:** Exactly one button each time; backups work after the last Run.
 - [ ] **A5** Covered by K4 (at least three cycles). **Expected:** As K4.
 - [ ] **H10** Stop then Run. **Expected:** No second button (addCommand with an existing id).

@@ -68,7 +68,7 @@ When the backup is done, the add-in says where it went and offers to **open it o
 2. Type what changed, for example *holes widened to 5 mm*.
 3. Click **Back up now**.
 
-Fusion stays usable while the backup is sent, and **Cancel** in the progress window stops it. The message at the end says truthfully whether anything reached GitHub.
+While the backup is sent, a progress window shows each step and its **Cancel** button stops it. Fusion keeps responding, but you can't work in the design until that window closes. The message at the end says truthfully whether anything reached GitHub.
 
 ---
 

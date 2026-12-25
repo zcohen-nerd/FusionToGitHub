@@ -8,7 +8,7 @@ order to run them in is [`MANUAL_CHECKLIST.md`](MANUAL_CHECKLIST.md). A criterio
 only *Pass* when it was seen in real Fusion (or on GitHub) and the evidence is recorded:
 simulated tests never count.
 
-**Status:** 125 criteria (110 mandatory) — Not Run: 71, Pass: 49, Fail: 2, Blocked: 3.
+**Status:** 125 criteria (110 mandatory) — Not Run: 75, Pass: 49, Fail: 1, Blocked: 0.
 
 | Workflow | Criteria | Mandatory | Pass | Fail | Blocked | Not Run |
 |---|---|---|---|---|---|---|
@@ -21,11 +21,11 @@ simulated tests never count.
 | [07. CAD export formats](#07-cad-export-formats) | 5 | 4 | 3 | 0 | 0 | 2 |
 | [08. Linked-component recovery](#08-linked-component-recovery) | 3 | 3 | 1 | 0 | 0 | 2 |
 | [09. STL units and per-body exports](#09-stl-units-and-per-body-exports) | 3 | 3 | 3 | 0 | 0 | 0 |
-| [10. Background execution, cancellation and responsiveness](#10-background-execution-cancellation-and-responsiveness) | 11 | 11 | 8 | 2 | 1 | 0 |
-| [11. Data integrity and failure recovery](#11-data-integrity-and-failure-recovery) | 6 | 6 | 4 | 0 | 1 | 1 |
+| [10. Background execution, cancellation and responsiveness](#10-background-execution-cancellation-and-responsiveness) | 11 | 11 | 8 | 1 | 0 | 2 |
+| [11. Data integrity and failure recovery](#11-data-integrity-and-failure-recovery) | 6 | 6 | 4 | 0 | 0 | 2 |
 | [12. Credential security and privacy](#12-credential-security-and-privacy) | 13 | 13 | 1 | 0 | 0 | 12 |
 | [13. Restoring an earlier design version](#13-restoring-an-earlier-design-version) | 2 | 2 | 0 | 0 | 0 | 2 |
-| [14. Duplicate installation and add-in lifecycle](#14-duplicate-installation-and-add-in-lifecycle) | 8 | 8 | 3 | 0 | 1 | 4 |
+| [14. Duplicate installation and add-in lifecycle](#14-duplicate-installation-and-add-in-lifecycle) | 8 | 8 | 3 | 0 | 0 | 5 |
 | [15. User interface and branding](#15-user-interface-and-branding) | 17 | 17 | 13 | 0 | 0 | 4 |
 | [16. Network interruption](#16-network-interruption) | 3 | 3 | 0 | 0 | 0 | 3 |
 | [17. Community Store compatibility](#17-community-store-compatibility) | 2 | 0 | 0 | 0 | 0 | 2 |
@@ -533,23 +533,23 @@ simulated tests never count.
 - **Evidence:** shots 0920, 0937, 0939
 - **Defect:** —
 
-### I1 — Fail
+### I1 — Not Run
 
 - **Requirement / risk:** Q6; R-04
 - **Prerequisites:** — (run in campaign step 9)
-- **Procedure:** During a long backup, orbit the view and open a menu.
-- **Expected:** Fusion stays usable; progress keeps changing.
-- **Actual:** Progress kept changing, but Fusion could not be used: while the push window showed, clicks on the INSPECT menu and the toolbar did nothing. Probe: with a Fusion progress dialog shown, IsWindowEnabled(main window) is False (it is modal). During the export (27 s for five types) the main thread is busy as well.
+- **Procedure:** During a long backup, watch the progress window, then try to orbit the view and open a menu.
+- **Expected:** Progress keeps changing and Fusion keeps responding (it repaints; Cancel can be pressed). The view and the menus don't respond until the progress window closes: it is modal, as the guides say.
+- **Actual:** Reworded on 2026-12-25 after the run of 0.9.7 (DEF-010, maintainer's decision); to be run on the next candidate. Seen on 0.9.7 with the old wording: progress kept changing; clicks on a menu and the toolbar did nothing while the push window showed; a probe showed the main window disabled.
 - **Evidence:** shots 0940; probe output 09:40
 - **Defect:** DEF-010
 
-### I4 — Blocked
+### I4 — Not Run
 
 - **Requirement / risk:** Single-push guard
 - **Prerequisites:** — (run in campaign step 9)
-- **Procedure:** Start a second backup while one runs.
-- **Expected:** Refused with an explanation; the first completes.
-- **Actual:** A second backup can't be started while one runs: the toolbar doesn't take clicks behind the modal progress window (no 'Execute handler' in the log); the first backup completed. The guard itself can't be reached from the UI.
+- **Procedure:** While a backup's progress window is showing, click Push to GitHub again.
+- **Expected:** Nothing starts: Fusion takes no clicks behind the progress window, and the log shows no second 'Execute handler'. The first backup completes. (The guard's own message is covered by the unit tests.)
+- **Actual:** Reworded on 2026-12-25 after the run of 0.9.7 (DEF-010, maintainer's decision); to be run on the next candidate. Seen on 0.9.7 with the old wording: the click did nothing, the log showed no second command, the first backup completed.
 - **Evidence:** shots 0939–0940; log 09:38–09:40
 - **Defect:** DEF-010
 
@@ -664,17 +664,17 @@ simulated tests never count.
 - **Prerequisites:** — (run in campaign step 7)
 - **Procedure:** Make an export fail (for example an empty design with STL chosen).
 - **Expected:** "Nothing was pushed because these exports failed"; GitHub unchanged; the dialog stays open.
-- **Actual:** Empty unsaved design with STL: 'Nothing was pushed because these exports failed: - The STL export couldn't be prepared: 3 : invalid geometry'; GitHub unchanged; the dialog reopened with the note (see H6 wording). Note: this expected failure is logged at ERROR with a traceback.
+- **Actual:** Empty unsaved design with STL: 'Nothing was pushed because these exports failed: - The STL export couldn't be prepared: 3 : invalid geometry'; GitHub unchanged; the dialog stayed open with the note (closed and reopened by the add-in, as in H6). Note: this expected failure is logged at ERROR with a traceback.
 - **Evidence:** shots 0925; log 09:24:58
 - **Defect:** —
 
-### I6 — Blocked
+### I6 — Not Run
 
 - **Requirement / risk:** Robustness
 - **Prerequisites:** — (run in campaign step 9)
-- **Procedure:** Close the design's document during a backup.
-- **Expected:** The backup finishes or fails cleanly; Fusion doesn't crash.
-- **Actual:** Not attempted by hand: the main window is disabled while the progress window shows (probe, I1), so a document can't be closed during a backup.
+- **Procedure:** Try to close the design's document during a backup (Ctrl+W, or the X on its tab).
+- **Expected:** The document can't be closed while the progress window shows; the backup finishes; Fusion doesn't crash.
+- **Actual:** Reworded on 2026-12-25 after the run of 0.9.7 (DEF-010, maintainer's decision); to be run on the next candidate. Seen on 0.9.7 with the old wording: not tried by hand; the main window was disabled while a progress dialog showed (probe).
 - **Evidence:** probe output 09:40
 - **Defect:** DEF-010
 
@@ -853,13 +853,13 @@ simulated tests never count.
 
 ## 14. Duplicate installation and add-in lifecycle
 
-### I7 — Blocked
+### I7 — Not Run
 
 - **Requirement / risk:** Q6 shutdown
 - **Prerequisites:** — (run in campaign step 12)
-- **Procedure:** Start a backup and Stop the add-in during it.
-- **Expected:** Fusion doesn't hang; Run again works and shows one button.
-- **Actual:** Not attempted: Scripts and Add-Ins can't be opened behind the modal progress window. Stop/Run between backups is covered by K4.
+- **Procedure:** Try to open Scripts and Add-Ins (Shift+S) during a backup. When the backup has ended, Stop the add-in and Run it again.
+- **Expected:** Scripts and Add-Ins doesn't open during the backup. Afterwards Stop and Run work, Fusion doesn't hang, and there is one button.
+- **Actual:** Reworded on 2026-12-25 after the run of 0.9.7 (DEF-010, maintainer's decision); to be run on the next candidate. Seen on 0.9.7 with the old wording: not tried by hand; Stop and Run between backups passed (K4).
 - **Evidence:** probe output 09:40
 - **Defect:** DEF-010
 
@@ -1084,7 +1084,7 @@ simulated tests never count.
 - **Prerequisites:** — (run in campaign step 5)
 - **Procedure:** After F1.
 - **Expected:** The dialog stays open (executeFailed).
-- **Actual:** After the refused/declined backup the dialog closed and reopened by itself with the repository and the note kept and Back up now enabled (DEF-006 fix). The criterion says 'stays open': reword it.
+- **Actual:** After the refused or declined backup the dialog was back with the repository and the note kept and Back up now enabled: for the user it stays open (Fusion closes it and the add-in reopens it, DEF-006 fix).
 - **Evidence:** shots 0920, 0922, 0949
 - **Defect:** —
 
@@ -1269,7 +1269,7 @@ simulated tests never count.
 - **Prerequisites:** — (run in campaign step 15)
 - **Procedure:** Compare the labels and messages quoted in docs/USER_GUIDE.md and docs/TROUBLESHOOTING.md with what Fusion showed in this campaign.
 - **Expected:** They match; list any that don't.
-- **Actual:** Partly done: labels seen in the dialog match the guide's. Differences found: the guides say Fusion stays usable while the backup is sent (DEF-010); the guide's 'Format settings' heading isn't shown (the table is headed Format / Setting). Message texts in TROUBLESHOOTING.md not compared. In the manual plan.
+- **Actual:** Partly done: labels seen in the dialog match the guide's. Differences found on 0.9.7 and corrected since: the guides said Fusion stays usable while the backup is sent (DEF-010); the guide's 'Format settings' heading isn't in the dialog (the table is headed Format / Setting). Message texts in TROUBLESHOOTING.md not compared. In the manual plan.
 - **Evidence:** docs/USER_GUIDE.md:116,145,233; docs/TROUBLESHOOTING.md:162
 - **Defect:** DEF-010
 

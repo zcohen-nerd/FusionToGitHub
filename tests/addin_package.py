@@ -66,6 +66,11 @@ def install(package: str = PACKAGE) -> object:
         existing = sys.modules.setdefault(name, module)
         if existing is not module:
             raise RuntimeError(f"A module named {name!r} was imported before the add-in package was installed")
+    # After an interrupted push the add-in keeps asking GitHub for a while
+    # whether the backup arrived (TIMEOUTS["settle"], DEF-011). The tests'
+    # remotes are local folders that answer at once, so the tests don't
+    # wait; those about the waiting itself set the time they need.
+    sys.modules[f"{package}.fusion_git_core"].TIMEOUTS["settle"] = 0
     return pkg
 
 

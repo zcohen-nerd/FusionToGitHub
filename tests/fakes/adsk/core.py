@@ -662,6 +662,10 @@ class ProgressDialog:
             raise AssertionError("the progress dialog has no Cancel button (isCancelButtonShown is False by "
                                  "default in Fusion), so Cancel can't be pressed")
         self.wasCancelled = True
+        # Fusion takes the dialog off the screen when Cancel is pressed
+        # (README assumption 38): what the add-in wants shown while it
+        # stops, it has to show itself.
+        self.isShowing = False
 
 
 class UserInterface:

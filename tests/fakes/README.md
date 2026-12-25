@@ -257,6 +257,16 @@ Assumptions about Fusion, to confirm in Fusion itself:
     a declined backup closed came back, with the note. `press_ok` returns the
     command started this way as `args.reopened`.
 
+38. **Observed, not assumed.** A progress dialog is modal: while it is shown,
+    Fusion's main window takes no input (`IsWindowEnabled` is False; probe in
+    Fusion 2707.1.38 on 2026-12-25), so nothing else can be started or closed
+    until it goes. The stand-in doesn't model this; nothing in the add-in
+    depends on it, but the guides must not say Fusion can be used meanwhile
+    (DEF-010). Pressing its Cancel button takes the dialog off the screen
+    (seen once in the same session: no window one second after Cancel, the
+    result two seconds later). `press_cancel` therefore sets `isShowing` to
+    False, and the add-in shows a window of its own while it stops (DEF-011).
+
 ## Where each assumption comes from
 
 Reviewed for 0.9.3 against the API definitions installed with Fusion (build
@@ -305,6 +315,7 @@ found where a stand-in and Fusion disagreed.
 | 35 | How Fusion loads the add-in | Observed (DEF-001) |
 | 36 | `Command.setDialogInitialSize` and `setDialogMinimumSize` take a width and a height in pixels | Documented. What size Fusion then gives the dialog, and whether it keeps a size the user chose earlier: unverified (live check H20) |
 | 37 | `CommandDefinition.execute()` in an execute handler starts the command after that handler's command has ended | Observed in Fusion 2707.1.38, 2026-12-25 (DEF-006 correction) |
+| 38 | A progress dialog is modal, and its Cancel button takes it off the screen | Observed in Fusion 2707.1.38, 2026-12-25 (formal run of 0.9.7: probe of the main window; DEF-010, DEF-011) |
 
 Table defaults (`maximumVisibleRows` 4, `columnSpacing` 1, `rowSpacing` 1) and
 `isBackgroundTranslucent` (False) are documented and held by the contract

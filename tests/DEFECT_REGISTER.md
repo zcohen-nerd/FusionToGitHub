@@ -18,11 +18,11 @@ The record is [`acceptance/defects.csv`](acceptance/defects.csv).
 | [DEF-006](#def-006-the-dialog-and-the-typed-note-are-lost-when-a-backup-doesnt-start) | The dialog and the typed note are lost when a backup doesn't start | Minor | Fix before 1.0 | Fixed | F1 H6 J6 | 0.9.7 |
 | [DEF-007](#def-007-nothing-is-shown-while-the-design-is-exported) | Nothing is shown while the design is exported | Minor | Fix before 1.0 | Fixed | — | 0.9.7 |
 | [DEF-008](#def-008-stl-export-fails-for-a-design-in-inches) | STL export fails for a design in inches | Minor | Fix before 1.0 | Fixed | J3 | 0.9.7 |
-| [DEF-009](#def-009-the-saves-to-line-can-name-a-folder-or-branch-the-backup-doesnt-go-to) | The Saves to line can name a folder or branch the backup doesn't go to | Minor | Fix before 1.0 | Confirmed | U7 C2 C3 | — |
-| [DEF-010](#def-010-fusion-cant-be-used-while-the-backup-is-sent-the-progress-window-is-modal-and-the-guides-say-otherwise) | Fusion can't be used while the backup is sent: the progress window is modal, and the guides say otherwise | Minor | Fix before 1.0 | Confirmed | I1 I4 I6 I7 W3 | — |
-| [DEF-011](#def-011-cancel-during-the-push-can-say-nothing-was-pushed-when-the-backup-did-reach-github) | Cancel during the push can say 'nothing was pushed' when the backup did reach GitHub | Critical | Fix before 1.0 | Confirmed | I3 I2 H14 | — |
-| [DEF-012](#def-012-set-up-a-new-github-repository-starts-with-the-address-and-folder-of-the-repository-selected-before) | 'Set up a new GitHub repository…' starts with the address and folder of the repository selected before | Minor | Fix before 1.0 | Confirmed | B1 | — |
-| [DEF-013](#def-013-after-remove-repository-the-dialog-stays-open-on-the-first-saved-repository-with-the-note-kept-and-back-up-now-enabled) | After Remove Repository the dialog stays open on the first saved repository, with the note kept and Back up now enabled | Minor | Fix before 1.0 | Confirmed | E4 | — |
+| [DEF-009](#def-009-the-saves-to-line-can-name-a-folder-or-branch-the-backup-doesnt-go-to) | The Saves to line can name a folder or branch the backup doesn't go to | Minor | Fix before 1.0 | Fixed | U7 C2 C3 | 0.9.8 |
+| [DEF-010](#def-010-fusion-cant-be-used-while-the-backup-is-sent-the-progress-window-is-modal-and-the-guides-say-otherwise) | Fusion can't be used while the backup is sent: the progress window is modal, and the guides say otherwise | Minor | Fix before 1.0 | Fixed | I1 I4 I6 I7 W3 | 0.9.8 |
+| [DEF-011](#def-011-cancel-during-the-push-can-say-nothing-was-pushed-when-the-backup-did-reach-github) | Cancel during the push can say 'nothing was pushed' when the backup did reach GitHub | Critical | Fix before 1.0 | Fixed | I3 I2 H14 | 0.9.8 |
+| [DEF-012](#def-012-set-up-a-new-github-repository-starts-with-the-address-and-folder-of-the-repository-selected-before) | 'Set up a new GitHub repository…' starts with the address and folder of the repository selected before | Minor | Fix before 1.0 | Fixed | B1 | 0.9.8 |
+| [DEF-013](#def-013-after-remove-repository-the-dialog-stays-open-on-the-first-saved-repository-with-the-note-kept-and-back-up-now-enabled) | After Remove Repository the dialog stays open on the first saved repository, with the note kept and Back up now enabled | Minor | Fix before 1.0 | Fixed | E4 | 0.9.8 |
 
 ## DEF-001 The add-in doesn't start in Fusion: "must be loaded by Fusion as a package"
 
@@ -142,7 +142,7 @@ The record is [`acceptance/defects.csv`](acceptance/defects.csv).
 - **Regression test:** tests/unit/test_event_delivery.py (the worker alone, and the add-in through the simulated Fusion with fireCustomEvent returning false for an event it delivers, false for one it loses, or raising), with the updated tests in test_push_worker.py and test_worker_bridge.py. On the 0.9.5 source 13 of the 19 add-in-level tests fail and the 17 worker-level tests can't run (they need the new bounds). They show what the add-in does with each answer, not how Fusion behaves.
 - **Fixed in:** 0.9.6
 - **Retest:** —
-- **Notes:** Fixed, awaiting the focused live retest (tests/live/RETEST_0_9_6.md); not Verified. The maintainer classified it P1, to be corrected before 1.0 (assignment for 0.9.6, 2026-12-06). Remaining after the fix: if Fusion truly never delivers a result, the progress window stays until the dialog is next opened or a backup or setup check is started, and the result is reported then (not seen in Fusion; only the delivered case was). Whether the correction behaves in Fusion as in the simulation can only be seen there. An independent review of the change found no critical or high-severity problem; its low-severity points were applied.
+- **Notes:** Fixed, awaiting the focused live retest (tests/live/RETEST_0_9_6.md); not Verified. The maintainer classified it P1, to be corrected before 1.0 (assignment for 0.9.6, 2026-12-06). Remaining after the fix: if Fusion truly never delivers a result, the progress window stays until the dialog is next opened or a backup or setup check is started, and the result is reported then (not seen in Fusion; only the delivered case was). Whether the correction behaves in Fusion as in the simulation can only be seen there. An independent review of the change found no critical or high-severity problem; its low-severity points were applied. 2026-12-25, formal run of 0.9.7: 23 backups, 23 results delivered once, no ERROR for a delivered result. The line 'reported as not sent' was a WARNING for every push; it is logged at INFO from 0.9.8.
 
 ## DEF-006 The dialog and the typed note are lost when a backup doesn't start
 
@@ -232,13 +232,13 @@ The record is [`acceptance/defects.csv`](acceptance/defects.csv).
 - **Category:** Defect
 - **Requirements:** UX-01; R-20; Q11; R-24
 - **Criteria:** U7 C2 C3
-- **Status:** Confirmed
+- **Status:** Fixed
 - **Cause:** push_dialog.update_destination uses design_identity(design)[0] and never asks settings_store.design_folder for the folder already recorded for this design, nor reads Use this branch instead. A folder moved on GitHub's side (U14) can't be known before the push.
-- **Fix:** Proposed: take the folder from the profile's design mapping when there is one, show the branch typed in Use this branch instead, and say 'usually' or drop the folder when it can't be known.
-- **Regression test:** —
-- **Fixed in:** —
+- **Fix:** Saves to takes the design's folder from the selected repository's record (settings_store.planned_design_folder: the folder it has, or the one it will be given, numbered when another design has the name), and names the branch typed in Use this branch instead. A folder that only GitHub knows about (U14) is still found out during the backup; the summary says so then.
+- **Regression test:** tests/unit/test_dialog_ux.py: LiveRunOf097Tests.test_saves_to_* (four tests)
+- **Fixed in:** 0.9.8
 - **Retest:** —
-- **Notes:** Severity and impact are proposed by the assistant; the maintainer hasn't confirmed them.
+- **Notes:** Severity and impact proposed by the assistant. Fixed, not Verified: covered by automated tests on the simulated Fusion; not yet seen in Fusion on a candidate that contains it.
 
 ## DEF-010 Fusion can't be used while the backup is sent: the progress window is modal, and the guides say otherwise
 
@@ -256,13 +256,13 @@ The record is [`acceptance/defects.csv`](acceptance/defects.csv).
 - **Category:** Documentation
 - **Requirements:** Q6; R-04; DOC-10
 - **Criteria:** I1 I4 I6 I7 W3
-- **Status:** Confirmed
+- **Status:** Fixed
 - **Cause:** adsk.core.ProgressDialog is a modal window in Fusion 2707.1.38: it disables the main window while shown. The background thread keeps Fusion responsive (it repaints, Cancel works), which isn't the same as usable.
-- **Fix:** Maintainer's choice. Either say what is true (README.md:71, docs/USER_GUIDE.md:116 and 233, docs/TROUBLESHOOTING.md:162–163: 'Fusion keeps responding and you can cancel') and reword I1, I4, I6, I7; or show progress without a modal window (a palette or the status bar), which is a larger change.
-- **Regression test:** —
-- **Fixed in:** —
+- **Fix:** Maintainer's decision (2026-12-25): reword. README.md, docs/USER_GUIDE.md and docs/TROUBLESHOOTING.md now say the progress window shows each step, Cancel stops the backup, Fusion keeps responding and the design can't be worked on until the window closes. Criteria I1, I4, I6 and I7 are reworded to match. No change to how progress is shown.
+- **Regression test:** tests/fakes/README.md assumption 38 records what was seen; criteria I1, I4, I6, I7 (live). No automated test: the stand-in doesn't model a modal window.
+- **Fixed in:** 0.9.8
 - **Retest:** —
-- **Notes:** Severity and impact are proposed by the assistant; the maintainer hasn't confirmed them. Category is Documentation on the assumption that the wording changes; it is a Defect if the requirement stands.
+- **Notes:** Severity and impact proposed by the assistant; the direction (reword) is the maintainer's. I1, I4, I6 and I7 are Not Run again in their new wording.
 
 ## DEF-011 Cancel during the push can say 'nothing was pushed' when the backup did reach GitHub
 
@@ -280,13 +280,13 @@ The record is [`acceptance/defects.csv`](acceptance/defects.csv).
 - **Category:** Defect
 - **Requirements:** I4 truthful results; IA-01; IA-04
 - **Criteria:** I3 I2 H14
-- **Status:** Confirmed
+- **Status:** Fixed
 - **Cause:** Analysis, not yet proven by a test: _cancelled_result asks GitHub for the branch tip once, straight after the Git process tree is stopped. If the pack has already been sent, GitHub is still processing it: the tip is the old one at that moment and moves a second or two later. 'Not published' is concluded from one early look.
-- **Fix:** Proposed: after a cancel (or timeout, or error) in the pushing phase, look again for a short while (for example every second for 10 s, ending early when the tip is the new commit) before saying nothing was pushed; if that time can't be afforded, say the outcome couldn't be confirmed and name the branch to check. Same for the first commit of an empty repository.
-- **Regression test:** —
-- **Fixed in:** —
+- **Fix:** After a push that was cancelled, timed out or failed, GitHub is asked for the branch tip repeatedly (every 1.5 s, for up to TIMEOUTS['settle'] = 15 s) while the branch is still where it was; it ends at once when the backup is there or the branch moved to something else. Only then is 'nothing was pushed' said. A cancel request ends a pause between two looks. From the moment Cancel is pressed a window without a Cancel button says 'Cancelling… checking what reached GitHub.' (Fusion takes its own progress window away on Cancel).
+- **Regression test:** tests/unit/test_audit_corrections.py: PushOutcomeTests.test_a_cancelled_push_that_github_applies_a_moment_later_is_reported_as_received, test_a_cancelled_push_that_never_arrives_is_looked_for_more_than_once, test_a_failed_push_that_github_applies_a_moment_later_is_a_success, test_the_wait_ends_at_once_when_the_branch_moved_to_something_else, test_the_pause_between_two_looks_ends_when_cancel_is_pressed; tests/unit/test_prompt_sequencing.py: test_after_cancel_a_window_without_a_cancel_button_says_what_is_happening
+- **Fixed in:** 0.9.8
 - **Retest:** —
-- **Notes:** Severity and impact are proposed by the assistant; the maintainer hasn't confirmed them. Critical by the register's definition (something published that the user chose not to publish, with a message that says it wasn't). The I2 run of the same campaign (cancel at 09:37:51) was truthful: nothing arrived.
+- **Notes:** Critical, not a blocker: confirmed by the maintainer on 2026-12-25. The cause is analysis from the log and the code; the tests reproduce it with a stand-in for GitHub's delay, not with GitHub. A backup that GitHub applies more than 15 s after it was stopped would still be reported as not received: not seen, and the time is a judgement (the live case took under 2 s). Fixed, not Verified: covered by automated tests on the simulated Fusion; not yet seen in Fusion on a candidate that contains it. Retest (I3): cancel 0.5 to 1 s after 'Pushing to GitHub…' several times with a large design and compare each message with the branch ten seconds later.
 
 ## DEF-012 'Set up a new GitHub repository…' starts with the address and folder of the repository selected before
 
@@ -304,13 +304,13 @@ The record is [`acceptance/defects.csv`](acceptance/defects.csv).
 - **Category:** Usability
 - **Requirements:** UX-02
 - **Criteria:** B1
-- **Status:** Confirmed
-- **Cause:** Not analysed. The new-repository fields seem to keep what the last selected profile put in them.
-- **Fix:** Proposed: clear the three fields when Set up a new GitHub repository… is chosen.
-- **Regression test:** —
-- **Fixed in:** —
+- **Status:** Fixed
+- **Cause:** The address and folder fields are shared with Edit Repository…, which fills them from the selected repository; choosing the new-repository entry didn't empty them.
+- **Fix:** Choosing Set up a new GitHub repository… empties GitHub address and Name in this list; Local folder goes back to the suggested folder.
+- **Regression test:** tests/unit/test_dialog_ux.py: LiveRunOf097Tests.test_a_new_repository_starts_with_empty_address_name_and_its_own_folder
+- **Fixed in:** 0.9.8
 - **Retest:** —
-- **Notes:** Severity and impact are proposed by the assistant; the maintainer hasn't confirmed them. The requirement id is the assistant's guess.
+- **Notes:** Severity and impact proposed by the assistant. The requirement id is the assistant's guess. Fixed, not Verified: covered by automated tests on the simulated Fusion; not yet seen in Fusion on a candidate that contains it.
 
 ## DEF-013 After Remove Repository the dialog stays open on the first saved repository, with the note kept and Back up now enabled
 
@@ -328,13 +328,13 @@ The record is [`acceptance/defects.csv`](acceptance/defects.csv).
 - **Category:** Usability
 - **Requirements:** R-20; UX-01
 - **Criteria:** E4
-- **Status:** Confirmed
-- **Cause:** Not analysed. The list falls back to its first item after the removal.
-- **Fix:** Proposed: after a removal clear the note (so Back up now is off) and say which repository is now selected, or select none.
-- **Regression test:** —
-- **Fixed in:** —
+- **Status:** Fixed
+- **Cause:** The list falls back to its first item after the removal, and nothing else in the dialog was reset.
+- **Fix:** After a removal the note is emptied, so Back up now is off until a new one is typed, and the message names the repository that is now selected.
+- **Regression test:** tests/unit/test_dialog_ux.py: LiveRunOf097Tests.test_after_removing_a_repository_nothing_is_ready_to_go_to_another_one
+- **Fixed in:** 0.9.8
 - **Retest:** —
-- **Notes:** Severity and impact are proposed by the assistant; the maintainer hasn't confirmed them.
+- **Notes:** Severity and impact proposed by the assistant. Fixed, not Verified: covered by automated tests on the simulated Fusion; not yet seen in Fusion on a candidate that contains it.
 
 ## Classification
 

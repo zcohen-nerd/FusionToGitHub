@@ -148,8 +148,9 @@ changing?
 Capture: a screenshot during the backup.
 A problem: Fusion hangs.
 **Not a defect to fix on the spot, but the most important thing to report:**
-if the window blocks Fusion, say so plainly. The documentation says Fusion
-stays usable, and that claim has never been observed.
+if the window blocks Fusion for longer than the backup takes, say so plainly.
+(Settled on 2026-12-25, DEF-010: the progress window is modal, so the design
+can't be worked on while it is open; the guides now say so.)
 
 ### 6. The connection fails [F2, F4; audit IA-04]
 

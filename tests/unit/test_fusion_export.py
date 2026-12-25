@@ -237,7 +237,7 @@ class StlTests(ExportCase):
             "Robot - Base.stl",
             "Robot - base (2).stl",
         ])
-        self.assertIn("1 hidden bodies were not exported as STL files.", result.warnings)
+        self.assertIn("1 hidden body was not exported as an STL file.", result.warnings)
         # Same design, same names.
         again = fe.per_body_file_names("Robot", fe.stl_bodies(design)[0])
         self.assertEqual(sorted(again), self.names(result))
