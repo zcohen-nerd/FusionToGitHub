@@ -8,6 +8,8 @@ Candidate: `Push_To_GitHub-0.9.7.zip`, SHA-256 `07d76d2ceffb0dc544d2fe57aaa07ca4
 
 **Stop and report straight away** if a backup starts that you didn't start, if anything reaches a repository other than the test ones, if a token appears in the log or in a message, or if Fusion hangs for more than two minutes.
 
+**Read first.** The assistant's run of 0.9.7 on 2026-12-25 found DEF-009 to DEF-013; DEF-011 is proposed as Critical (a cancelled backup reported as *nothing was pushed* that did reach GitHub). They need a new candidate, and the campaign's rule is that the full mandatory suite passes on the final candidate. So the economical order is: fix, build the next candidate, then work through this plan once on it. Nothing below depends on the version; only the ZIP name and hash in the next paragraph change. Blocks A and B are worth doing on 0.9.7 anyway if you want early warning: they are the ones most likely to find more.
+
 | Block | What | Time | Criteria | Mandatory |
 |---|---|---|---|---|
 | A | Stored token and where a backup may go | 25 min | 13 | 13 |
@@ -183,3 +185,26 @@ Community Store, a Mac, Autodesk's package, a synced folder, another CAD program
 | **L1** *(if available)* | Choose or set up a repository folder inside OneDrive or Dropbox. | A note says the folder is synced; backing up is still allowed. |
 
 Report: `K2 W6 K8 M1 M2 M3 Z1 Z2 Z3 Z4 Z5 U16 C8 L1`, each Pass or Fail.
+
+## J. Left over from the assistant's pass
+
+Not Pass after the assistant's run of 2026-12-25, and not in a block above. The last column says what is already known.
+
+| | Do | Look for | Already known |
+|---|---|---|---|
+| **B3** | On an account where Git has no name/email: back up; answer No to "all repositories"; back up again. | Asked once; `git config --global user.name` stays unset; not asked again. | Needs Git's name and email unset first: `git config --global --unset user.name` and `user.email` (note the values and put them back). Not done by the assistant: it would change your Git identity. |
+| **H8** | Cancel the name or email prompt. | The backup is cancelled (inputBox). | Same session as B3: the question for name and email is a text box. |
+| **U11** | After a backup answer Yes; after another, No, then paste the link into the browser. | Yes opens the design's folder on GitHub; No says the link is on the clipboard, and it opens the same folder. | Seen: **No** shows *The link is on the clipboard*. Still to do: paste the link somewhere and check it opens the backup; press **Yes** once and check the browser opens the same page. |
+| **H17** | Include a nested linked component and a broken link (a linked design you moved or deleted). | Both are detected or reported; nothing crashes. | Not reached. Needs a design with a link inside a linked design, and one whose linked design you then delete or move. |
+| **J2** | Download that .f3z (or .f3d) and open it in Fusion, ideally in a project or account without the linked design. | Record whether the linked component's geometry is present and whether the linked design came with it. This decides the warning's wording and R-06. | Required for 1.0. `designs/FTG Assembly/FTG Assembly.f3z` is on `ftg-live-20261128-b` (commit 3023f4e). Download it, **File → Upload** it into the project folder *J2-restore*, wait for Job Status, and open it: the linked *FTG Plain* must come with it. |
+| **I1** | During a long backup, orbit the view and open a menu. | Fusion stays usable; progress keeps changing. | **Failed** in the run (DEF-010): Fusion takes no clicks while the progress window shows. Retest after the fix or the reworded criterion. |
+| **I4** | Start a second backup while one runs. | Refused with an explanation; the first completes. | Blocked by DEF-010: a second backup can't be started behind the progress window. |
+| **I3** | Cancel just after GitHub accepted the backup (large export). | The message says it did reach GitHub, naming the branch. | **Failed** in the run (DEF-011): *nothing was pushed* was shown and the backup was on GitHub. Retest after the fix: cancel 0.5–1 s after *Pushing to GitHub…* five times with the vase and all five file types, and compare each message with the branch on GitHub ten seconds later. |
+| **I6** | Close the design's document during a backup. | The backup finishes or fails cleanly; Fusion doesn't crash. | Blocked by DEF-010. Try once by hand: Ctrl+W, or the tab's X, during *Pushing to GitHub…*. |
+| **E3** | Edit → change the address to a different server. | Use stored token is turned off, with an explanation. | Needs **Use stored token** on (block A). Then Edit Repository… → an address on another server → Save Changes. |
+| **I7** | Start a backup and Stop the add-in during it. | Fusion doesn't hang; Run again works and shows one button. | Blocked by DEF-010. Try once by hand: Shift+S during a backup. |
+| **K7** | Use the other add-ins you normally run. | They keep working. | Seen: the seven other running add-ins were still running after five Stop/Run cycles. Still to do: use one or two of them. |
+| **W2** | Follow docs/RESTORE.md to download an earlier backup's .f3d from a file's History on GitHub and open it in Fusion; also open that backup's STEP. | It opens as a new design with its timeline; the original design is unchanged; the STEP opens as bodies. | Seen: the `.f3d` and `.step` of an earlier backup open in Fusion as new designs, and the original is untouched. Still to do: follow `docs/RESTORE.md` click by click on github.com and in Fusion, and note any button that is named differently. |
+| **W3** | Compare the labels and messages quoted in docs/USER_GUIDE.md and docs/TROUBLESHOOTING.md with what Fusion showed in this campaign. | They match; list any that don't. | Seen: the dialog's labels match the guide. Found: *Fusion stays usable* (DEF-010); the heading **Format settings** isn't in the dialog (the table is headed *Format / Setting*). Still to do: compare the messages quoted in `docs/TROUBLESHOOTING.md`. |
+
+Report: `B3 H8 U11 H17 J2 I1 I4 I3 I6 E3 I7 K7 W2 W3`, each Pass or Fail.
