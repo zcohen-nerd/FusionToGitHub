@@ -159,11 +159,17 @@ Your settings are in `.fusion_git_repos.json` in your home folder.
 
 ## Fusion seems busy, or the backup takes long
 
-Only the export runs in Fusion. The rest runs in the background, and Fusion
-stays usable: the progress window shows what's happening, and **Cancel** stops
-it. Every network step stops by itself after 10 minutes, and a transfer that
-stalls is cut off after a minute. Only one backup runs at a time; a second
-click says one is already running.
+The export runs in Fusion, which waits for it (*Exporting the design…*; up to
+half a minute for a large design with every file type). The rest runs in the
+background: Fusion keeps responding, the progress window shows what's
+happening, and **Cancel** stops it. You can't work in the design while that
+window is open. Every network step stops by itself after 10 minutes, and a
+transfer that stalls is cut off after a minute. Only one backup runs at a
+time.
+
+After **Cancel** the window says *Cancelling… checking what reached GitHub.*
+for up to about 15 seconds when the backup was already being sent. That time
+is spent asking GitHub, more than once, whether the backup arrived after all.
 
 If a GitHub sign-in window is waiting, it may be behind Fusion: check the
 taskbar.

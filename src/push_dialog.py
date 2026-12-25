@@ -87,7 +87,7 @@ from .push_controller import (
     PushRequest,
     new_profile_settings,
 )
-from .settings_store import SettingsError, SettingsStore, history_mode
+from .settings_store import SettingsError, SettingsStore, history_mode, planned_design_folder
 
 ADD_NEW_OPTION = "Set up a new GitHub repository…"
 # How long what was typed is kept for the dialog that reopens after a
@@ -591,11 +591,24 @@ class PushDialog:
             folder_parent = normalize_export_subfolder(self.value("exportSubfolder"))
         except ValueError:
             pass
-        design_name = design_identity(self.design)[0] if self.design else "<design>"
-        folder = f"{folder_parent}/{design_name}/" if folder_parent and "{filename}" not in folder_parent else (
-            f"{folder_parent}/" if folder_parent else f"{design_name}/")
+        design_name = "<design>"
+        if self.design:
+            # The folder this design has in the selected repository, if it
+            # was backed up there before (it keeps it when renamed), or the
+            # one it will be given ("Bracket (2)" when another design has
+            # the name): what the summary will say (DEF-009). GitHub may
+            # still know better (a folder taken through another computer);
+            # that is only found out during the backup.
+            name, design_id = design_identity(self.design)
+            design_name = planned_design_folder(self.store.get(self.selected_repo_name()) or {}, design_id, name)
+        if folder_parent and "{filename}" in folder_parent:
+            folder = folder_parent.replace("{filename}", design_name) + "/"
+        else:
+            folder = f"{folder_parent}/{design_name}/" if folder_parent else f"{design_name}/"
         if self.current_mode() == MODE_SNAPSHOT:
-            where = f"a new branch for each backup › {folder}"
+            # "Use this branch instead" replaces the new branch for this backup.
+            override = (self.value("branchPreview") or "").strip()
+            where = f"{override} › {folder}" if override else f"a new branch for each backup › {folder}"
         else:
             branch = self.value("targetBranch").strip() or "the repository's main branch"
             where = f"{branch} › {folder}"
@@ -1050,9 +1063,17 @@ class PushDialog:
         else:
             self.apply_repo_settings(selection)
             self.auto_path = False
+        # The list has moved to another repository by itself. The note was
+        # written for the one just removed: without it Back up now is off,
+        # so nothing goes to a repository the user didn't choose (DEF-013).
+        self.commit_input.value = ""
+        self.update_destination()
+        self.update_validation(selection)
         done = f"'{name}' was removed from the add-in."
         if delete_token and not notes:
             done += " Its stored token was deleted."
+        if selection != ADD_NEW_OPTION:
+            notes = list(notes) + [f"'{selection}' is now selected."]
         self.message("\n".join([done] + notes))
 
     # ------------------------------------------------------------------
@@ -1073,7 +1094,13 @@ class PushDialog:
             if sel:
                 self.update_new_repo_visibility(sel.name)
                 if sel.name == ADD_NEW_OPTION:
+                    # A new repository starts empty: these fields still held
+                    # the address and folder of the repository selected
+                    # before, as if they were suggestions (DEF-012).
                     self.auto_path = True
+                    self.git_url_input.value = ""
+                    self.new_repo_name_input.value = ""
+                    self.on_git_url_changed()
                     self.ensure_new_repo_defaults()
                 else:
                     self.apply_repo_settings(sel.name)

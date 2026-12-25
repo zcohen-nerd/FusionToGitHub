@@ -9,6 +9,42 @@ by kind of change, with contributors credited. Versions follow
 file must match it; `scripts/check_release.py` and the `T_VERSION` test enforce
 this, and the release workflow refuses a tag that differs.
 
+## 0.9.8 — Unreleased (1.0.0 release candidate 9)
+
+Corrections for five things found in the formal run of 0.9.7 in Fusion on
+2026-12-25 ([results](tests/live/LIVE_RUN_0_9_7.md)). Not published. Features
+remain frozen. Everything in 0.9.7 and the candidates below is part of this
+one. The corrections are covered by automated tests and have not been seen in
+Fusion yet.
+
+### Fixed
+
+- **A cancelled backup is no longer reported as "nothing was pushed" when
+  GitHub received it** (DEF-011). If you pressed **Cancel** just after the
+  backup's data had been sent, GitHub could accept it a second or two later,
+  after the add-in had looked once and found nothing. The add-in now keeps
+  looking for up to 15 seconds before it says nothing arrived, and shows
+  *Cancelling… checking what reached GitHub.* meanwhile. The same applies to
+  a backup that timed out or ended with an error.
+- **"Saves to" names where the backup will really go** (DEF-009): the folder
+  a renamed design keeps, the numbered folder of a second design with the
+  same name, and the branch typed in **Use this branch instead**.
+- **A new repository's form starts empty** (DEF-012) instead of showing the
+  address and name of the repository selected before.
+- **After removing a repository, nothing is ready to be sent to another one**
+  (DEF-013): the note is cleared, and the message says which repository is
+  now selected.
+- The message about a hidden body reads correctly when there is only one.
+
+### Changed
+
+- **The guides say what happens while a backup is sent** (DEF-010): the
+  progress window shows each step and can cancel, and Fusion keeps
+  responding, but you can't work in the design until the window closes.
+- The log line saying that a send was *reported as not sent* is now
+  information, not a warning: in the run of 0.9.7 the messages arrived all
+  the same.
+
 ## 0.9.7 — Unreleased (1.0.0 release candidate 8)
 
 Corrections for three things found when 0.9.6 was run in Fusion on

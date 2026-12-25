@@ -56,10 +56,13 @@ class AcceptanceMatrixTests(unittest.TestCase):
                   stage="Exploratory", candidate="0.9.1", report="The link went to the root.",
                   severity="Minor", impact="Fix before 1.0", category="Defect", criteria="U8",
                   status="New")
-        self.assertEqual(acceptance.defect_problems([ok], self.criteria), [])
+        # The rules are tested on the criteria as written, without the
+        # results of a live run: those name defects of the real register.
+        criteria = [dict(row, defect="") for row in self.criteria]
+        self.assertEqual(acceptance.defect_problems([ok], criteria), [])
 
         def problems_for(**changes):
-            return acceptance.defect_problems([dict(ok, **changes)], self.criteria)
+            return acceptance.defect_problems([dict(ok, **changes)], criteria)
 
         self.assertTrue(any("reproduction steps" in p for p in problems_for(status="Confirmed")))
         fixed = problems_for(status="Fixed", steps="1. Push", fix="", regression_test="", fixed_in="")

@@ -113,7 +113,8 @@ In **Manage repository**. Checks everything a backup needs, without backing anyt
   token's conditions.
 - Then a **connection test**: Git asks GitHub which branches the repository
   has, with the same sign-in a backup uses. A GitHub sign-in window may open.
-  Nothing is sent or changed. Fusion stays usable meanwhile.
+  Nothing is sent or changed. A progress window shows meanwhile, and its
+  **Cancel** button stops the test.
 
 Each result is marked **[OK]**, **[Check]**, **[Problem]** or **[Note]**, with
 what to do next. The first time you open the dialog, before any repository is
@@ -142,7 +143,7 @@ Pick one or more:
 
 The default is Fusion design + STEP + STL.
 
-**Format settings** (shown for STL):
+**The settings table** (headed *Format* and *Setting*; shown for STL):
 - **STL** (mesh refinement): *High (refined mesh)* for smooth, larger files, *Medium*, or *Low (fast)* for smaller ones.
 - **STL files:** *One file* for the whole design, or *One file per body*, named
   like `Bracket - Arm 1 - Pin.stl`. Hidden bodies are left out, with a note.
@@ -230,16 +231,22 @@ Windows only. See [Stored tokens](#stored-tokens-windows).
      if you choose "all repositories".
    - **Large files:** files over 50 MB need a Yes. Files of 100 MB or more are
      refused (GitHub's limit).
-4. **The dialog closes and the backup is sent in the background.** Fusion stays
-   usable. The progress window shows each step, and **Cancel** stops it.
+4. **The dialog closes and the backup is sent in the background.** The
+   progress window shows each step, and **Cancel** stops it. Fusion keeps
+   responding, but you can't work in the design until the window closes:
+   a few seconds for most designs, longer for large files.
 5. **Summary:**
    - **Success:** the repository, *branch › folder*, the commit, the Fusion
      version and the files. Then: **Yes** opens the design's folder on GitHub in
      your browser, **No** copies the link, **Cancel** closes.
-   - **Cancelled:** the message says which of these happened: nothing was
-     sent; GitHub had already received the backup (no need to back up again);
-     only an empty repository's first commit was sent; or it couldn't tell
-     (look at the repository before backing up again).
+   - **Cancelled:** the window first says *Cancelling… checking what reached
+     GitHub.* If the backup was already being sent, this takes up to about
+     15 seconds: GitHub can accept a backup a moment after it was stopped, so
+     the add-in looks more than once. The message then says which of these
+     happened: nothing was sent; GitHub had already received the backup (no
+     need to back up again); only an empty repository's first commit was
+     sent; or it couldn't tell (look at the repository before backing up
+     again).
    - **Failed:** a plain first line, what to do next, and Git's own message
      under *Technical details*. If the failure happened while the backup was
      being sent, the message also says what GitHub has: it didn't receive

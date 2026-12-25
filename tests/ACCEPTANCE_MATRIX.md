@@ -8,25 +8,25 @@ order to run them in is [`MANUAL_CHECKLIST.md`](MANUAL_CHECKLIST.md). A criterio
 only *Pass* when it was seen in real Fusion (or on GitHub) and the evidence is recorded:
 simulated tests never count.
 
-**Status:** 125 criteria (110 mandatory) — Not Run: 125, Pass: 0, Fail: 0, Blocked: 0.
+**Status:** 125 criteria (110 mandatory) — Not Run: 75, Pass: 49, Fail: 1, Blocked: 0.
 
 | Workflow | Criteria | Mandatory | Pass | Fail | Blocked | Not Run |
 |---|---|---|---|---|---|---|
 | [01. Clean installation and startup](#01-clean-installation-and-startup) | 3 | 3 | 0 | 0 | 0 | 3 |
 | [02. Upgrade from the latest public release (0.4.0)](#02-upgrade-from-the-latest-public-release-040) | 5 | 5 | 0 | 0 | 0 | 5 |
 | [03. Same-process update, rollback and Run on Startup](#03-same-process-update-rollback-and-run-on-startup) | 3 | 3 | 0 | 0 | 0 | 3 |
-| [04. First-time setup and Git authentication](#04-first-time-setup-and-git-authentication) | 6 | 5 | 0 | 0 | 0 | 6 |
-| [05. Repository and profile management](#05-repository-and-profile-management) | 10 | 9 | 0 | 0 | 0 | 10 |
-| [06. Continuous revision history and snapshot modes](#06-continuous-revision-history-and-snapshot-modes) | 5 | 4 | 0 | 0 | 0 | 5 |
-| [07. CAD export formats](#07-cad-export-formats) | 5 | 4 | 0 | 0 | 0 | 5 |
-| [08. Linked-component recovery](#08-linked-component-recovery) | 3 | 3 | 0 | 0 | 0 | 3 |
-| [09. STL units and per-body exports](#09-stl-units-and-per-body-exports) | 3 | 3 | 0 | 0 | 0 | 3 |
-| [10. Background execution, cancellation and responsiveness](#10-background-execution-cancellation-and-responsiveness) | 11 | 11 | 0 | 0 | 0 | 11 |
-| [11. Data integrity and failure recovery](#11-data-integrity-and-failure-recovery) | 6 | 6 | 0 | 0 | 0 | 6 |
-| [12. Credential security and privacy](#12-credential-security-and-privacy) | 13 | 13 | 0 | 0 | 0 | 13 |
+| [04. First-time setup and Git authentication](#04-first-time-setup-and-git-authentication) | 6 | 5 | 3 | 0 | 0 | 3 |
+| [05. Repository and profile management](#05-repository-and-profile-management) | 10 | 9 | 7 | 0 | 0 | 3 |
+| [06. Continuous revision history and snapshot modes](#06-continuous-revision-history-and-snapshot-modes) | 5 | 4 | 3 | 0 | 0 | 2 |
+| [07. CAD export formats](#07-cad-export-formats) | 5 | 4 | 3 | 0 | 0 | 2 |
+| [08. Linked-component recovery](#08-linked-component-recovery) | 3 | 3 | 1 | 0 | 0 | 2 |
+| [09. STL units and per-body exports](#09-stl-units-and-per-body-exports) | 3 | 3 | 3 | 0 | 0 | 0 |
+| [10. Background execution, cancellation and responsiveness](#10-background-execution-cancellation-and-responsiveness) | 11 | 11 | 8 | 1 | 0 | 2 |
+| [11. Data integrity and failure recovery](#11-data-integrity-and-failure-recovery) | 6 | 6 | 4 | 0 | 0 | 2 |
+| [12. Credential security and privacy](#12-credential-security-and-privacy) | 13 | 13 | 1 | 0 | 0 | 12 |
 | [13. Restoring an earlier design version](#13-restoring-an-earlier-design-version) | 2 | 2 | 0 | 0 | 0 | 2 |
-| [14. Duplicate installation and add-in lifecycle](#14-duplicate-installation-and-add-in-lifecycle) | 8 | 8 | 0 | 0 | 0 | 8 |
-| [15. User interface and branding](#15-user-interface-and-branding) | 17 | 17 | 0 | 0 | 0 | 17 |
+| [14. Duplicate installation and add-in lifecycle](#14-duplicate-installation-and-add-in-lifecycle) | 8 | 8 | 3 | 0 | 0 | 5 |
+| [15. User interface and branding](#15-user-interface-and-branding) | 17 | 17 | 13 | 0 | 0 | 4 |
 | [16. Network interruption](#16-network-interruption) | 3 | 3 | 0 | 0 | 0 | 3 |
 | [17. Community Store compatibility](#17-community-store-compatibility) | 2 | 0 | 0 | 0 | 0 | 2 |
 | [18. macOS](#18-macos) | 4 | 0 | 0 | 0 | 0 | 4 |
@@ -163,24 +163,24 @@ simulated tests never count.
 
 ## 04. First-time setup and Git authentication
 
-### B1 — Not Run
+### B1 — Pass
 
 - **Requirement / risk:** BUG-01; audit IA-13
 - **Prerequisites:** Signed out of GitHub in Git (no saved sign-in for github.com), if you can arrange it (run in campaign step 5)
 - **Procedure:** Set up a new repository: paste the address, leave Name in this list blank, accept the suggested folder, describe the change, Back up now.
 - **Expected:** Setup succeeds; the repository is listed under its name from the address. Record how long Fusion waited with no progress shown, whether GitHub's sign-in window appeared and where, and whether the User Guide describes what you saw.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** New repository from a pasted address, name left blank: listed as ftg-live-20261128-b; cloned in 0.7 s; no sign-in window; first backup pushed.
+- **Evidence:** log 09:19:55–09:20:51; https://github.com/zcohen-nerd/ftg-live-20261128-b/commit/06468fc
 - **Defect:** —
 
-### B4 — Not Run
+### B4 — Pass
 
 - **Requirement / risk:** COMP-03
 - **Prerequisites:** — (run in campaign step 5)
 - **Procedure:** Back up now again; accept the notice; back up a second time.
 - **Expected:** The notice appears before the first backup only; both succeed.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Notice shown again and accepted; the second backup (1fdbecf) showed no notice.
+- **Evidence:** https://github.com/zcohen-nerd/ftg-live-20261128-b/commit/1fdbecf
 - **Defect:** —
 
 ### B3 — Not Run
@@ -203,14 +203,14 @@ simulated tests never count.
 - **Evidence:** —
 - **Defect:** —
 
-### U12 — Not Run
+### U12 — Pass
 
 - **Requirement / risk:** UX-07
 - **Prerequisites:** — (run in campaign step 6)
 - **Procedure:** Check My Setup with a saved repository.
 - **Expected:** A report with OK lines for Git (and its version), sign-in helper and folder; a GitHub sign-in window if GCM needs one; "GitHub accepted the sign-in…"; nothing pushed; Fusion usable meanwhile.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Report: [OK] Git 2.51.0 is installed; [OK] Git knows your name and email; [OK] Git Credential Manager will handle GitHub sign-in; [OK] The local folder … is ready; [OK] GitHub accepted the sign-in and the repository is reachable. Its main branch is 'main'. No sign-in window, nothing pushed. The check took about 2 s, so 'Fusion usable meanwhile' wasn't judged.
+- **Evidence:** shots 0946
 - **Defect:** —
 
 ### U15 *(if available)* — Not Run
@@ -228,45 +228,45 @@ simulated tests never count.
 
 ## 05. Repository and profile management
 
-### U14 — Not Run
+### U14 — Pass
 
 - **Requirement / risk:** R-24
 - **Prerequisites:** — (run in campaign step 6)
 - **Procedure:** Add the test repository again under a second name and folder. Back up a design called Bracket through the first, then a different design also called Bracket through the second.
 - **Expected:** They land in designs/Bracket/ and designs/Bracket (2)/; the summary explains the second folder.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Bracket through the first entry -> designs/Bracket/ (d711a98); a different Bracket through a second entry for the same repository (other name and folder) -> designs/Bracket (2)/ (25653da); summary: 'On GitHub this design's folder is 'Bracket (2)', not 'Bracket' (that name is used by another design, or this design was backed up there before), so the backup went there.'
+- **Evidence:** https://github.com/zcohen-nerd/ftg-live-20261128-a/commit/d711a98; https://github.com/zcohen-nerd/ftg-live-20261128-a/commit/25653da; shots 0948
 - **Defect:** —
 
-### C2 — Not Run
+### C2 — Pass
 
 - **Requirement / risk:** Q11
 - **Prerequisites:** — (run in campaign step 7)
 - **Procedure:** Rename the design in Fusion and back up.
 - **Expected:** It goes to the same folder.
-- **Actual:** —
-- **Evidence:** —
-- **Defect:** —
+- **Actual:** Renamed in Fusion to 'FTG H11 renamed': backup 6592992 went to the same folder designs/FTG H11/. Observations: the dialog's Saves to line said designs/FTG H11 renamed/ (DEF-009); the files written under the old name stay in the folder beside the new ones.
+- **Evidence:** https://github.com/zcohen-nerd/ftg-live-20261128-b/commit/6592992
+- **Defect:** DEF-009
 
-### H11 — Not Run
+### H11 — Pass
 
 - **Requirement / risk:** Assumption 11
 - **Prerequisites:** — (run in campaign step 7)
 - **Procedure:** Back up an unsaved design, save it, back up again.
 - **Expected:** It keeps its folder after its first save (dataFile.id).
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Unsaved design went to designs/(Unsaved)/ (22daece); after its first save as 'FTG H11' it went to designs/FTG H11/ (129535a) and stayed there after a rename (6592992). Observation: the (Unsaved) folder stays behind, and two different unsaved designs would share it.
+- **Evidence:** https://github.com/zcohen-nerd/ftg-live-20261128-b/commit/22daece; https://github.com/zcohen-nerd/ftg-live-20261128-b/commit/129535a
 - **Defect:** —
 
-### C3 — Not Run
+### C3 — Pass
 
 - **Requirement / risk:** Q11; R-24
 - **Prerequisites:** — (run in campaign step 7)
 - **Procedure:** Back up a different design with the same name.
 - **Expected:** It goes to Name (2).
-- **Actual:** —
-- **Evidence:** —
-- **Defect:** —
+- **Actual:** Second, different design also called Bracket went to designs/Bracket (2)/ (bdb7cfb); the first to designs/Bracket/ (dc5e440). The dialog's Saves to line said designs/Bracket/ for both (DEF-009).
+- **Evidence:** https://github.com/zcohen-nerd/ftg-live-20261128-b/commit/dc5e440; https://github.com/zcohen-nerd/ftg-live-20261128-b/commit/bdb7cfb
+- **Defect:** DEF-009
 
 ### C9 — Not Run
 
@@ -288,25 +288,25 @@ simulated tests never count.
 - **Evidence:** —
 - **Defect:** —
 
-### E2 — Not Run
+### E2 — Pass
 
 - **Requirement / risk:** REL-10; audit IA-02
 - **Prerequisites:** — (run in campaign step 11)
 - **Procedure:** Edit → change the address → No to updating the local folder.
 - **Expected:** The question says backups will be refused until the two addresses agree; the folder's Git remote is unchanged; a backup is then refused, naming both addresses; Check My Setup reports the same problem. Put the address back afterwards.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Question: 'Also point the local folder's Git remote to the new address? … Backups are then refused until the folder and the saved address are the same repository.' No -> 'Repository updated. The local folder still points to the old address.'; .git/config remote unchanged; backup refused naming both addresses; Check My Setup: '1 problem to fix before backing up' with the same text. Deviation: the address wasn't put back; the throwaway entry was removed (E4).
+- **Evidence:** shots 0948–0949; log 09:49:07; .git/config
 - **Defect:** —
 
-### E4 — Not Run
+### E4 — Pass
 
 - **Requirement / risk:** Profile removal
 - **Prerequisites:** — (run in campaign step 11)
 - **Procedure:** Remove Repository… → confirm.
 - **Expected:** The entry disappears; the local folder remains; a stored token is kept unless you said Yes to deleting it.
-- **Actual:** —
-- **Evidence:** —
-- **Defect:** —
+- **Actual:** 'Remove 'ftg-a-second' from this add-in? This only forgets the saved entry…' Yes -> entry gone, folder FusionGitRepos\ftg-a-second still there. No stored token involved. Afterwards the dialog stays open on the first saved repository with the note kept (DEF-013).
+- **Evidence:** shots 0950; device folder listing
+- **Defect:** DEF-013
 
 ### L1 *(if available)* — Not Run
 
@@ -318,14 +318,14 @@ simulated tests never count.
 - **Evidence:** —
 - **Defect:** —
 
-### L2 — Not Run
+### L2 — Pass
 
 - **Requirement / risk:** Synced folders
 - **Prerequisites:** — (run in campaign step 13)
 - **Procedure:** Choose a folder outside any synced location.
 - **Expected:** No note.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Folder under FusionGitRepos (not synced): only 'Path will be created when cloning the remote repository.'; no sync note.
+- **Evidence:** shots 0947
 - **Defect:** —
 
 
@@ -333,34 +333,34 @@ simulated tests never count.
 
 ## 06. Continuous revision history and snapshot modes
 
-### C1 — Not Run
+### C1 — Pass
 
 - **Requirement / risk:** Q11; R-20
 - **Prerequisites:** — (run in campaign step 3)
 - **Procedure:** Look at the repository on GitHub.
 - **Expected:** The design's files and HISTORY.md are in a folder named after the design; the old root CHANGELOG.md is unchanged.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** designs/Claude Vase/ holds the exports and HISTORY.md; repository root only .gitattributes.
+- **Evidence:** GitHub tree of 06468fc
 - **Defect:** —
 
-### U8 — Not Run
+### U8 — Pass
 
 - **Requirement / risk:** UX-01; decision 1
 - **Prerequisites:** — (run in campaign step 6)
 - **Procedure:** With the repository from step 5, back up the same design twice.
 - **Expected:** On GitHub, main has designs/<design>/ with the files and a HISTORY.md listing both backups with Fusion versions; no fusion-export/ branches.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Backups land on main; no fusion-export branches unless Separate branch per backup is ticked.
+- **Evidence:** GitHub branches API
 - **Defect:** —
 
-### U9 — Not Run
+### U9 — Pass
 
 - **Requirement / risk:** UX-01; R-27
 - **Prerequisites:** — (run in campaign step 6)
 - **Procedure:** Set Advanced → Backup branch to fusion-backups and back up.
 - **Expected:** The branch appears with the design's folder; main doesn't change.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Backup branch fusion-backups: commit 4840379 on new branch fusion-backups with designs/FTG Plain/; main stayed 8eb1697.
+- **Evidence:** https://github.com/zcohen-nerd/ftg-live-20261128-b/commit/4840379
 - **Defect:** —
 
 ### U10 — Not Run
@@ -388,34 +388,34 @@ simulated tests never count.
 
 ## 07. CAD export formats
 
-### H12 — Not Run
+### H12 — Pass
 
 - **Requirement / risk:** Assumption 12
 - **Prerequisites:** — (run in campaign step 3)
 - **Procedure:** Check the backup's files.
 - **Expected:** Exports are written (exportManager.execute).
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Exports written and pushed: Claude Vase.f3d 6,868,802 B, .stl 16,424,684 B.
+- **Evidence:** https://github.com/zcohen-nerd/ftg-live-20261128-b/commit/06468fc
 - **Defect:** —
 
-### J7 — Not Run
+### J7 — Pass
 
 - **Requirement / risk:** Portable names
 - **Prerequisites:** — (run in campaign step 7)
 - **Procedure:** Back up a design named `Arm: v2/final?`.
 - **Expected:** Folder and files have those characters replaced by _.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Design named 'Arm: v2/final?' -> folder and files 'Arm_ v2_final_' (.f3d, .stl).
+- **Evidence:** https://github.com/zcohen-nerd/ftg-live-20261128-b/commit/b78c0f7
 - **Defect:** —
 
-### C7 — Not Run
+### C7 — Pass
 
 - **Requirement / risk:** Audit export matrix
 - **Prerequisites:** — (run in campaign step 7)
 - **Procedure:** Choose all five file types and back up.
 - **Expected:** Fusion design, STEP, IGES, SAT and STL are all pushed. If IGES or SAT can't be exported on your Fusion licence, the message says so and nothing is pushed: record it.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** All five pushed on an Education licence: Claude Vase.f3d, .step (9,979,686 B), .iges (8,231,734 B), .sat (6,455,475 B) and the STL. Export took about 27 s with the export window up.
+- **Evidence:** https://github.com/zcohen-nerd/ftg-live-20261128-b/commit/a8674c6
 - **Defect:** —
 
 ### C10 — Not Run
@@ -443,14 +443,14 @@ simulated tests never count.
 
 ## 08. Linked-component recovery
 
-### J1 — Not Run
+### J1 — Pass
 
 - **Requirement / risk:** R-06; R-28; BUG-02; assumption 33; DEF-002
 - **Prerequisites:** — (run in campaign step 8)
 - **Procedure:** Insert the second design as a linked component, choose Fusion design and back up; answer No, then repeat and answer Yes.
 - **Expected:** The question is on top with no progress window over it, and its buttons can be clicked. It names the linked component and says the .f3z can include the linked designs' content, which this push publishes to the repository (R-28); No pushes nothing; Yes pushes <design>.f3z (not .f3z.f3d) and HISTORY.md has the linked-components note. If the summary says Fusion couldn't write an .f3z, record the technical details.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Question on top naming linked component FTG Plain, no progress window over it, buttons clickable. No: 'Push cancelled', nothing pushed, dialog reopened with the note. Yes: FTG Assembly.f3z + .stl pushed. Restoring the .f3z is J2 (manual).
+- **Evidence:** shots 0924; https://github.com/zcohen-nerd/ftg-live-20261128-b/commit/3023f4e
 - **Defect:** —
 
 ### H17 — Not Run
@@ -459,7 +459,7 @@ simulated tests never count.
 - **Prerequisites:** — (run in campaign step 8)
 - **Procedure:** Include a nested linked component and a broken link (a linked design you moved or deleted).
 - **Expected:** Both are detected or reported; nothing crashes.
-- **Actual:** —
+- **Actual:** Not reached in this pass. In the manual plan.
 - **Evidence:** —
 - **Defect:** —
 
@@ -478,34 +478,34 @@ simulated tests never count.
 
 ## 09. STL units and per-body exports
 
-### J3 — Not Run
+### J3 — Pass
 
 - **Requirement / risk:** STL units
 - **Prerequisites:** — (run in campaign step 7)
 - **Procedure:** In the inch design, the 10 mm cube: back up STL and open it in a slicer or viewer.
 - **Expected:** It is 10 mm (not 0.39 or 254), or the summary says STL files have no units (record the Fusion build).
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Inch design (FTG Inch Cube): STL on GitHub is 12 facets, 10.0 × 10.0 × 10.0 mm.
+- **Evidence:** https://github.com/zcohen-nerd/ftg-live-20261128-b/commit/2ed99ec
 - **Defect:** —
 
-### J4 — Not Run
+### J4 — Pass
 
 - **Requirement / risk:** STL per body; assumption 23
 - **Prerequisites:** — (run in campaign step 7)
 - **Procedure:** STL files → One file per body, with bodies in the root and a component, including two with the same name.
 - **Expected:** One file per body, named <design> - <component path> - <body>.stl, each in the right position relative to the others.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** One file per body: 'FTG Multi Body - Plate.stl' (0,0,0)–(20,20,20) mm and 'FTG Multi Body - Arm 1 - Plate.stl' (0,40,0)–(15,55,15) mm, as positioned in Fusion; same body name in root and component handled.
+- **Evidence:** https://github.com/zcohen-nerd/ftg-live-20261128-b/commit/697bbc7
 - **Defect:** —
 
-### J5 — Not Run
+### J5 — Pass
 
 - **Requirement / risk:** STL per body
 - **Prerequisites:** — (run in campaign step 7)
 - **Procedure:** Hide a body; back up per body.
 - **Expected:** Hidden bodies are skipped with a warning.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Hidden body skipped; summary: 'Please note: • 1 hidden bodies were not exported as STL files.' (wording: '1 hidden bodies').
+- **Evidence:** shots 0932; https://github.com/zcohen-nerd/ftg-live-20261128-b/commit/697bbc7
 - **Defect:** —
 
 
@@ -513,114 +513,114 @@ simulated tests never count.
 
 ## 10. Background execution, cancellation and responsiveness
 
-### C5 — Not Run
+### C5 — Pass
 
 - **Requirement / risk:** Q6; R-04; audit IA-01; DEF-003
 - **Prerequisites:** — (run in campaign step 3)
 - **Procedure:** Click Back up now.
 - **Expected:** The dialog closes when the backup starts; a progress window with an ordinary background (not see-through) and a Cancel button appears; progress messages change and the result appears when it finishes.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** 'Exporting the design…' window visible 2 s after Back up now (no Cancel); push window with Cancel followed; summary appeared.
+- **Evidence:** shots 0920; log 09:20
 - **Defect:** —
 
-### H13 — Not Run
+### H13 — Pass
 
 - **Requirement / risk:** Assumption 16
 - **Prerequisites:** — (run in campaign step 3)
 - **Procedure:** Watch the progress window during the backup.
 - **Expected:** Progress from the background backup reaches the progress window (custom events arrive on Fusion's main thread).
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Step texts from the background push reached the progress window (Setting up the empty repository…, Preparing the commit…, Pushing to GitHub…).
+- **Evidence:** shots 0920, 0937, 0939
 - **Defect:** —
 
 ### I1 — Not Run
 
 - **Requirement / risk:** Q6; R-04
 - **Prerequisites:** — (run in campaign step 9)
-- **Procedure:** During a long backup, orbit the view and open a menu.
-- **Expected:** Fusion stays usable; progress keeps changing.
-- **Actual:** —
-- **Evidence:** —
-- **Defect:** —
+- **Procedure:** During a long backup, watch the progress window, then try to orbit the view and open a menu.
+- **Expected:** Progress keeps changing and Fusion keeps responding (it repaints; Cancel can be pressed). The view and the menus don't respond until the progress window closes: it is modal, as the guides say.
+- **Actual:** Reworded on 2026-12-25 after the run of 0.9.7 (DEF-010, maintainer's decision); to be run on the next candidate. Seen on 0.9.7 with the old wording: progress kept changing; clicks on a menu and the toolbar did nothing while the push window showed; a probe showed the main window disabled.
+- **Evidence:** shots 0940; probe output 09:40
+- **Defect:** DEF-010
 
 ### I4 — Not Run
 
 - **Requirement / risk:** Single-push guard
 - **Prerequisites:** — (run in campaign step 9)
-- **Procedure:** Start a second backup while one runs.
-- **Expected:** Refused with an explanation; the first completes.
-- **Actual:** —
-- **Evidence:** —
-- **Defect:** —
+- **Procedure:** While a backup's progress window is showing, click Push to GitHub again.
+- **Expected:** Nothing starts: Fusion takes no clicks behind the progress window, and the log shows no second 'Execute handler'. The first backup completes. (The guard's own message is covered by the unit tests.)
+- **Actual:** Reworded on 2026-12-25 after the run of 0.9.7 (DEF-010, maintainer's decision); to be run on the next candidate. Seen on 0.9.7 with the old wording: the click did nothing, the log showed no second command, the first backup completed.
+- **Evidence:** shots 0939–0940; log 09:38–09:40
+- **Defect:** DEF-010
 
-### I2 — Not Run
+### I2 — Pass
 
 - **Requirement / risk:** I4 truthful results; audit IA-01
 - **Prerequisites:** — (run in campaign step 9)
 - **Procedure:** Press the progress window's Cancel button before the backup reaches GitHub.
 - **Expected:** The Cancel button is there and responds; "nothing was pushed"; no new commit or branch on GitHub.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Cancel on the push window at 'Preparing the commit…/Pushing to GitHub…': 'Push cancelled — nothing was pushed.'; main stayed 7b1189d, no new branch. But see I3/DEF-011: the same message was untrue in a later run.
+- **Evidence:** shots 0937; log 09:37:51–54
 - **Defect:** —
 
-### H14 — Not Run
+### H14 — Pass
 
 - **Requirement / risk:** Assumption 17
 - **Prerequisites:** — (run in campaign step 9)
 - **Procedure:** Cancel after a question has hidden and re-shown the progress window.
 - **Expected:** Cancel works (wasCancelled).
-- **Actual:** —
-- **Evidence:** —
-- **Defect:** —
+- **Actual:** After the 'branch already exists' question hid and re-showed the progress window, Cancel was taken (log: Push cancelled by the user). The result text of that run was untrue: see I3/DEF-011.
+- **Evidence:** shots 0944; log 09:44:28
+- **Defect:** DEF-011
 
-### I3 — Not Run
+### I3 — Fail
 
 - **Requirement / risk:** I4 truthful results
 - **Prerequisites:** — (run in campaign step 9)
 - **Procedure:** Cancel just after GitHub accepted the backup (large export).
 - **Expected:** The message says it did reach GitHub, naming the branch.
-- **Actual:** —
-- **Evidence:** —
-- **Defect:** —
+- **Actual:** Cancel pressed 0.5 s after 'Pushing to GitHub…' (H14 run): message 'Push cancelled — nothing was pushed.', but branch fusion-backups moved ec80902 -> 52a1e16 with that backup. The one check made right after stopping Git saw the old tip; GitHub finished accepting the push afterwards.
+- **Evidence:** shots 0944; log 09:44:27.500–09:44:30.103; https://github.com/zcohen-nerd/ftg-live-20261128-b/commit/52a1e16
+- **Defect:** DEF-011
 
-### I5 — Not Run
+### I5 — Pass
 
 - **Requirement / risk:** Assumption 26; DEF-002
 - **Prerequisites:** — (run in campaign step 9)
 - **Procedure:** With separate branches, use Use this branch instead with an existing branch.
 - **Expected:** The question appears on top, with no progress window on screen while it is open; the progress window returns and the backup continues after the answer.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Question 'Branch 'fusion-backups' already exists on GitHub. Add this export as a new commit on that branch?' on top, no progress window on screen; after Yes the progress window returned and the backup finished (ec80902).
+- **Evidence:** shots 0942–0943; https://github.com/zcohen-nerd/ftg-live-20261128-b/commit/ec80902
 - **Defect:** —
 
-### I8 — Not Run
+### I8 — Pass
 
 - **Requirement / risk:** DEF-005; assumption 16
 - **Prerequisites:** — (run in campaign step 9)
 - **Procedure:** After the backups of this step, open the log (Help & Privacy → Open Log File…) and search it for "reported as not sent", "couldn't be passed to Fusion" and "No sign that".
 - **Expected:** No ERROR line for a backup whose summary appeared. Each summary appeared once and each question was asked once. If "reported as not sent" is there, record the lines: they say what Fusion reported and what became of the message.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** 23 backups started, 23 results delivered, each summary and question once; no ERROR for a backup whose summary appeared (the only ERROR is J6's intended export failure). 'reported as not sent' is there for every push (for example 09:39:09: 14 of 14 sends), each followed by 'reached Fusion although it had been reported as not sent'. One WARNING per push remains.
+- **Evidence:** PushToGitHub_0.9.7_run.log
 - **Defect:** —
 
-### H15 — Not Run
+### H15 — Pass
 
 - **Requirement / risk:** Assumption 26
 - **Prerequisites:** — (run in campaign step 9)
 - **Procedure:** Watch questions and messages during background backups.
 - **Expected:** They appear on top, not behind the progress window.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Questions, notices and results appeared on top in every backup of the run.
+- **Evidence:** shots 0920–0950
 - **Defect:** —
 
-### H9 — Not Run
+### H9 — Pass
 
 - **Requirement / risk:** Assumption 9
 - **Prerequisites:** — (run in campaign step 9)
 - **Procedure:** As H15.
 - **Expected:** The progress window hides for questions and comes back.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Progress window hidden for the question and back after the answer.
+- **Evidence:** shots 0943
 - **Defect:** —
 
 
@@ -628,55 +628,55 @@ simulated tests never count.
 
 ## 11. Data integrity and failure recovery
 
-### C4 — Not Run
+### C4 — Pass
 
 - **Requirement / risk:** UX-05; I4 truthful results
 - **Prerequisites:** — (run in campaign step 3)
 - **Procedure:** Read the summary.
 - **Expected:** It names the branch and a short commit id, which match GitHub.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Summary named main › designs/Claude Vase/ and commit 06468fc = GitHub main tip at that time.
+- **Evidence:** shots 0920; GitHub API
 - **Defect:** —
 
-### C6 — Not Run
+### C6 — Pass
 
 - **Requirement / risk:** Invariant I1
 - **Prerequisites:** — (run in campaign step 3)
 - **Procedure:** Run `git status` and `git log -1` in the local folder before and after the backup.
 - **Expected:** Both are unchanged by the backup.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Local folder FusionGitRepos\ftg-live-20261128-b contains only .git, no working files. Deviation: checked by folder listing, not by git commands (no shell on the PC); the git one-liners are in the manual plan.
+- **Evidence:** device folder listing 09:22
 - **Defect:** —
 
-### F1 — Not Run
+### F1 — Pass
 
 - **Requirement / risk:** COMP-03
 - **Prerequisites:** — (run in campaign step 5)
 - **Procedure:** At the "This pushes your design to …" notice, answer No.
 - **Expected:** "Push cancelled — nothing was pushed."; the dialog stays open.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** No at the publication notice: 'Push cancelled — nothing was pushed.'; nothing on GitHub.
+- **Evidence:** shots 0920
 - **Defect:** —
 
-### J6 — Not Run
+### J6 — Pass
 
 - **Requirement / risk:** R-26
 - **Prerequisites:** — (run in campaign step 7)
 - **Procedure:** Make an export fail (for example an empty design with STL chosen).
 - **Expected:** "Nothing was pushed because these exports failed"; GitHub unchanged; the dialog stays open.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Empty unsaved design with STL: 'Nothing was pushed because these exports failed: - The STL export couldn't be prepared: 3 : invalid geometry'; GitHub unchanged; the dialog stayed open with the note (closed and reopened by the add-in, as in H6). Note: this expected failure is logged at ERROR with a traceback.
+- **Evidence:** shots 0925; log 09:24:58
 - **Defect:** —
 
 ### I6 — Not Run
 
 - **Requirement / risk:** Robustness
 - **Prerequisites:** — (run in campaign step 9)
-- **Procedure:** Close the design's document during a backup.
-- **Expected:** The backup finishes or fails cleanly; Fusion doesn't crash.
-- **Actual:** —
-- **Evidence:** —
-- **Defect:** —
+- **Procedure:** Try to close the design's document during a backup (Ctrl+W, or the X on its tab).
+- **Expected:** The document can't be closed while the progress window shows; the backup finishes; Fusion doesn't crash.
+- **Actual:** Reworded on 2026-12-25 after the run of 0.9.7 (DEF-010, maintainer's decision); to be run on the next candidate. Seen on 0.9.7 with the old wording: not tried by hand; the main window was disabled while a progress dialog showed (probe).
+- **Evidence:** probe output 09:40
+- **Defect:** DEF-010
 
 ### F3 — Not Run
 
@@ -693,14 +693,14 @@ simulated tests never count.
 
 ## 12. Credential security and privacy
 
-### B2 — Not Run
+### B2 — Pass
 
 - **Requirement / risk:** SEC-03
 - **Prerequisites:** — (run in campaign step 5)
 - **Procedure:** Paste an address with a token in it (`https://user:ghp_xxx@github.com/…`).
 - **Expected:** Refused with an explanation; Back up now stays greyed out.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Address with user:password@ was refused with the red message; the valid address was then accepted.
+- **Evidence:** shots 0918–0919
 - **Defect:** —
 
 ### D1 — Not Run
@@ -819,8 +819,8 @@ simulated tests never count.
 - **Prerequisites:** — (run in campaign step 11)
 - **Procedure:** Edit → change the address to a different server.
 - **Expected:** Use stored token is turned off, with an explanation.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Needs Use stored token switched on first (a token step). With it off, changing to a gitlab.com address only asked the remote question. In the manual plan.
+- **Evidence:** shots 0949
 - **Defect:** —
 
 
@@ -834,8 +834,8 @@ simulated tests never count.
 - **Prerequisites:** — (run in campaign step 15)
 - **Procedure:** Follow docs/RESTORE.md to download an earlier backup's .f3d from a file's History on GitHub and open it in Fusion; also open that backup's STEP.
 - **Expected:** It opens as a new design with its timeline; the original design is unchanged; the STEP opens as bodies.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Partly done: FTG Plain.f3d and .step of an earlier backup (4840379), fetched through GitHub's API, opened in Fusion as new unsaved designs (f3d: timeline 2 features, body Block 15.625 cm³; step: one body); the original stayed unmodified at v1. The clicks RESTORE.md names on GitHub and in Fusion weren't followed. In the manual plan.
+- **Evidence:** FTG-Live-Evidence\20261225-formal-0-9-7\W2-restore; script output 09:53
 - **Defect:** —
 
 ### V1 — Not Run
@@ -857,40 +857,40 @@ simulated tests never count.
 
 - **Requirement / risk:** Q6 shutdown
 - **Prerequisites:** — (run in campaign step 12)
-- **Procedure:** Start a backup and Stop the add-in during it.
-- **Expected:** Fusion doesn't hang; Run again works and shows one button.
-- **Actual:** —
-- **Evidence:** —
-- **Defect:** —
+- **Procedure:** Try to open Scripts and Add-Ins (Shift+S) during a backup. When the backup has ended, Stop the add-in and Run it again.
+- **Expected:** Scripts and Add-Ins doesn't open during the backup. Afterwards Stop and Run work, Fusion doesn't hang, and there is one button.
+- **Actual:** Reworded on 2026-12-25 after the run of 0.9.7 (DEF-010, maintainer's decision); to be run on the next candidate. Seen on 0.9.7 with the old wording: not tried by hand; Stop and Run between backups passed (K4).
+- **Evidence:** probe output 09:40
+- **Defect:** DEF-010
 
-### K4 — Not Run
+### K4 — Pass
 
 - **Requirement / risk:** Toolbar dedupe
 - **Prerequisites:** — (run in campaign step 12)
 - **Procedure:** Stop and Run five times.
 - **Expected:** Exactly one button each time; backups work after the last Run.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Five Stop/Run cycles: 0 buttons and no command definition after each Stop, exactly 1 after each Run; a backup after the last Run worked (4859a05). Deviation: cycles driven through Fusion's API (app.scripts stop()/run()), not the Scripts and Add-Ins window.
+- **Evidence:** log 09:51:07–09:51:26; https://github.com/zcohen-nerd/ftg-live-20261128-b/commit/4859a05
 - **Defect:** —
 
-### A5 — Not Run
+### A5 — Pass
 
 - **Requirement / risk:** Toolbar dedupe
 - **Prerequisites:** — (run in campaign step 12)
 - **Procedure:** Covered by K4 (at least three cycles).
 - **Expected:** As K4.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** As K4 (five cycles).
+- **Evidence:** log 09:51
 - **Defect:** —
 
-### H10 — Not Run
+### H10 — Pass
 
 - **Requirement / risk:** Assumption 10
 - **Prerequisites:** — (run in campaign step 12)
 - **Procedure:** Stop then Run.
 - **Expected:** No second button (addCommand with an existing id).
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Run after Stop gave one button and one command definition each time (K4).
+- **Evidence:** log 09:51
 - **Defect:** —
 
 ### K6 — Not Run
@@ -909,8 +909,8 @@ simulated tests never count.
 - **Prerequisites:** — (run in campaign step 12)
 - **Procedure:** Use the other add-ins you normally run.
 - **Expected:** They keep working.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Partly seen: the 7 other running add-ins were still running after five Stop/Run cycles of this one; they weren't used. In the manual plan.
+- **Evidence:** script output 09:51
 - **Defect:** —
 
 ### K9 — Not Run
@@ -938,74 +938,74 @@ simulated tests never count.
 
 ## 15. User interface and branding
 
-### H1 — Not Run
+### H1 — Pass
 
 - **Requirement / risk:** Assumptions 1–2
 - **Prerequisites:** — (run in campaign step 4)
 - **Procedure:** Open the dialog several times; change Files to include several times.
 - **Expected:** No error ever appears (input ids are reused after deleteMe()).
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Dialog opened about 45 times and Files to include changed several times in the session: no error.
+- **Evidence:** log 09:19–09:52 (no ERROR besides J6's)
 - **Defect:** —
 
-### H2 — Not Run
+### H2 — Pass
 
 - **Requirement / risk:** Assumption 2
 - **Prerequisites:** — (run in campaign step 4)
 - **Procedure:** Change the files to include.
 - **Expected:** The Format settings table rebuilds correctly.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Settings table kept its two STL rows through several changes of Files to include.
+- **Evidence:** shots 0931–0933
 - **Defect:** —
 
-### H3 — Not Run
+### H3 — Pass
 
 - **Requirement / risk:** Assumption 3
 - **Prerequisites:** — (run in campaign step 4)
 - **Procedure:** Use the Repository list and Files to include.
 - **Expected:** Repository selects one item; Files to include allows several.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Repository list selects one entry; Files to include takes several ticks.
+- **Evidence:** shots 0930, 0933
 - **Defect:** —
 
-### H4 — Not Run
+### H4 — Pass
 
 - **Requirement / risk:** Assumption 4
 - **Prerequisites:** — (run in campaign step 4)
 - **Procedure:** Choose another saved repository.
 - **Expected:** Its saved settings fill in, without extra questions.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Choosing ftg-live-20261128-a filled in its settings (main branch, its file types) without questions.
+- **Evidence:** shots 0946
 - **Defect:** —
 
-### H18 — Not Run
+### H18 — Pass
 
 - **Requirement / risk:** S3 review; DEF-004
 - **Prerequisites:** — (run in campaign step 4)
 - **Procedure:** With a saved repository selected, open Manage repository.
 - **Expected:** Check My Setup, Edit Repository and Remove Repository are there and laid out sensibly; Edit Repository shows its fields in the same group.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Manage repository shows Check My Setup…, Edit Repository…, Remove Repository… stacked; Edit shows Name in this list, GitHub address, Local folder, Choose folder…, Save Changes in the same group.
+- **Evidence:** shots 0945, 0948
 - **Defect:** —
 
-### U1 — Not Run
+### U1 — Pass
 
 - **Requirement / risk:** UX-02; assumptions 27–28
 - **Prerequisites:** — (run in campaign step 4)
 - **Procedure:** Open the dialog with a saved repository and an open design.
 - **Expected:** OK reads Back up now and is greyed out until What changed? is filled in; the line under the files says what is missing and disappears once complete.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** With an empty note Back up now is greyed and the line 'Before backing up: Describe what changed (What changed?).' shows.
+- **Evidence:** shots 0940, 0945
 - **Defect:** —
 
-### U2 — Not Run
+### U2 — Pass
 
 - **Requirement / risk:** UX-10
 - **Prerequisites:** — (run in campaign step 4)
 - **Procedure:** Open the dialog twice.
 - **Expected:** What changed? is empty every time.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Typing a note enables Back up now; the line disappears.
+- **Evidence:** shots 0940–0941
 - **Defect:** —
 
 ### U3 — Not Run
@@ -1028,44 +1028,44 @@ simulated tests never count.
 - **Evidence:** —
 - **Defect:** —
 
-### U5 — Not Run
+### U5 — Pass
 
 - **Requirement / risk:** UX-06; BUG-03
 - **Prerequisites:** — (run in campaign step 4)
 - **Procedure:** Open Files to include; choose STEP.
 - **Expected:** Descriptive names ("STEP (.step): for other CAD programs" …); STEP adds no settings row.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Names: 'Fusion design (.f3d): the full editable design', 'STEP (.step): for other CAD programs', 'IGES (.igs): for older CAD programs', 'SAT (.sat): ACIS solid model', 'STL (.stl, millimetres): for 3D printing'; ticking STEP added no settings row.
+- **Evidence:** shots 0933
 - **Defect:** —
 
-### U6 — Not Run
+### U6 — Pass
 
 - **Requirement / risk:** UX-03
 - **Prerequisites:** — (run in campaign step 4)
 - **Procedure:** Look at the Design line before and after an unsaved edit.
 - **Expected:** It shows the name and "Fusion version: vN"; after the edit, "with unsaved changes" and the note about Fusion's own history.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Before: 'FTG H11 renamed (Fusion version: v1)'. After an unsaved edit: '… (Fusion version: v1 with unsaved changes)' and 'The backup includes unsaved changes, but Fusion's own version history doesn't until you save'. The third line is cut off in the two-row box.
+- **Evidence:** shots 0926, 0952
 - **Defect:** —
 
-### U7 — Not Run
+### U7 — Pass
 
 - **Requirement / risk:** UX-01; R-20
 - **Prerequisites:** — (run in campaign step 4)
 - **Procedure:** Change repository, Advanced → Backup branch, and Separate branch per backup.
 - **Expected:** Saves to changes accordingly.
-- **Actual:** —
-- **Evidence:** —
-- **Defect:** —
+- **Actual:** Saves to followed the repository, Backup branch ('fusion-backups › designs/FTG Plain/') and Separate branch per backup ('a new branch for each backup › …'). It did not follow Use this branch instead, a renamed design or a second design of the same name (DEF-009).
+- **Evidence:** shots 0941–0942
+- **Defect:** DEF-009
 
-### H19 — Not Run
+### H19 — Pass
 
 - **Requirement / risk:** R-30; assumption 18
 - **Prerequisites:** A repository that has been backed up to before (its publication notice answered) (run in campaign step 4)
 - **Procedure:** Note the latest commit on GitHub. Open the dialog with that repository selected and fill in What changed?, so that Back up now is enabled. Don't click it: start another Fusion command instead (for example Create Sketch), then leave that command with Esc.
 - **Expected:** The dialog closes and no backup starts: no notice, no progress window, no summary, and no new commit or branch on GitHub. The dialog opens again afterwards.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Starting Create Sketch with a note typed closed the dialog; no reopen, no notice, no progress window; GitHub tip unchanged.
+- **Evidence:** shots 0923; GitHub API
 - **Defect:** —
 
 ### H20 — Not Run
@@ -1078,24 +1078,24 @@ simulated tests never count.
 - **Evidence:** —
 - **Defect:** —
 
-### H6 — Not Run
+### H6 — Pass
 
 - **Requirement / risk:** Assumption 6
 - **Prerequisites:** — (run in campaign step 5)
 - **Procedure:** After F1.
 - **Expected:** The dialog stays open (executeFailed).
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** After the refused or declined backup the dialog was back with the repository and the note kept and Back up now enabled: for the user it stays open (Fusion closes it and the add-in reopens it, DEF-006 fix).
+- **Evidence:** shots 0920, 0922, 0949
 - **Defect:** —
 
-### H7 — Not Run
+### H7 — Pass
 
 - **Requirement / risk:** Assumption 7
 - **Prerequisites:** — (run in campaign step 5)
 - **Procedure:** Answer Yes/No and Yes/No/Cancel questions during this step.
 - **Expected:** They behave as their buttons say.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Yes/No (notice, linked components, branch exists, remote, remove) and Yes/No/Cancel (summary: No and Cancel used) behaved as labelled. Summary 'Yes: open in your browser' not pressed (U11, manual).
+- **Evidence:** shots 0920–0950
 - **Defect:** —
 
 ### U11 — Not Run
@@ -1104,8 +1104,8 @@ simulated tests never count.
 - **Prerequisites:** — (run in campaign step 6)
 - **Procedure:** After a backup answer Yes; after another, No, then paste the link into the browser.
 - **Expected:** Yes opens the design's folder on GitHub; No says the link is on the clipboard, and it opens the same folder.
-- **Actual:** —
-- **Evidence:** —
+- **Actual:** Partly seen: No showed 'The link is on the clipboard'; the clipboard couldn't be read in this session and Yes (browser) wasn't pressed. In the manual plan.
+- **Evidence:** shots 0921
 - **Defect:** —
 
 
@@ -1269,9 +1269,9 @@ simulated tests never count.
 - **Prerequisites:** — (run in campaign step 15)
 - **Procedure:** Compare the labels and messages quoted in docs/USER_GUIDE.md and docs/TROUBLESHOOTING.md with what Fusion showed in this campaign.
 - **Expected:** They match; list any that don't.
-- **Actual:** —
-- **Evidence:** —
-- **Defect:** —
+- **Actual:** Partly done: labels seen in the dialog match the guide's. Differences found on 0.9.7 and corrected since: the guides said Fusion stays usable while the backup is sent (DEF-010); the guide's 'Format settings' heading isn't in the dialog (the table is headed Format / Setting). Message texts in TROUBLESHOOTING.md not compared. In the manual plan.
+- **Evidence:** docs/USER_GUIDE.md:116,145,233; docs/TROUBLESHOOTING.md:162
+- **Defect:** DEF-010
 
 ### W5 — Not Run
 

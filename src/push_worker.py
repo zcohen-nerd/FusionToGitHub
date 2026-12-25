@@ -412,7 +412,10 @@ class PushWorker:
                 self.terminal_delivered = True
             return
         if self.logger and not self._closing:
-            self.logger.warning(
+            # INFO, not a warning: in Fusion 2707.1.38 every send is reported
+            # this way and every one arrives (live run of 0.9.7: 23 of 23
+            # pushes). What does go wrong is logged below, as an error.
+            self.logger.info(
                 "The push's result (%s) was reported as not sent. It may arrive all the same; "
                 "sending it again until it does.", kind)
         attempts, waited = 1, 0.0

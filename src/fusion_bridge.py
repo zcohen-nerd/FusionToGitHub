@@ -112,6 +112,10 @@ def success_text(repo_name: str, git_result: Dict[str, Any], exported_names, war
     return "\n".join(lines)
 
 
+# Shown from the moment Cancel is pressed until the result is known.
+CANCELLING_TEXT = "Cancelling… checking what reached GitHub."
+
+
 def cancelled_text(result: Dict[str, Any]) -> str:
     """Say plainly what a cancelled push did, using push_export's cancellation result."""
     if result.get("published"):
@@ -514,16 +518,22 @@ class WorkerBridge:
             if self.logger:
                 self.logger.info("Push cancelled by the user")
             self.worker.cancel()
-            self.window.set_message("Cancelling…")
+            # Fusion takes its progress window off the screen when Cancel is
+            # pressed, and stopping isn't instant: GitHub is asked, for up to
+            # TIMEOUTS["settle"] seconds, whether the backup had already
+            # arrived (DEF-011). Say so, in a window without a Cancel button.
+            if not self.window.show(CANCELLING_TEXT):
+                self.window.set_message(CANCELLING_TEXT)
 
     def _progress_message(self) -> str:
         if self.worker is not None and self.worker.cancel_requested:
-            return "Cancelling…"
+            return CANCELLING_TEXT
         return "Checking your setup…" if self.job is not None and self.job.kind == "setup_check" else "Pushing to GitHub…"
 
     def _show_progress(self) -> None:
         """The running job's progress window, with its Cancel button (audit IA-01)."""
-        self.window.show(self._progress_message(), cancellable=True)
+        cancelling = self.worker is not None and self.worker.cancel_requested
+        self.window.show(self._progress_message(), cancellable=not cancelling)
 
     def _resume_progress(self) -> None:
         """A prompt has been answered: show the progress again if a job is still running."""
